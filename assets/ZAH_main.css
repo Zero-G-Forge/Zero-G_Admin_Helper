@@ -942,6 +942,78 @@ QPlainTextEdit#EcfCodeEditor {
 
 /* endregion */
 
+/* region: PDA Editor View */
+
+/* Filter box: same look as EcfSearchBox,
+   with a little space under it */
+#PdaEditorPage QLineEdit#EcfSearchBox {
+    margin-bottom: 8px;
+}
+
+/* Field names: same pale grey as STEAM ID */
+#PdaEditorPage QLabel#FieldName {
+    color: #c7d6e0;
+}
+
+/* Key box: cyan text, same dim rounded
+   border as EcfSearchBox */
+#PdaEditorPage QLabel#KeyBox {
+    color: #33d6ff;
+    border: 1px solid rgba(40, 170, 215, 60);
+    border-radius: 6px;
+    padding: 2px 6px;
+}
+
+/* Scrollbars: same thin bar as NavColumn,
+   so the tree is not a white default */
+#PdaEditorPage QScrollBar:vertical {
+    background: transparent;
+    width: 6px;
+}
+
+#PdaEditorPage QScrollBar::handle:vertical {
+    background: rgba(51, 214, 255, 90);
+    border-radius: 3px;
+    min-height: 20px;
+}
+
+#PdaEditorPage QScrollBar::add-line:vertical,
+#PdaEditorPage QScrollBar::sub-line:vertical {
+    height: 0px;
+}
+
+#PdaEditorPage QScrollBar:horizontal {
+    background: transparent;
+    height: 6px;
+}
+
+#PdaEditorPage QScrollBar::handle:horizontal {
+    background: rgba(51, 214, 255, 90);
+    border-radius: 3px;
+}
+
+#PdaEditorPage QScrollBar::add-line:horizontal,
+#PdaEditorPage QScrollBar::sub-line:horizontal {
+    width: 0px;
+}
+
+#PdaEditorPage QScrollBar::add-page,
+#PdaEditorPage QScrollBar::sub-page {
+    background: transparent;
+}
+
+/* Splitter handle: same dim border color
+   as EcfSearchBox, not a white default */
+#PdaEditorPage QSplitter::handle {
+    background-color: rgba(40, 170, 215, 60);
+}
+
+#PdaEditorPage QSplitter::handle:horizontal {
+    width: 4px;
+}
+
+/* endregion */
+
 /* region: Backups Page */
 
 /* FULL SERVER scope tab: red, since it rolls back the whole server */

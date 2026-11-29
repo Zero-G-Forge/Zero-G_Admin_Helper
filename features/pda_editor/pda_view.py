@@ -1,0 +1,86 @@
+## ==========================================
+## ZERO-G ADMIN HELPER - PDA VIEW
+## The VIEW tab: a splitter with the chapter
+## tree and its filter box on the left, and
+## the field form on the right. Clicking a
+## chapter, task, or action fills the form.
+## ==========================================
+
+# region Imports
+
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import (
+    QSplitter,
+    QVBoxLayout,
+    QWidget,
+)
+
+from features.pda_editor.pda_form import NodeForm
+from features.pda_editor.pda_tree import (
+    NODE,
+    ChapterTree,
+)
+
+# endregion
+
+
+# region PdaView
+
+class PdaView(QWidget):
+    """Filter and tree on the left, field
+    form on the right, in a splitter."""
+
+    def __init__(self, names=None, chapters=None, parent=None):
+        super().__init__(parent)
+        self.names = names or {}
+        self.tree = ChapterTree(self.names)
+        self.form = NodeForm()
+        self.filter_box = self.tree.make_filter_box()
+
+        ## Same object name as the chapter
+        ## search box on the CODE tab, so
+        ## the existing stylesheet applies.
+        self.filter_box.setObjectName("EcfSearchBox")
+
+        left = QWidget()
+        left_box = QVBoxLayout(left)
+        left_box.setContentsMargins(0, 0, 0, 0)
+        left_box.addWidget(self.filter_box)
+        left_box.addWidget(self.tree)
+
+        self.split = QSplitter(Qt.Orientation.Horizontal)
+        self.split.addWidget(left)
+        self.split.addWidget(self.form)
+        self.split.setStretchFactor(0, 1)
+        self.split.setStretchFactor(1, 2)
+        self.split.setSizes([320, 680])
+
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.addWidget(self.split)
+
+        self.tree.currentItemChanged.connect(self._picked)
+        if chapters:
+            self.tree.fill(chapters)
+
+    def set_data(self, names, chapters):
+        """Load a new names map and chapter
+        list, and clear the form."""
+        self.names = names or {}
+        self.tree.names = self.names
+        self.tree.fill(chapters or [])
+        self.form.clear()
+
+    def _picked(self, item, previous):
+        """Show the selected chapter, task,
+        or action. A category row, or no
+        selection, clears the form."""
+        node = None
+        if item is not None:
+            node = item.data(0, NODE)
+        if isinstance(node, dict):
+            self.form.show_node(node, self.names)
+        else:
+            self.form.clear()
+
+# endregion
