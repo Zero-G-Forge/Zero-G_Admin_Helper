@@ -79,7 +79,7 @@ def build_download(tmp_path, scenario_name="Default Multiplayer"):
     write(os.path.join(folder, "scenario", "Content", "Configuration", "TraderNPCConfig.ecf"), "{ Trader Name: T\n}\n")
     write(os.path.join(folder, "save", "Content", "Configuration", "GalaxyConfig.ecf"), "{ Galaxy\n}\n")
     write(os.path.join(folder, "scenario", "SharedData", "Content", "Extras", "PDA", "PDA.yaml"), "Chapters:\n  - ChapterTitle: pda_1\n")
-    write(os.path.join(folder, "scenario", "SharedData", "Content", "Extras", "PDA", "PDA.csv"), "KEY,English\npda_1,First Steps\n")
+    write(os.path.join(folder, "scenario", "SharedData", "Content", "Extras", "PDA", "PDA.csv"), "\ufeffKEY,English\npda_1,First Steps\n")
     write_picture(os.path.join(folder, "scenario", "SharedData", "Content", "Images", "AdrenalineShot.png"), 0xff0000)
     write_picture(os.path.join(folder, "scenario", "SharedData", "Content", "Images", "AdrenalineShot.jpg"), 0x00ff00)
     app_settings.save_app_setting("server_files_local_folder", folder)

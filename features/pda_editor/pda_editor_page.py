@@ -292,7 +292,7 @@ class PdaEditorPage(EditorActions, QWidget):
         try:
 
             ## errors="replace" keeps odd characters from stopping the file opening.
-            with open(file_path, encoding="utf-8", errors="replace") as pda_file:
+            with open(file_path, encoding="utf-8-sig", errors="replace") as pda_file:
                 file_text = pda_file.read()
         except OSError:
             self.code_editor.load_text("")
@@ -349,7 +349,7 @@ class PdaEditorPage(EditorActions, QWidget):
         try:
 
             ## newline="" lets the csv module handle line breaks inside quoted text.
-            with open(os.path.join(self.local_folder, PDA_TEXT_FILE), encoding="utf-8", errors="replace", newline="") as text_file:
+            with open(os.path.join(self.local_folder, PDA_TEXT_FILE), encoding="utf-8-sig", errors="replace", newline="") as text_file:
                 for row in csv.DictReader(text_file):
                     english_text = STYLE_TAG_PATTERN.sub("", row.get("English") or "").strip()
                     if row.get("KEY") and english_text:
