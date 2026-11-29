@@ -17,15 +17,9 @@ import sys
 
 import pytest
 
-os.environ.setdefault(
-    "QT_QPA_PLATFORM", "offscreen"
-)
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-ROOT = os.path.dirname(
-    os.path.dirname(
-        os.path.abspath(__file__)
-    )
-)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from PyQt6.QtCore import Qt
@@ -46,10 +40,7 @@ from features.pda_editor.pda_tree import (
 
 @pytest.fixture
 def qapp():
-    return (
-        QApplication.instance()
-        or QApplication([])
-    )
+    return QApplication.instance() or QApplication([])
 
 
 def child_item(tree, cat_row, ch_row):
@@ -71,9 +62,7 @@ def title_label(tree, item):
 def plain_of(item):
     """The filterable title stored on the
     row."""
-    return item.data(
-        0, Qt.ItemDataRole.AccessibleTextRole
-    )
+    return item.data(0, Qt.ItemDataRole.AccessibleTextRole)
 
 # endregion
 
@@ -118,9 +107,7 @@ def test_title_uses_english_and_colours(qapp):
     html = title_label(tree, item).text()
     assert "color:#ff0000" in html
     assert "Alpha" in html
-    assert item.data(0, NODE)["ChapterTitle"] == (
-        "pda_a"
-    )
+    assert item.data(0, NODE)["ChapterTitle"] == "pda_a"
 
 
 def test_group_prefix_is_added(qapp):
@@ -134,9 +121,7 @@ def test_group_prefix_is_added(qapp):
          "Group": "pda_g"},
     ])
     item = child_item(tree, 0, 0)
-    assert plain_of(item) == (
-        "(Ascension) Welcome"
-    )
+    assert plain_of(item) == "(Ascension) Welcome"
     html = title_label(tree, item).text()
     assert "Ascension" in html
     assert "color:#0088ff" in html
@@ -219,9 +204,7 @@ def test_expand_chapter_adds_tasks(qapp):
     assert plain_of(task_a) == "Task A"
     html = title_label(tree, task_a).text()
     assert "color:#00ff00" in html
-    assert task_a.data(0, NODE)["TaskTitle"] == (
-        "pda_t"
-    )
+    assert task_a.data(0, NODE)["TaskTitle"] == "pda_t"
 
     ## Task A has actions, so it keeps a
     ## dummy child until it is expanded.
@@ -244,9 +227,7 @@ def test_expand_task_adds_actions(qapp):
     assert plain_of(act1) == "Act 1"
     html = title_label(tree, act1).text()
     assert "color:#0088ff" in html
-    assert act1.data(0, NODE)["ActionTitle"] == (
-        "pda_a1"
-    )
+    assert act1.data(0, NODE)["ActionTitle"] == "pda_a1"
     assert plain_of(act2) == "Act 2"
 
 

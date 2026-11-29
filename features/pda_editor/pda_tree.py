@@ -50,9 +50,7 @@ class ChapterTree(QTreeWidget):
         ## The tree shows our labels, not a
         ## column header.
         self.setHeaderHidden(True)
-        self.itemExpanded.connect(
-            self._on_expanded
-        )
+        self.itemExpanded.connect(self._on_expanded)
 
     def title_of(self, key):
         """English text for a key, or the
@@ -70,9 +68,7 @@ class ChapterTree(QTreeWidget):
         if not gkey or gkey not in self.names:
             return title
         group = plain_text(self.names[gkey])
-        return (
-            "[ffffff](" + group + ") " + title
-        )
+        return "[ffffff](" + group + ") " + title
 
     def add_chapter(self, parent, chapter):
         """One chapter row under its
@@ -83,22 +79,14 @@ class ChapterTree(QTreeWidget):
 
         ## AccessibleTextRole holds the plain
         ## title so lesson 5 can filter on it.
-        item.setData(
-            0,
-            Qt.ItemDataRole.AccessibleTextRole,
-            plain_text(title),
-        )
+        item.setData(0, Qt.ItemDataRole.AccessibleTextRole, plain_text(title))
 
         ## The label draws the colours; the
         ## item's own text stays empty.
         item.setText(0, "")
         label = QLabel(tags_to_html(title))
-        label.setTextFormat(
-            Qt.TextFormat.RichText
-        )
-        label.setStyleSheet(
-            "background: transparent;"
-        )
+        label.setTextFormat(Qt.TextFormat.RichText)
+        label.setStyleSheet("background: transparent;")
         self.setItemWidget(item, 0, label)
         if chapter.get("Tasks"):
             self._mark_lazy(item)
@@ -114,12 +102,8 @@ class ChapterTree(QTreeWidget):
         for chapter in chapters:
             cat = chapter.get("Category") or "?"
             if cat not in cats:
-                cats[cat] = QTreeWidgetItem(
-                    self, [cat]
-                )
-            self.add_chapter(
-                cats[cat], chapter
-            )
+                cats[cat] = QTreeWidgetItem(self, [cat])
+            self.add_chapter(cats[cat], chapter)
 
     def _mark_lazy(self, item):
         ## A dummy child makes the expand
@@ -128,25 +112,16 @@ class ChapterTree(QTreeWidget):
         item.setData(0, LAZY, True)
         QTreeWidgetItem(item)
 
-    def add_row(self, parent, node, title,
-                lazy=False):
+    def add_row(self, parent, node, title, lazy=False):
         """A task or action row, with a
         coloured title like a chapter."""
         item = QTreeWidgetItem(parent)
         item.setData(0, NODE, node)
-        item.setData(
-            0,
-            Qt.ItemDataRole.AccessibleTextRole,
-            plain_text(title),
-        )
+        item.setData(0, Qt.ItemDataRole.AccessibleTextRole, plain_text(title))
         item.setText(0, "")
         label = QLabel(tags_to_html(title))
-        label.setTextFormat(
-            Qt.TextFormat.RichText
-        )
-        label.setStyleSheet(
-            "background: transparent;"
-        )
+        label.setTextFormat(Qt.TextFormat.RichText)
+        label.setStyleSheet("background: transparent;")
         self.setItemWidget(item, 0, label)
         if lazy:
             self._mark_lazy(item)
@@ -164,24 +139,12 @@ class ChapterTree(QTreeWidget):
             return
         if "ChapterTitle" in node:
             for task in node.get("Tasks") or []:
-                title = self.title_of(
-                    task.get("TaskTitle") or "Task"
-                )
-                self.add_row(
-                    item,
-                    task,
-                    title,
-                    lazy=bool(task.get("Actions")),
-                )
+                title = self.title_of(task.get("TaskTitle") or "Task")
+                self.add_row(item, task, title, lazy=bool(task.get("Actions")))
             return
         if "TaskTitle" in node:
-            for action in (
-                node.get("Actions") or []
-            ):
-                title = self.title_of(
-                    action.get("ActionTitle")
-                    or "Action"
-                )
+            for action in node.get("Actions") or []:
+                title = self.title_of(action.get("ActionTitle") or "Action")
                 self.add_row(item, action, title)
 
 # endregion
