@@ -54,8 +54,11 @@ Living technical contract for **Zero-G Admin Helper (ZAH)** and the **ZeroGBridg
 | `features/library/` | Shared Items and Blueprints library (tiles, stats, ECF loading) |
 | `features/ecf_editor/` | ECF Editor page and code view |
 | `features/pda_editor/` | PDA Editor page and YAML highlighter |
+| `features/epb_editor/` | EPB Editor page (blueprint `.epb` files; starter layout) |
 | `features/users/` | Login-user management page |
-| `features/zerogbridge/` | Bridge status page (Connect, Disconnect, Open Portal) |
+| `features/zerogbridge/` | Bridge status page (Connect, Disconnect, Open Portal); shown as ZEROGBRIDGE CONTROL PANEL |
+| `features/zerogbridge_settings/` | ZeroGBridge Core Settings starter page (no bridge calls yet) |
+| `features/mod_manager/` | Mod Manager page (hot-reload mods and startup mods; local, read-only for now) |
 | `features/zgb_portal/` | ZeroGBridge Portal window (status, hot-reload, alerts) |
 | `features/paths.py` | `APP_ROOT`, `DATA_DIR`, `ASSETS_DIR`, and path helpers |
 | `login_service/` | HTTP login service and ZAH-DB user store |
@@ -118,14 +121,30 @@ Three tables must stay in sync when a page is added:
 | Group key | Title | Title also opens | Child pages |
 | --- | --- | --- | --- |
 | `world` | WORLD | (none) | `structures`, `playfields` |
+| `editors` | EDITORS | (none) | `ecf_editor`, `pda_editor`, `epb_editor` |
 | `library` | LIBRARY | (none) | `bp_editor`, `items` |
-| `settings` | SETTINGS | `settings` | `alerts`, `cheat_checker`, `bans_audit`, `users`, `ecf_editor`, `pda_editor`, `backups` |
+| `settings` | SETTINGS | (none) | `settings` (GENERAL SETTINGS), `zerogbridge_menu` ▸, `moderation_menu` ▸, `backups` (BACKUP CONTROL), `users` |
+
+Second-level pop-outs live in `NAV_SUB_GROUPS` (sub-group key -> row text, child page keys). A child key of a group that is found there becomes a row with a ▸ arrow; hovering or clicking it opens a second `NavGroupMenu` to the right (`QMenu.addMenu`), and the row itself opens no page. `nav_group_pages(child_keys)` opens sub-groups up into their pages, so every page inside one still maps to the top group in `nav_child_group` and lights its title. The alert badge and the ALERTS count follow ALERTS into MODERATION SETTINGS (the MODERATION SETTINGS row shows the count too).
+
+| Sub-group key | Row text | Child pages |
+| --- | --- | --- |
+| `zerogbridge_menu` | ZEROGBRIDGE | `zerogbridge_settings` (ZEROGBRIDGE CORE SETTINGS), `zerogbridge` (ZEROGBRIDGE CONTROL PANEL) |
+| `moderation_menu` | MODERATION SETTINGS | `alerts` (ALERTS & ANTI-CHEAT), `cheat_checker` (CHEAT CHECKER), `bans_audit` (BAN & AUDIT) |
+
+(Nov 29, 2026: the SETTINGS menu follows Ray's node map. Page keys did not change, so the status-bar link to `zerogbridge` and every other link still work.)
+
+(Nov 27, 2026: the EDITORS group sits directly above LIBRARY. ECF EDITOR and PDA EDITOR moved there from SETTINGS, and the new EPB EDITOR was added after them.)
+
+(Nov 29, 2026: ZEROGBRIDGE moved into the SETTINGS pop-out, as its last row. Its old spot in `NAV_LAYOUT`, between SCHEDULER and EDITORS, is now the top-level MOD MANAGER button. The page key `zerogbridge` is unchanged, so the status-bar link still opens it and lights SETTINGS.)
+
+(Nov 29, 2026: clicking SETTINGS now only pops its menu out, like WORLD, EDITORS and LIBRARY. The settings page is the first row, labelled GENERAL SETTINGS, with the same page key `settings`, so anything that opens `settings` still works and lights SETTINGS. `NAV_MENU_ICONS` in `main_cockpit.py` gives that row the `general_settings` sliders icon, so it differs from the SETTINGS gear. No group uses a title page right now, but `_on_nav_group_clicked` still supports one.)
 
 The **SERVERS** button is hidden unless two or more servers are connected. If it hides while that page is open, the cockpit returns to **DASHBOARD**.
 
 ### Icons
 
-`build_nav_icon(page_key)` draws a 64-pixel pixmap. Idle colour is `#8fa6b8`; the active page uses `#33d6ff`. Group titles use the same drawers (`world`, `library`, and `settings`).
+`build_nav_icon(page_key)` draws a 64-pixel pixmap. Idle colour is `#8fa6b8`; the active page uses `#33d6ff`. Group titles use the same drawers (`world`, `editors`, `library`, and `settings`). `mod_manager` is three rounded squares and a plus sign. `general_settings` (the GENERAL SETTINGS row, and ZEROGBRIDGE CORE SETTINGS) is three sliders with knobs. `moderation_menu` is a shield outline with a check mark. The ZEROGBRIDGE row reuses the `zerogbridge` bridge drawer through `NAV_MENU_ICONS`.
 
 ### Failure isolation
 
@@ -145,15 +164,18 @@ The **SERVERS** button is hidden unless two or more servers are connected. If it
 | `structures` | STRUCTURES | `features.structures.structures_page` | `StructuresPage` | Live list from `gents` with type filters; TELEPORT TO and DESTROY through the Safety Flow; SET FACTION not possible |
 | `playfields` | PLAYFIELDS | `features.playfields.playfields_page` | `PlayfieldsPage` | Live summary and loaded-playfield cards; UNLOAD, RESTART PLAYFIELD, and WIPE on ticked cards (owner, Safety Flow); no star map (no coordinates) |
 | `scheduler` | SCHEDULER | `features.scheduler.scheduler_page` | `SchedulerPage` | Layout only |
-| `zerogbridge` | ZEROGBRIDGE | `features.zerogbridge.zerogbridge_page` | `ZeroGBridgePage` | Live connect and disconnect; portal button for admin and above |
-| `settings` | SETTINGS | `features.settings.settings_page` | `SettingsPage` | Auto-connect is live; the read-only server files download is live, with CANCEL DOWNLOAD; LIVE MODE follows the role gate (see **Server uploads and LIVE MODE**) |
+| `zerogbridge` | ZEROGBRIDGE CONTROL PANEL | `features.zerogbridge.zerogbridge_page` | `ZeroGBridgePage` | Live connect and disconnect; portal button for admin and above (SETTINGS > ZEROGBRIDGE since Nov 29, 2026) |
+| `zerogbridge_settings` | ZEROGBRIDGE CORE SETTINGS | `features.zerogbridge_settings.zerogbridge_settings_page` | `ZeroGBridgeSettingsPage` | Starter layout: CORE card (version, protocol, port, loader as `--`) and HOT RELOAD card; no bridge calls |
+| `mod_manager` | MOD MANAGER | `features.mod_manager.mod_manager_page` | `ModManagerPage` | Layout plus read-only local listing. MY MODS (HOT-RELOAD) is empty ("Hot-reload loader not installed yet."); RELOAD ALL, RELOAD, STOP / START stay off until the ZeroG mod loader exists. OTHER MODS (LOAD AT STARTUP) lists the mod folders of a Mods folder on this PC (app_settings `local_mods_folder`, else `mods/`, `save/Content/Mods` or `scenario/Content/Mods` in the downloaded scenario folder) with the version from an `*info*.yaml`; ENABLED and STAGE UPDATE stay off. OPEN PLUGINS FOLDER opens that local folder only. No bridge, network or server calls |
+| `settings` | GENERAL SETTINGS | `features.settings.settings_page` | `SettingsPage` | Auto-connect is live; the read-only server files download is live, with CANCEL DOWNLOAD; LIVE MODE follows the role gate (see **Server uploads and LIVE MODE**) |
 | `alerts` | ALERTS & ANTI-CHEAT | `features.alerts.alerts_page` | `AlertsPage` | Live queue from cheat flags and chat watch-word hits, using `data/cheat_checker_settings.json` when present (defaults keep the original behaviour); ACK on this PC; PREVIEW BAN through the Safety Flow |
-| `cheat_checker` | CHEAT CHECKER SETTINGS | `features.cheat_checker.cheat_checker_page` | `CheatCheckerPage` | Local detection, watch-word matching, thresholds, suggest-only auto-actions, role filter, poll interval and log retention; SAVE / RESET / EXPORT; inventory jump, speed or position delta, and uncommanded god mode stay off (no server data) |
-| `bans_audit` | BANS & AUDIT | `features.bans_audit.bans_audit_page` | `BansAuditPage` | Failed-login table is live (owner, or developer with key) |
+| `cheat_checker` | CHEAT CHECKER | `features.cheat_checker.cheat_checker_page` | `CheatCheckerPage` | Local detection, watch-word matching, thresholds, suggest-only auto-actions, role filter, poll interval and log retention; SAVE / RESET / EXPORT; inventory jump, speed or position delta, and uncommanded god mode stay off (no server data) |
+| `bans_audit` | BAN & AUDIT | `features.bans_audit.bans_audit_page` | `BansAuditPage` | Failed-login table is live (owner, or developer with key) |
 | `users` | USERS | `features.users.users_page` | `UsersPage` | Live add, edit, and remove through the login service; Live file editing checkbox for owners and the developer (`/users/live_files`, needs the updated service and the column) |
 | `ecf_editor` | ECF EDITOR | `features.ecf_editor.ecf_editor_page` | `EcfEditorPage` | Lists and opens every `.ecf` from the downloaded server files (`load_server_files`); DOWNLOAD FOLDER runs the read-only download and refills the list; empty state when nothing is downloaded |
 | `pda_editor` | PDA EDITOR | `features.pda_editor.pda_editor_page` | `PdaEditorPage` | Lists and opens the downloaded PDA `.yaml` / `.csv` files, chapters with English names; DOWNLOAD FOLDER as in the ECF Editor; empty state when nothing is downloaded |
-| `backups` | BACKUPS | `features.backups.backups_page` | `BackupsPage` | Layout; PREVIEW and RESTORE locked with the reason (no bridge backup command; a restore needs the server stopped) |
+| `epb_editor` | EPB EDITOR | `features.epb_editor.epb_editor_page` | `EpbEditorPage` | Starter layout only (toolbar, BLUEPRINTS, BLUEPRINT DETAILS, backup line); no `.epb` file is read yet and every button is off |
+| `backups` | BACKUP CONTROL | `features.backups.backups_page` | `BackupsPage` | Layout; PREVIEW and RESTORE locked with the reason (no bridge backup command; a restore needs the server stopped) |
 | `bp_editor` | BP EDITOR | `features.bp_editor.bp_editor_page` | `LibraryPage` (blueprints tab) | Layout; blueprint data is not loaded yet |
 | `items` | ITEMS | `features.items.items_page` | `LibraryPage` (items tab) | Reads items from the downloaded server files on opening (`load_server_files`), with item pictures; GIVE ITEM to an online player (Safety Flow); ADD TO TEMPLATE and BUILD ITEM TEMPLATE (custom item packs) on this PC; empty state when nothing is downloaded |
 | `servers` | SERVERS | `features.multi_server.multi_server_page` | `MultiServerPage` | Live cards for every saved server (read-only poll), cross-server alerts, BROADCAST and BROADCAST TO ALL SERVERS (Safety Flow), OPEN DASHBOARD; shown when two or more saved servers answer |
@@ -467,7 +489,7 @@ Handled in `ZeroGBridge/Network/CommandDispatcher.cs` and `ApiCommands.cs` after
 | `coreupload:put:<json>` | | 1.6.2: place a new `ZeroGBridge.Core.dll` / `.pdb` in `Updates/`, in chunks | yes (loads only on `hot:reload`) |
 | `chat:recent` | `chat:recent:{"since":N,"max":M}` | 1.6.3: read-only chat history kept in memory (see **Chat history** below) | no |
 
-The stub rows are left from early bridge stages. ZAH never uses them: it sends the real Eleon requests instead (`api:Request_InGameMessage_SinglePlayer`, `_Faction`, `_AllPlayers`, `api:Request_Entity_Destroy`, `api:Request_Structure_Touch`), through `server_actions.api_command`.
+The stub rows are left from early bridge stages. ZAH never uses them: it sends the real Eleon requests instead (`api:Request_InGameMessage_SinglePlayer`, `_Faction`, `_AllPlayers`, `api:Request_Entity_Destroy`), through `server_actions.api_command`. `api:Request_Structure_Touch` and `api:Request_Playfield_Entity_List` are planned / not used in ZAH code yet.
 
 `save` and `backup` return `status: "not_available"`. The catalog states that backups are a ZAH job after the server has stopped, not a bridge command.
 
@@ -904,6 +926,18 @@ class PdaEditorPage(QWidget):
     def load_local_folder(self, folder_path)
 
 class PdaYamlHighlighter(QSyntaxHighlighter)
+
+class EpbEditorPage(QWidget):
+    def setup_widgets(self)
+
+class ZeroGBridgeSettingsPage(QWidget):
+    def setup_widgets(self)
+
+class ModManagerPage(QWidget):
+    def setup_widgets(self)
+    def load_local_mods(self)
+    def _find_local_mods_folder(self)
+    def _read_mod_version(self, mod_folder)
 ```
 
 Item filter groups, in button order: `WEAPONS`, `ARMOR`, `MEDICAL`, `AMMO`, `COMPONENTS`, `ORES`, `DEVICES`, `FOOD`. Items with `ShowUser: No` are omitted. Display names come from `Localization.csv`.
@@ -1034,12 +1068,13 @@ Current CSS regions, in file order:
 | Factions Page | List and relations |
 | Structures Page | Filters and table |
 | Scheduler Page | Tasks and chain editor |
-| ECF Editor Page | Shared with the PDA Editor (same layout) |
+| ECF Editor Page | Shared with the PDA Editor and the EPB Editor toolbar buttons (same layout) |
 | Backups Page | Snapshots and restore |
 | Library Page | Tiles, filters, detail, and stats dialog |
 | Settings Page | Sections, checkbox, and notes |
 | Cheat Checker Page | Scroll area and safety-note box |
 | Multi-Server Page | Server cards and rings |
+| Mod Manager Page | Bold toolbar buttons, table row lines, ENABLED checkbox, status dot (`ModStatusDot`, `ModStatusText`) |
 
 Widgets are targeted by `objectName` (`SettingsPage`, `DashCard`, `DashCardTitle`, `LibraryTileArea`, `ItemStatsDialog`, and others). Prefer adding a name and a rule in the matching region rather than a one-off style in Python.
 
@@ -1129,7 +1164,7 @@ Page wiring:
 | Items (Library) | ADD TO TEMPLATE | none: adds the item and quantity to STARTER / EXPLORER / BUILDER, or to a custom pack, in `data/loadout_templates.json` | no |
 | Items (Library) | BUILD ITEM TEMPLATE | none: opens the item-pack window (same Library grid) and saves a named pack in `data/loadout_templates.json` on this PC | no |
 | BP Editor (Library) | BLUEPRINTS tab | none: reads downloaded `Prefabs/**/*.epb` (same `LibraryPage`) | no |
-| ECF / PDA Editor | DOWNLOAD FOLDER FROM SERVER (READ-ONLY) | the `files:` download (`ServerFileDownloadWorker`), then `load_server_files` | no |
+| ECF / PDA Editor | FROM SERVER (READ-ONLY) | the `files:` download (`ServerFileDownloadWorker`), then `load_server_files` | no |
 | Settings | CANCEL DOWNLOAD | none on the server: `request_stop` on the download thread | no |
 | Users | Live file editing checkbox | none on the game server: login service `/users/live_files` (owner or developer key) | no (login service only) |
 
@@ -1197,3 +1232,9 @@ Done (Nov 22, 2026): both editors fill their file dropdown from the downloaded s
 - Done (Nov 22, 2026): multi-server connections and bridge auto-reconnect (see **Bridge auto-reconnect and multi-server** below).
 - Done (Nov 22, 2026): players, chat, factions, structures, playfields, alerts, and backups are wired or locked with a reason (see **Live Pages and the Safety Flow**).
 - Optional restyle of Bans & Audit and Users, only if requested.
+
+### Cheat Checker ADD button border (Nov 29, 2026)
+
+- `features/cheat_checker/cheat_checker_page.py`: the watch-word box is now a fixed 32px high, and the ADD button gets `compact="true"`.
+- `assets/ZAH_main.css`: new rule `#CheatCheckerPage QPushButton#DashActionButton[compact="true"]` (padding 0px 10px, min-height 0px), right after the page's big-button rule.
+- SAVE / RESET TO DEFAULTS / EXPORT are unchanged. They have no fixed height, so the big-button rule fits them.

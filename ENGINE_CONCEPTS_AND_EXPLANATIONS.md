@@ -61,6 +61,34 @@ This is deliberate. One broken page is an error card. The header, nav, and every
 
 Both nav buttons open `LibraryPage`, on different starting tabs. That avoids two copies of the search box, the tile grid, and the detail card. The page key still has its own loader entry, so each button can have its own icon and nav highlight.
 
+### Why the editors have their own EDITORS group
+
+ECF EDITOR and PDA EDITOR used to hide inside the SETTINGS pop-out, next to things like USERS and BACKUPS. Now they sit in an EDITORS group just above LIBRARY, together with the new EPB EDITOR (for blueprint `.epb` files). Moving a page between groups only changes the lists in `NAV_GROUPS`; the page files themselves did not change, so they open exactly as before.
+
+**Analogy:** it is moving three tools from the junk drawer into their own toolbox. The tools are the same; they are just easier to find.
+
+### Why the Mod Manager has two tables
+
+Empyrion loads every mod once, when the game starts. Only mods built for the planned ZeroG mod loader (with `Start()` and `Stop()`) can be swapped while the server runs. So the page splits them: **MY MODS (HOT-RELOAD)** for Ray's own mods that the loader can reload live, and **OTHER MODS (LOAD AT STARTUP)** for everything else, where a change waits for the next restart (with the 3, 2 and 1-minute in-game warnings).
+
+The loader does not exist yet, so every button that would change a mod is greyed out and its tooltip says why. The page only reads a Mods folder that is already on this PC; it never talks to the bridge or the server.
+
+**Analogy:** MY MODS are light bulbs you can swap with the lights on. OTHER MODS are wired into the wall, so you flip the breaker (restart) to change them.
+
+ZEROGBRIDGE moved into the SETTINGS pop-out at the same time, and MOD MANAGER took its old spot. Moving a page only changes the lists in `NAV_GROUPS` and `NAV_LAYOUT`; the page itself is the same.
+
+### Why SETTINGS no longer opens a page on its own
+
+SETTINGS used to do two things on one click: open the settings page and pop its menu out. Now it works like WORLD, EDITORS and LIBRARY: a click only pops the menu out, and the settings page is the first row, GENERAL SETTINGS. The page key is still `settings`, so every other link to that page works as before.
+
+**Analogy:** the SETTINGS button is now a door to a hallway, not a room. GENERAL SETTINGS is the first room on the left.
+
+### Why some SETTINGS rows open a second menu
+
+Ray's node map groups related pages: ZEROGBRIDGE holds CORE SETTINGS and CONTROL PANEL, and MODERATION SETTINGS holds ALERTS & ANTI-CHEAT, CHEAT CHECKER and BAN & AUDIT. Those rows show a ▸ and open a second menu to the right instead of a page. The groups are one small table, `NAV_SUB_GROUPS`, so moving a page between them is a one-line edit. Page keys stayed the same, so links and highlighting still work, and any page inside lights SETTINGS.
+
+**Analogy:** the hallway now has two closets. The doors on the closets do not lead anywhere by themselves; open one and the rooms inside are listed.
+
 ## Offscreen Testing
 
 ### What "offscreen" means
@@ -727,3 +755,9 @@ The message requests are a special case. The game accepted `Request_InGameMessag
 **What broke:** a program that dials the server the moment it opens can touch a live game before the operator is ready.
 
 **Why the fix works:** `bridge_auto_connect` defaults to false and is stored only when the Settings checkbox is changed on purpose. The first start never connects by itself.
+
+### A fixed height and a stylesheet min-height must agree
+
+**What broke:** the Cheat Checker ADD button was fixed at 32px, but the page stylesheet asked every action button for `min-height: 36px` plus 8px padding top and bottom. Qt drew the styled box taller than the widget, so the bottom border was cut off.
+
+**Why the fix works:** a `compact="true"` property picks a narrower rule with no min-height and no vertical padding. The button's whole border now fits inside its 32px, which matches the input beside it. Buttons without a fixed height keep the big rule.
