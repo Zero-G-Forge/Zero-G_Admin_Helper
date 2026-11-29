@@ -52,6 +52,13 @@ def child_item(tree, cat_row, ch_row):
     return item
 
 
+def top_item(tree, row):
+    """The category item at that index."""
+    item = tree.topLevelItem(row)
+    assert item is not None
+    return item
+
+
 def title_label(tree, item):
     """The coloured QLabel on a chapter."""
     label = tree.itemWidget(item, 0)
@@ -247,5 +254,88 @@ def test_chapter_without_tasks_has_no_dummy(qapp):
     ])
     ch = child_item(tree, 0, 0)
     assert ch.childCount() == 0
+
+# endregion
+
+
+# region Filter
+
+def filter_tree(qapp):
+    """Two categories and three chapters,
+    including one (Group) prefix."""
+    tree = ChapterTree({
+        "pda_g": "Ascension",
+        "pda_w": "Welcome",
+        "pda_a": "Alpha",
+        "pda_b": "Beta",
+    })
+    tree.fill([
+        {"ChapterTitle": "pda_w",
+         "Category": "Tutorial",
+         "Group": "pda_g"},
+        {"ChapterTitle": "pda_a",
+         "Category": "FAQ"},
+        {"ChapterTitle": "pda_b",
+         "Category": "FAQ"},
+    ])
+    return tree
+
+
+def test_filter_hides_non_matching_chapters(qapp):
+    tree = filter_tree(qapp)
+    tree.filter("alpha")
+    tut = tree.topLevelItem(0)
+    faq = tree.topLevelItem(1)
+    assert tut is not None
+    assert faq is not None
+    assert child_item(tree, 0, 0).isHidden()
+    assert not child_item(tree, 1, 0).isHidden()
+    assert child_item(tree, 1, 1).isHidden()
+    assert tut.isHidden()
+    assert not faq.isHidden()
+
+
+def test_filter_is_case_insensitive(qapp):
+    tree = filter_tree(qapp)
+    tree.filter("AlPhA")
+    assert not child_item(tree, 1, 0).isHidden()
+    assert child_item(tree, 1, 1).isHidden()
+
+
+def test_filter_matches_group_prefix(qapp):
+    tree = filter_tree(qapp)
+    tree.filter("ascension")
+    tut = tree.topLevelItem(0)
+    faq = tree.topLevelItem(1)
+    assert tut is not None
+    assert faq is not None
+    assert not child_item(tree, 0, 0).isHidden()
+    assert child_item(tree, 1, 0).isHidden()
+    assert not tut.isHidden()
+    assert faq.isHidden()
+
+
+def test_blank_filter_shows_everything(qapp):
+    tree = filter_tree(qapp)
+    tree.filter("alpha")
+    tree.filter("")
+    assert not child_item(tree, 0, 0).isHidden()
+    assert not child_item(tree, 1, 0).isHidden()
+    assert not child_item(tree, 1, 1).isHidden()
+    assert not top_item(tree, 0).isHidden()
+    assert not top_item(tree, 1).isHidden()
+    tree.filter("   ")
+    assert not child_item(tree, 1, 1).isHidden()
+    assert not top_item(tree, 0).isHidden()
+
+
+def test_make_filter_box_is_wired(qapp):
+    tree = filter_tree(qapp)
+    box = tree.make_filter_box()
+    box.setText("beta")
+    assert child_item(tree, 1, 0).isHidden()
+    assert not child_item(tree, 1, 1).isHidden()
+    assert top_item(tree, 0).isHidden()
+    assert box.placeholderText() == "Filter chapters"
 
 # endregion

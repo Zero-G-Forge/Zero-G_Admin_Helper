@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (
     QLabel,
     QTreeWidget,
     QTreeWidgetItem,
+    QLineEdit,
 )
 
 from features.pda_editor.pda_tags import (
@@ -146,5 +147,41 @@ class ChapterTree(QTreeWidget):
             for action in node.get("Actions") or []:
                 title = self.title_of(action.get("ActionTitle") or "Action")
                 self.add_row(item, action, title)
+
+    def filter(self, text):
+        """Show chapters whose plain title
+        contains text, ignoring case. A
+        category hides when none of its
+        chapters match. A blank box shows
+        every row."""
+
+        ## needle is the search text, already
+        ## lowercased. A blank needle means
+        ## show every row.
+        needle = (text or "").strip().lower()
+        for i in range(self.topLevelItemCount()):
+            cat = self.topLevelItem(i)
+            if cat is None:
+                continue
+            any_shown = False
+            for j in range(cat.childCount()):
+                chapter = cat.child(j)
+                if chapter is None:
+                    continue
+                title = chapter.data(0, Qt.ItemDataRole.AccessibleTextRole) or ""
+                show = (not needle) or needle in title.lower()
+                chapter.setHidden(not show)
+                if show:
+                    any_shown = True
+            cat.setHidden(bool(needle) and not any_shown)
+
+    def make_filter_box(self, parent=None):
+        """A search box already wired to
+        filter(). Lesson 8 will place it
+        above the tree."""
+        box = QLineEdit(parent)
+        box.setPlaceholderText("Filter chapters")
+        box.textChanged.connect(self.filter)
+        return box
 
 # endregion
