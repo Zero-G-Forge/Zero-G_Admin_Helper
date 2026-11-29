@@ -53,3 +53,6 @@ ZeroGBridge/tests/ServerFilesTest/obj/
 !.instruction/README.md
 ZAH_Legacy/.zah_restart.log
 # endregion
+
+# Doc update backups
+.backup_docs/

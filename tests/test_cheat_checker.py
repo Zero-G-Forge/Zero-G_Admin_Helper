@@ -256,7 +256,10 @@ def test_nav_lists_cheat_checker_after_alerts():
     from features.shared.page_loader import PAGE_MODULES
     keys = [key for key, _title in main_cockpit.NAV_PAGES]
     assert keys[keys.index("alerts") + 1] == "cheat_checker"
-    _title, _page, children = main_cockpit.NAV_GROUPS["settings"]
+    ## Since Nov 29, 2026 ALERTS and CHEAT CHECKER sit in the MODERATION SETTINGS sub-menu inside SETTINGS.
+    _title, _page, settings_children = main_cockpit.NAV_GROUPS["settings"]
+    assert "moderation_menu" in settings_children
+    _sub_title, children = main_cockpit.NAV_SUB_GROUPS["moderation_menu"]
     assert children[children.index("alerts") + 1] == "cheat_checker"
     assert PAGE_MODULES["cheat_checker"] == "features.cheat_checker.cheat_checker_page"
 

@@ -194,7 +194,11 @@ class UserEditDialog(QDialog):
     def _update_live_files_row(self, *args):
         show_row = self.cmb_role.currentData() != "owner"
         self.chk_live_files.setVisible(show_row)
-        self.layout().labelForField(self.chk_live_files).setVisible(show_row)
+        form_layout = self.layout()
+        if isinstance(form_layout, QFormLayout):
+            row_label = form_layout.labelForField(self.chk_live_files)
+            if row_label is not None:
+                row_label.setVisible(show_row)
 
     ## Checks the fields before closing with OK. The service checks them again, so this is only for a quick answer.
     def _check_and_accept(self):

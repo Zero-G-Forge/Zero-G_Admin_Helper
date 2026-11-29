@@ -199,8 +199,13 @@ class CheatCheckerPage(QWidget):
         self.txt_watch_word = QLineEdit()
         self.txt_watch_word.setObjectName("ChatReplyBox")
         self.txt_watch_word.setPlaceholderText("Add a watch word")
+        self.txt_watch_word.setFixedHeight(32)
         self.btn_watch_add = QPushButton("ADD")
         self.btn_watch_add.setObjectName("DashActionButton")
+
+        ## compact="true" drops the page's big-button padding and 36px min-height (ZAH_main.css),
+        ## so the whole border fits in the 32px row and lines up with the box beside it.
+        self.btn_watch_add.setProperty("compact", "true")
         self.btn_watch_add.setFixedWidth(80)
         self.btn_watch_add.setFixedHeight(32)
         self.btn_watch_add.clicked.connect(self._on_watch_add)

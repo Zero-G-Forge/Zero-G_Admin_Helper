@@ -9,11 +9,11 @@ import os
 import sys
 from features.paths import asset_path
 from PyQt6.QtWidgets import (
-    QMainWindow, QWidget, QFrame, QLabel, QVBoxLayout, QHBoxLayout,
+    QMainWindow, QWidget, QFrame, QLabel, QVBoxLayout, QHBoxLayout, QGraphicsDropShadowEffect, 
     QPushButton, QButtonGroup, QSizePolicy, QMessageBox, QApplication, QScrollArea, QMenu
 )
 from PyQt6.QtCore import Qt, QTimer, QTime, QSize, QPoint, pyqtSignal
-from PyQt6.QtGui import QPainter, QPixmap, QFont, QAction, QIcon
+from PyQt6.QtGui import QPainter, QPixmap, QFont, QAction, QIcon, QColor
 
 # endregion
 
@@ -112,6 +112,14 @@ except ImportError as e:
     print(f"[ERROR] MainCockpit: Could not load offline remember: {e}")
     clear_offline_remember = None
 
+## Guarded import: without it, the status bar just shows the plain ZEROGBRIDGE text.
+try:
+    from features.shared.connection_label import ConnectionLabel
+except ImportError as e:
+    ConnectionLabel = None
+    print(f"[ERROR] MainCockpit: {e}")
+
+
 # endregion
 
 
@@ -129,30 +137,65 @@ NAV_PAGES = [
     ("structures", "STRUCTURES"),
     ("playfields", "PLAYFIELDS"),
     ("scheduler", "SCHEDULER"),
-    ("zerogbridge", "ZEROGBRIDGE"),
-    ("settings", "SETTINGS"),
+    ("mod_manager", "MOD MANAGER"),
+    ("settings", "GENERAL SETTINGS"),
+    ("zerogbridge_settings", "ZEROGBRIDGE CORE SETTINGS"),
+    ("zerogbridge", "ZEROGBRIDGE CONTROL PANEL"),
     ("alerts", "ALERTS & ANTI-CHEAT"),
-    ("cheat_checker", "CHEAT CHECKER SETTINGS"),
-    ("bans_audit", "BANS & AUDIT"),
+    ("cheat_checker", "CHEAT CHECKER"),
+    ("bans_audit", "BAN & AUDIT"),
+    ("backups", "BACKUP CONTROL"),
     ("users", "USERS"),
     ("ecf_editor", "ECF EDITOR"),
     ("pda_editor", "PDA EDITOR"),
-    ("backups", "BACKUPS"),
+    ("epb_editor", "EPB EDITOR"),
     ("bp_editor", "BP EDITOR"),
     ("items", "ITEMS"),
 ]
 
 ## Pop-out nav groups: group key -> (title, page the title opens or None, child page keys).
-## A title with a page (SETTINGS) opens that page and pops its menu out.
-## A title without a page (WORLD, LIBRARY) only folds its group in and out.
+## A title with a page opens that page and pops its menu out (no group uses this right now).
+## A title without a page (WORLD, EDITORS, LIBRARY, SETTINGS) only pops its menu out.
+## (Ray, Nov 27, 2026: ECF EDITOR and PDA EDITOR moved out of SETTINGS into EDITORS, with the new EPB EDITOR.)
+## (Ray, Nov 29, 2026: ZEROGBRIDGE moved into SETTINGS; the new MOD MANAGER button took its place above EDITORS.)
+## (Ray, Nov 29, 2026: clicking SETTINGS only pops its menu out now; the settings page is its first row, GENERAL SETTINGS.)
+## (Ray, Nov 29, 2026: SETTINGS follows Ray's node map: GENERAL SETTINGS, ZEROGBRIDGE >, MODERATION SETTINGS >, BACKUP CONTROL, USERS.)
+## A child key found in NAV_SUB_GROUPS becomes a row with a ▸ arrow that opens a second pop-out to the right.
 NAV_GROUPS = {
     "world": ("WORLD", None, ["structures", "playfields"]),
+    "editors": ("EDITORS", None, ["ecf_editor", "pda_editor", "epb_editor"]),
     "library": ("LIBRARY", None, ["bp_editor", "items"]),
-    "settings": ("SETTINGS", "settings", ["alerts", "cheat_checker", "bans_audit", "users", "ecf_editor", "pda_editor", "backups"]),
+    "settings": ("SETTINGS", None, ["settings", "zerogbridge_menu", "moderation_menu", "backups", "users"]),
 }
 
+## Second-level pop-outs inside a group's menu: sub-group key -> (row text, child page keys).
+## The row itself opens no page; hovering or clicking it opens its own menu to the right.
+## A page inside a sub-group still lights up the top group's title (e.g. CHEAT CHECKER lights SETTINGS).
+NAV_SUB_GROUPS = {
+    "zerogbridge_menu": ("ZEROGBRIDGE", ["zerogbridge_settings", "zerogbridge"]),
+    "moderation_menu": ("MODERATION SETTINGS", ["alerts", "cheat_checker", "bans_audit"]),
+}
+
+## Pop-out rows whose icon differs from their page key: GENERAL SETTINGS uses sliders, so it stands apart from the SETTINGS gear.
+## The ZEROGBRIDGE row reuses the bridge icon.
+NAV_MENU_ICONS = {
+    "settings": "general_settings",
+    "zerogbridge_menu": "zerogbridge",
+}
+
+
+## Every page key under a group's children, with sub-group rows opened up into their pages.
+def nav_group_pages(child_keys):
+    page_keys = []
+    for child_key in child_keys:
+        if child_key in NAV_SUB_GROUPS:
+            page_keys.extend(NAV_SUB_GROUPS[child_key][1])
+        else:
+            page_keys.append(child_key)
+    return page_keys
+
 ## Top-to-bottom order of the nav column. A key found in NAV_GROUPS becomes a pop-out menu group.
-NAV_LAYOUT = ["servers", "dashboard", "chat", "players", "factions", "world", "scheduler", "zerogbridge", "library", "settings"]
+NAV_LAYOUT = ["servers", "dashboard", "chat", "players", "factions", "world", "scheduler", "mod_manager", "editors", "library", "settings"]
 
 ## Font used by every label (Inter on Zorin, DejaVu Sans as a fallback)
 CORE_FONT_FAMILIES = ["Inter", "DejaVu Sans"]
@@ -611,7 +654,7 @@ class MainCockpit(QMainWindow):
         try:
             group_title, title_page, child_keys = NAV_GROUPS[group_key]
 
-            ## Title button. SETTINGS also opens its own page; WORLD and LIBRARY only pop their menu out.
+            ## Title button. WORLD, EDITORS, LIBRARY and SETTINGS only pop their menu out.
             ## All titles are checkable, so the title lights up while one of its pages is showing.
             btn_title = self._make_nav_button(title_page if title_page is not None else group_key, group_title, opens_page=False)
             if btn_title is None:
@@ -621,7 +664,8 @@ class MainCockpit(QMainWindow):
             self.nav_group_titles[group_key] = btn_title
             if title_page is not None:
                 self.nav_buttons[title_page] = btn_title
-            for child_key in child_keys:
+            ## Pages inside a sub-group (e.g. ALERTS under MODERATION SETTINGS) belong to this group too.
+            for child_key in nav_group_pages(child_keys):
                 self.nav_child_group[child_key] = group_key
 
             ## Right side of the title: the red alert badge (SETTINGS only, since ALERTS lives in its menu), then the ▸ arrow.
@@ -629,7 +673,7 @@ class MainCockpit(QMainWindow):
             arrow_layout.setContentsMargins(0, 0, 14, 0)
             arrow_layout.setSpacing(8)
             arrow_layout.addStretch()
-            if "alerts" in child_keys:
+            if "alerts" in nav_group_pages(child_keys):
 
                 ## Red alert count badge, hidden while the count is 0 (moved here from the old ALERTS button)
                 self.lbl_alert_badge = QLabel("0")
@@ -651,7 +695,7 @@ class MainCockpit(QMainWindow):
             print(f"[ERROR] MainCockpit: Failed to build nav group {group_key}: {e}")
 
     def _on_nav_group_clicked(self, group_key):
-        """A group title was clicked: SETTINGS opens its page first, then the group's menu pops out."""
+        """A group title was clicked: a title with its own page opens it first, then the group's menu pops out."""
         try:
             group_title, title_page, child_keys = NAV_GROUPS[group_key]
             if title_page is not None:
@@ -667,37 +711,68 @@ class MainCockpit(QMainWindow):
     def _build_nav_group_menu(self, group_key):
         """Builds the pop-out menu for one group: an icon and a name per page, the page that is showing in cyan."""
         group_title, title_page, child_keys = NAV_GROUPS[group_key]
-        menu = QMenu(self)
+        menu = self._make_nav_menu(self)
+        self._fill_nav_menu(menu, child_keys)
+        return menu
+
+    def _make_nav_menu(self, parent):
+        """One empty pop-out menu in the nav style (NavGroupMenu in ZAH_main.css). Sub-menus use it too."""
+        menu = QMenu(parent)
         menu.setObjectName("NavGroupMenu")
 
         ## Frameless and see-through behind, so the rounded corners in ZAH_main.css show cleanly.
         menu.setWindowFlags(menu.windowFlags() | Qt.WindowType.FramelessWindowHint | Qt.WindowType.NoDropShadowWindowHint)
         menu.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        return menu
+
+    def _fill_nav_menu(self, menu, child_keys):
+        """Adds one row per child: a page row opens its page; a NAV_SUB_GROUPS row opens a second menu to the right."""
+        active_page = getattr(self, "active_page", None)
+        alert_text = f"  ({self.alert_count if self.alert_count < 100 else '99+'})" if self.alert_count > 0 else ""
         for child_key in child_keys:
+
+            # region Sub-Group Row
+            if child_key in NAV_SUB_GROUPS:
+                sub_text, sub_keys = NAV_SUB_GROUPS[child_key]
+
+                ## The row that holds ALERTS shows the open alert count too, so it can be found from the first menu.
+                if "alerts" in sub_keys:
+                    sub_text += alert_text
+                sub_menu = self._make_nav_menu(menu)
+                self._fill_nav_menu(sub_menu, sub_keys)
+
+                ## '&' is doubled so Qt shows it instead of making a shortcut key. addMenu() draws the ▸ arrow.
+                sub_menu.setTitle(sub_text.replace("&", "&&"))
+                self._set_nav_row_icon(sub_menu.menuAction(), child_key, active_page in sub_keys)
+                menu.addMenu(sub_menu)
+                continue
+            # endregion
+
             child_text = self._page_title(child_key)
 
             ## The ALERTS row shows the open alert count, like the badge on SETTINGS.
-            if child_key == "alerts" and self.alert_count > 0:
-                child_text = f"{child_text}  ({self.alert_count if self.alert_count < 100 else '99+'})"
+            if child_key == "alerts":
+                child_text += alert_text
 
             ## '&' is doubled so Qt shows it instead of making a shortcut key.
             action = QAction(child_text.replace("&", "&&"), menu)
-            if build_nav_icon is not None:
-
-                ## The page that is showing gets its cyan (selected) icon and bold text.
-                is_current = child_key == getattr(self, "active_page", None)
-                icon = build_nav_icon(child_key)
-                state = icon.State.On if is_current else icon.State.Off
-                action.setIcon(QIcon(icon.pixmap(QSize(18, 18), icon.Mode.Normal, state)))
-                if is_current:
-                    bold_font = action.font()
-                    bold_font.setBold(True)
-                    action.setFont(bold_font)
+            self._set_nav_row_icon(action, child_key, child_key == active_page)
 
             ## key=child_key locks in the value for each row inside the loop.
             action.triggered.connect(lambda checked, key=child_key: self._on_nav_clicked(key))
             menu.addAction(action)
-        return menu
+
+    def _set_nav_row_icon(self, action, row_key, is_current):
+        """Gives a menu row its icon. The page that is showing (or the sub-group holding it) gets cyan and bold."""
+        if build_nav_icon is None:
+            return
+        icon = build_nav_icon(NAV_MENU_ICONS.get(row_key, row_key))
+        state = icon.State.On if is_current else icon.State.Off
+        action.setIcon(QIcon(icon.pixmap(QSize(18, 18), icon.Mode.Normal, state)))
+        if is_current:
+            bold_font = action.font()
+            bold_font.setBold(True)
+            action.setFont(bold_font)
 
     def _show_nav_group_menu(self, group_key):
         """Pops the group's menu out just right of its title button, lined up with the button's top."""
@@ -782,24 +857,52 @@ class MainCockpit(QMainWindow):
 
             ## The bridge field is clickable when ClickableLabel loaded; otherwise a plain QLabel.
             if ClickableLabel is not None:
-                self.lbl_bridge_status = ClickableLabel("ZEROGBRIDGE DISCONNECTED")
+                self.lbl_bridge_status = ClickableLabel("ZEROGBRIDGE")
 
                 ## A click opens the ZeroGBridge page, same as its nav button.
                 self.lbl_bridge_status.clicked.connect(self._on_bridge_status_clicked)
                 self.lbl_bridge_status.setToolTip("Open ZeroGBridge")
             else:
-                self.lbl_bridge_status = QLabel("ZEROGBRIDGE DISCONNECTED")
+                self.lbl_bridge_status = QLabel("ZEROGBRIDGE")
 
             self.lbl_bridge_status.setProperty("state", "offline")
-            self.lbl_bridge_status.setProperty("state", "offline")
+
+            ## The glowing word sits next to the name.
+            self.lbl_bridge_state = None
+            if ConnectionLabel is not None:
+                self.lbl_bridge_state = ConnectionLabel()
+                self.lbl_bridge_state.setObjectName("StatusLabel")
+
+            ##A small box holds name + word together so they stay side by side and centered.
+            self.bridge_status_box = QWidget()
+            bridge_box_layout = QHBoxLayout(self.bridge_status_box)
+            bridge_box_layout.setContentsMargins(0, 0, 0, 0)
+            bridge_box_layout.setSpacing(6)
+            bridge_box_layout.addStretch()
+            bridge_box_layout.addWidget(self.lbl_bridge_status)
+            if self.lbl_bridge_state is not None:
+                bridge_box_layout.addWidget(self.lbl_bridge_state)
+            bridge_box_layout.addStretch()
+
             self.lbl_server_cpu = QLabel("CPU --")
             self.lbl_server_ram = QLabel("RAM --")
             self.lbl_players = QLabel("PLAYERS --")
             self.lbl_core_version = QLabel("CORE --")
 
+            ## The name keeps the normal status style.
+            self.lbl_bridge_status.setObjectName(
+                "StatusLabel"
+            )
+
+            ## The box goes in first, where the old
+            ## bridge label was, with the same stretch.
+            self.status_layout.addWidget(
+                self.bridge_status_box, stretch=1
+            )
+
             ## Same object name and stretch for each field, so they share one style and spread evenly.
             for lbl in (
-                self.lbl_bridge_status, self.lbl_server_cpu, self.lbl_server_ram,
+                self.lbl_server_cpu, self.lbl_server_ram,
                 self.lbl_players, self.lbl_core_version,
             ):
                 lbl.setObjectName("StatusLabel")
@@ -966,11 +1069,17 @@ class MainCockpit(QMainWindow):
 
             ## Only a real, logged-in connection says CONNECTED (never fake data in the UI).
             if is_connected:
-                lbl.setText("ZEROGBRIDGE CONNECTED")
+                lbl.setText('ZEROGBRIDGE')
                 lbl.setProperty("state", "online")
             else:
-                lbl.setText("ZEROGBRIDGE DISCONNECTED")
+                lbl.setText('ZEROGBRIDGE')
                 lbl.setProperty("state", "offline")
+
+            ## The word label picks its own text, color and glow from the state.
+            state_lbl = getattr(self, "lbl_bridge_state", None)
+            if state_lbl is not None:
+                state_lbl.set_connected(is_connected)
+
 
             ## Same unpolish/polish trick as the dot, so any CSS for "state" re-applies.
             lbl_style = lbl.style()
@@ -1189,9 +1298,11 @@ class MainCockpit(QMainWindow):
             delay = RECONNECT_DELAYS_SEC[min(self.reconnect_attempts, len(RECONNECT_DELAYS_SEC) - 1)]
             self.reconnect_attempts += 1
             self.reconnect_timer.start(delay * 1000)
-            lbl = getattr(self, "lbl_bridge_status", None)
-            if lbl is not None:
-                lbl.setText(f"ZEROGBRIDGE RECONNECTING IN {delay}s")
+            
+            ## The name stays; only the word changes, and it keeps its red DISCONNECTED glow.
+            state_lbl = getattr(self, "lbl_bridge_state", None)
+            if state_lbl is not None:
+                state_lbl.setText(f"RECONNECTING IN {delay}s")            
             print(f"[WARN] MainCockpit: Bridge dropped, reconnect try {self.reconnect_attempts} in {delay} s")
         except Exception as e:
             print(f"[ERROR] MainCockpit: Failed to schedule a reconnect: {e}")

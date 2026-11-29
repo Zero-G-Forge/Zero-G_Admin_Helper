@@ -372,8 +372,7 @@ QProgressBar#LoaderProgressBar {
 }
 
 QProgressBar#LoaderProgressBar::chunk {
-    background-color: qlineargradient(x1: 0, y1: 0, x2: 1, y2: 0,
-        stop: 0 #1a8fc0, stop: 1 #33d6ff);
+    background-color: qlineargradient(x1: 0, y1: 0, x2: 1, y2: 0, stop: 0 #1a8fc0, stop: 1 #33d6ff);
     border-radius: 5px;
 }
 
@@ -862,7 +861,8 @@ QPushButton#StructFilterButton:checked {
 
 /* Toolbar buttons: smaller text than the dashboard's big buttons, with room on each side */
 /* The PDA Editor page uses the same layout, so it shares every ECF Editor style in this region */
-#EcfEditorPage QPushButton, #PdaEditorPage QPushButton {
+/* The EPB Editor page shares the toolbar button size too (Nov 29, 2026) */
+#EcfEditorPage QPushButton, #PdaEditorPage QPushButton, #EpbEditorPage QPushButton {
     font-size: 13px;
     padding: 0px 16px;
 }
@@ -1151,6 +1151,52 @@ QFrame#SafetyNoteBox {
     font-size: 14px;
     padding: 8px 18px;
     min-height: 36px;
+}
+
+/* Small button in an input row (ADD next to the watch-word box): no big padding or min-height,
+   or the 32px-high button is drawn taller than itself and its bottom border is cut off (Nov 29, 2026) */
+#CheatCheckerPage QPushButton#DashActionButton[compact="true"] {
+    padding: 0px 10px;
+    min-height: 0px;
+}
+
+/* endregion */
+
+/* region: Mod Manager Page */
+
+/* Mod Manager page (features/mod_manager/mod_manager_page.py), matched to the Nov 29, 2026 mock-up.
+   Cards, tables, the target picker and the status line reuse the Dashboard and ECF Editor styles above.
+*/
+
+/* Toolbar buttons: same size as the editors' toolbar buttons, bold */
+#ModManagerPage QPushButton#DashActionButton {
+    font-size: 13px;
+    font-weight: 600;
+    padding: 0px 16px;
+}
+
+/* Rows get a faint line between them; no grid */
+#ModManagerPage QTableWidget#DashTable::item {
+    border-bottom: 1px solid rgba(40, 170, 215, 35);
+    padding: 4px;
+}
+
+/* ENABLED checkbox text in the light page color */
+#ModManagerPage QCheckBox {
+    color: #dcebf5;
+    font-size: 13px;
+}
+
+/* Status dot and word in a row (grey-blue for LOCAL COPY) */
+#ModStatusDot {
+    background-color: #8fa6b8;
+    border-radius: 5px;
+}
+
+#ModStatusText {
+    color: #8fa6b8;
+    font-size: 12px;
+    font-weight: 600;
 }
 
 /* endregion */

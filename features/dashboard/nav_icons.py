@@ -128,6 +128,16 @@ def _draw_settings(painter, color):
     painter.setBrush(Qt.BrushStyle.NoBrush)
     painter.drawEllipse(QRectF(16, 16, 32, 32))
 
+def _draw_general_settings(painter, color):
+    ## Sliders: three tracks, each with a round knob at a different spot
+    painter.setPen(_make_pen(color, 5))
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    for y, knob_x in ((14, 40), (32, 20), (50, 34)):
+        painter.drawLine(QPointF(8, y), QPointF(56, y))
+        painter.setBrush(QColor(color))
+        painter.drawEllipse(QPointF(knob_x, y), 6, 6)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+
 def _draw_alerts(painter, color):
     ## Warning triangle with a cut-out mark
     painter.setPen(Qt.PenStyle.NoPen)
@@ -150,6 +160,20 @@ def _draw_bans_audit(painter, color):
     painter.drawPath(path)
     painter.setPen(_make_pen("#0b1622", 5))
     painter.drawLine(QPointF(22, 22), QPointF(42, 42))
+
+def _draw_moderation(painter, color):
+    ## Shield outline with a check mark inside (MODERATION SETTINGS)
+    painter.setPen(_make_pen(color, 5))
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    path = QPainterPath()
+    path.moveTo(32, 5)
+    path.lineTo(55, 13)
+    path.cubicTo(55, 38, 45, 51, 32, 59)
+    path.cubicTo(19, 51, 9, 38, 9, 13)
+    path.closeSubpath()
+    painter.drawPath(path)
+    painter.drawLine(QPointF(21, 32), QPointF(29, 40))
+    painter.drawLine(QPointF(29, 40), QPointF(44, 24))
 
 def _draw_users(painter, color):
     ## Two people: a smaller one behind on the right, a bigger one in front on the left.
@@ -199,6 +223,33 @@ def _draw_pda_editor(painter, color):
     painter.drawLine(QPointF(24, 21), QPointF(40, 21))
     painter.drawLine(QPointF(24, 30), QPointF(36, 30))
     painter.drawEllipse(QRectF(28, 45, 8, 8))
+
+def _draw_editors(painter, color):
+    ## Pencil on a slant: long body, a pointed tip at the bottom left, and a cap line near the top
+    painter.setPen(_make_pen(color, 5))
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.drawPolygon(QPolygonF([QPointF(44, 8), QPointF(56, 20), QPointF(22, 54), QPointF(8, 56), QPointF(10, 42)]))
+    painter.drawLine(QPointF(38, 14), QPointF(50, 26))
+
+def _draw_epb_editor(painter, color):
+    ## Blueprint block: a 3D cube outline with a small grid on its front face
+    painter.setPen(_make_pen(color, 5))
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.drawRect(QRectF(8, 20, 36, 36))
+    painter.drawPolygon(QPolygonF([QPointF(8, 20), QPointF(20, 8), QPointF(56, 8), QPointF(44, 20)]))
+    painter.drawPolygon(QPolygonF([QPointF(44, 20), QPointF(56, 8), QPointF(56, 44), QPointF(44, 56)]))
+    painter.setPen(_make_pen(color, 3))
+    painter.drawLine(QPointF(26, 22), QPointF(26, 54))
+    painter.drawLine(QPointF(10, 38), QPointF(42, 38))
+
+def _draw_mod_manager(painter, color):
+    ## Three rounded squares in an L and a plus sign in the empty corner (add or manage mods)
+    painter.setPen(_make_pen(color, 5))
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    for x, y in ((8, 8), (34, 8), (8, 34)):
+        painter.drawRoundedRect(QRectF(x, y, 22, 22), 4, 4)
+    painter.drawLine(QPointF(45, 34), QPointF(45, 56))
+    painter.drawLine(QPointF(34, 45), QPointF(56, 45))
 
 def _draw_backups(painter, color):
     ## Database cylinder: top oval, sides and two bands
@@ -258,6 +309,9 @@ ICON_DRAWERS = {
     "scheduler": _draw_scheduler,
     "zerogbridge": _draw_zerogbridge,
     "settings": _draw_settings,
+    "general_settings": _draw_general_settings,
+    "moderation_menu": _draw_moderation,
+    "zerogbridge_settings": _draw_general_settings,
     "alerts": _draw_alerts,
     "cheat_checker": _draw_alerts,
     "bans_audit": _draw_bans_audit,
@@ -266,6 +320,9 @@ ICON_DRAWERS = {
     "library": _draw_library,
     "ecf_editor": _draw_ecf_editor,
     "pda_editor": _draw_pda_editor,
+    "editors": _draw_editors,
+    "epb_editor": _draw_epb_editor,
+    "mod_manager": _draw_mod_manager,
     "backups": _draw_backups,
     "bp_editor": _draw_bp_editor,
     "items": _draw_items,
