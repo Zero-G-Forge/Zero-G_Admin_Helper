@@ -162,3 +162,109 @@ def test_fill_clears_old_rows(qapp):
     assert tree.topLevelItemCount() == 0
 
 # endregion
+
+
+# region Expand
+
+NAMES = {
+    "pda_c": "[c][ff0000]Chap[-][/c]",
+    "pda_t": "[c][00ff00]Task A[-][/c]",
+    "pda_u": "Task B",
+    "pda_a1": "[c][0088ff]Act 1[-][/c]",
+    "pda_a2": "Act 2",
+}
+
+CHAPTER = {
+    "ChapterTitle": "pda_c",
+    "Category": "FAQ",
+    "Tasks": [
+        {
+            "TaskTitle": "pda_t",
+            "Actions": [
+                {"ActionTitle": "pda_a1"},
+                {"ActionTitle": "pda_a2"},
+            ],
+        },
+        {"TaskTitle": "pda_u", "Actions": []},
+    ],
+}
+
+
+def filled_chapter(qapp):
+    """A tree with one chapter that has
+    two tasks. The first task has two
+    actions."""
+    tree = ChapterTree(NAMES)
+    tree.fill([CHAPTER])
+    return tree, child_item(tree, 0, 0)
+
+
+def test_chapter_has_dummy_until_expand(qapp):
+    tree, ch = filled_chapter(qapp)
+    assert ch.childCount() == 1
+    dummy = ch.child(0)
+    assert dummy is not None
+    assert dummy.data(0, NODE) is None
+    assert tree.itemWidget(dummy, 0) is None
+
+
+def test_expand_chapter_adds_tasks(qapp):
+    tree, ch = filled_chapter(qapp)
+    ch.setExpanded(True)
+    assert ch.childCount() == 2
+    task_a = ch.child(0)
+    task_b = ch.child(1)
+    assert task_a is not None
+    assert task_b is not None
+    assert plain_of(task_a) == "Task A"
+    html = title_label(tree, task_a).text()
+    assert "color:#00ff00" in html
+    assert task_a.data(0, NODE)["TaskTitle"] == (
+        "pda_t"
+    )
+
+    ## Task A has actions, so it keeps a
+    ## dummy child until it is expanded.
+    assert task_a.childCount() == 1
+    assert plain_of(task_b) == "Task B"
+    assert task_b.childCount() == 0
+
+
+def test_expand_task_adds_actions(qapp):
+    tree, ch = filled_chapter(qapp)
+    ch.setExpanded(True)
+    task_a = ch.child(0)
+    assert task_a is not None
+    task_a.setExpanded(True)
+    assert task_a.childCount() == 2
+    act1 = task_a.child(0)
+    act2 = task_a.child(1)
+    assert act1 is not None
+    assert act2 is not None
+    assert plain_of(act1) == "Act 1"
+    html = title_label(tree, act1).text()
+    assert "color:#0088ff" in html
+    assert act1.data(0, NODE)["ActionTitle"] == (
+        "pda_a1"
+    )
+    assert plain_of(act2) == "Act 2"
+
+
+def test_expand_twice_does_not_duplicate(qapp):
+    tree, ch = filled_chapter(qapp)
+    ch.setExpanded(True)
+    ch.setExpanded(False)
+    ch.setExpanded(True)
+    assert ch.childCount() == 2
+
+
+def test_chapter_without_tasks_has_no_dummy(qapp):
+    tree = ChapterTree({"pda_c": "Chap"})
+    tree.fill([
+        {"ChapterTitle": "pda_c",
+         "Category": "FAQ"},
+    ])
+    ch = child_item(tree, 0, 0)
+    assert ch.childCount() == 0
+
+# endregion

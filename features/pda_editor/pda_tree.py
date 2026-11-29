@@ -30,6 +30,10 @@ from features.pda_editor.pda_tags import (
 ## later to read the chapter dict.
 NODE = int(Qt.ItemDataRole.UserRole)
 
+## Set on a row that still has a dummy
+## child. Cleared when it is expanded.
+LAZY = NODE + 1
+
 # endregion
 
 
@@ -46,6 +50,9 @@ class ChapterTree(QTreeWidget):
         ## The tree shows our labels, not a
         ## column header.
         self.setHeaderHidden(True)
+        self.itemExpanded.connect(
+            self._on_expanded
+        )
 
     def title_of(self, key):
         """English text for a key, or the
@@ -93,6 +100,8 @@ class ChapterTree(QTreeWidget):
             "background: transparent;"
         )
         self.setItemWidget(item, 0, label)
+        if chapter.get("Tasks"):
+            self._mark_lazy(item)
         return item
 
     def fill(self, chapters):
@@ -111,5 +120,68 @@ class ChapterTree(QTreeWidget):
             self.add_chapter(
                 cats[cat], chapter
             )
+
+    def _mark_lazy(self, item):
+        ## A dummy child makes the expand
+        ## arrow show. Real children are
+        ## added when the row is opened.
+        item.setData(0, LAZY, True)
+        QTreeWidgetItem(item)
+
+    def add_row(self, parent, node, title,
+                lazy=False):
+        """A task or action row, with a
+        coloured title like a chapter."""
+        item = QTreeWidgetItem(parent)
+        item.setData(0, NODE, node)
+        item.setData(
+            0,
+            Qt.ItemDataRole.AccessibleTextRole,
+            plain_text(title),
+        )
+        item.setText(0, "")
+        label = QLabel(tags_to_html(title))
+        label.setTextFormat(
+            Qt.TextFormat.RichText
+        )
+        label.setStyleSheet(
+            "background: transparent;"
+        )
+        self.setItemWidget(item, 0, label)
+        if lazy:
+            self._mark_lazy(item)
+        return item
+
+    def _on_expanded(self, item):
+        """Replace the dummy child with the
+        real tasks or actions."""
+        if not item.data(0, LAZY):
+            return
+        item.setData(0, LAZY, False)
+        item.takeChildren()
+        node = item.data(0, NODE)
+        if not isinstance(node, dict):
+            return
+        if "ChapterTitle" in node:
+            for task in node.get("Tasks") or []:
+                title = self.title_of(
+                    task.get("TaskTitle") or "Task"
+                )
+                self.add_row(
+                    item,
+                    task,
+                    title,
+                    lazy=bool(task.get("Actions")),
+                )
+            return
+        if "TaskTitle" in node:
+            for action in (
+                node.get("Actions") or []
+            ):
+                title = self.title_of(
+                    action.get("ActionTitle")
+                    or "Action"
+                )
+                self.add_row(item, action, title)
 
 # endregion
