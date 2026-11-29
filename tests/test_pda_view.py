@@ -152,10 +152,27 @@ def test_set_data_reloads_the_tree_and_clears_the_form(qapp):
     )
     assert view.form.row == 0
     assert view.tree.topLevelItemCount() == 1
-    assert top_item(view.tree, 0).text(0) == "Tutorial"
+    assert top_item(view.tree, 0).text(0) == "Empyriopedia"
     view.tree.setCurrentItem(child_item(view.tree, 0, 0))
     title = field_row(view.form, "ChapterTitle")
     assert "Gamma" in cell(view.form, title, 1).text()
     assert cell(view.form, title, 2).text() == "pda_c"
+
+
+def test_set_data_opens_read_first(qapp):
+    view = PdaView()
+    view.set_data(
+        {"pda_t": "T", "pda_a": "A"},
+        [
+            {"ChapterTitle": "pda_t", "Category": "Tutorial"},
+            {"ChapterTitle": "pda_a", "Category": "FAQ"},
+        ],
+    )
+    item = top_item(view.tree, 0)
+    assert item.text(0) == "Read First"
+    assert item.isExpanded()
+    assert view.tree.currentItem() is item
+    assert view.form.row == 0
+    assert view.form.grid.itemAtPosition(0, 0) is None
 
 # endregion

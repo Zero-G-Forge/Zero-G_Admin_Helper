@@ -1,8 +1,8 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - PDA CHAPTER TREE
 ## Left-hand tree for the PDA VIEW tab:
-## a category row (FAQ, Tutorial, and so
-## on), then one child row per chapter.
+## category rows use in-game tab names
+## and order, then one child row per chapter.
 ## Titles use tags_to_html so game colours
 ## show. Tasks and actions come later.
 ## ==========================================
@@ -35,6 +35,21 @@ NODE = int(Qt.ItemDataRole.UserRole)
 ## child. Cleared when it is expanded.
 LAZY = NODE + 1
 
+## Raw YAML category key on a category
+## row, so the display name can change
+## without losing the original key.
+CATEGORY = NODE + 2
+
+## In-game tab names, in the game's
+## order. Unknown categories keep
+## their raw name and come after.
+CATEGORY_TABS = {
+    "FAQ": "Read First",
+    "SoloMission": "Solo Missions",
+    "Tutorial": "Empyriopedia",
+    "JourneyBook": "Journey Book",
+}
+
 # endregion
 
 
@@ -58,6 +73,12 @@ class ChapterTree(QTreeWidget):
         key itself when it is not in the
         CSV."""
         return self.names.get(key, key)
+
+    def category_title(self, cat):
+        """The in-game tab name, or the
+        raw key if we do not have a name
+        for it."""
+        return CATEGORY_TABS.get(cat, cat)
 
     def display_title(self, chapter):
         """English title, with (Group) in
@@ -96,15 +117,47 @@ class ChapterTree(QTreeWidget):
     def fill(self, chapters):
         """Rebuild the tree from a Chapters
         list, like the one load_yaml
-        returns. Categories appear in the
-        order they are first seen."""
+        returns. Categories use in-game
+        tab names, in the game's order."""
         self.clear()
-        cats = {}
+        groups = {}
         for chapter in chapters:
             cat = chapter.get("Category") or "?"
-            if cat not in cats:
-                cats[cat] = QTreeWidgetItem(self, [cat])
-            self.add_chapter(cats[cat], chapter)
+            if cat not in groups:
+                groups[cat] = []
+            groups[cat].append(chapter)
+
+        ## Known tabs first, in game order.
+        ## Any other category keeps its raw
+        ## name and is added after, A to Z.
+        known = []
+        for cat in CATEGORY_TABS:
+            if cat in groups:
+                known.append(cat)
+        other = []
+        for cat in groups:
+            if cat not in CATEGORY_TABS:
+                other.append(cat)
+        other.sort()
+        for cat in known + other:
+            item = QTreeWidgetItem(self, [self.category_title(cat)])
+            item.setData(0, CATEGORY, cat)
+            for chapter in groups[cat]:
+                self.add_chapter(item, chapter)
+        self.open_default()
+
+    def open_default(self):
+        """Expand Read First and make it
+        the current item, when that tab
+        is in the tree."""
+        for i in range(self.topLevelItemCount()):
+            item = self.topLevelItem(i)
+            if item is None:
+                continue
+            if item.data(0, CATEGORY) == "FAQ":
+                item.setExpanded(True)
+                self.setCurrentItem(item)
+                return
 
     def _mark_lazy(self, item):
         ## A dummy child makes the expand
