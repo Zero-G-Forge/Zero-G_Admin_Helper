@@ -1,0 +1,163 @@
+## ==========================================
+## TEST: tests/test_pda_editor_page.py
+## DESCRIPTION: Checks that PdaEditorPage
+## has VIEW and CODE tabs, starts on VIEW,
+## and loads the chapter tree when a PDA
+## folder is opened.
+## Run from the app root:
+##   QT_QPA_PLATFORM=offscreen
+##   .venv/bin/python -m pytest
+##   tests/test_pda_editor_page.py -q
+## No server files are touched.
+## ==========================================
+
+# region Imports
+
+import os
+import sys
+
+import pytest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+from PyQt6.QtWidgets import (
+    QApplication,
+    QLabel,
+)
+
+from features.pda_editor.pda_editor_page import PdaEditorPage
+from features.pda_editor.pda_view import PdaView
+
+# endregion
+
+
+# region Helpers
+
+@pytest.fixture
+def qapp():
+    return QApplication.instance() or QApplication([])
+
+
+def write_pda_folder(tmp_path):
+    """A tiny PDA.yaml and PDA.csv pair."""
+    folder = tmp_path / "pda"
+    folder.mkdir()
+    (folder / "PDA.yaml").write_text(
+        "Chapters:\n"
+        "  - ChapterTitle: pda_a\n"
+        "    Category: FAQ\n",
+        encoding="utf-8",
+    )
+    (folder / "PDA.csv").write_text(
+        "KEY,English\npda_a,Alpha\n",
+        encoding="utf-8",
+    )
+    return str(folder)
+
+
+def top_item(tree, row):
+    """The category item at that index."""
+    item = tree.topLevelItem(row)
+    assert item is not None
+    return item
+
+
+def child_item(tree, cat_row, ch_row):
+    """The chapter item at those indexes."""
+    cat = tree.topLevelItem(cat_row)
+    assert cat is not None
+    item = cat.child(ch_row)
+    assert item is not None
+    return item
+
+
+def cell(form, row, col):
+    """The QLabel at that grid cell."""
+    item = form.grid.itemAtPosition(row, col)
+    assert item is not None
+    widget = item.widget()
+    assert isinstance(widget, QLabel)
+    return widget
+
+
+def field_row(form, name):
+    """The row whose field name matches."""
+    for row in range(form.row):
+        if cell(form, row, 0).text() == name:
+            return row
+    raise AssertionError("no field named " + name)
+
+# endregion
+
+
+# region Tabs
+
+def test_page_starts_on_the_view_tab(qapp):
+    page = PdaEditorPage()
+    assert page.objectName() == "PdaEditorPage"
+    assert isinstance(page.pda_view, PdaView)
+    assert page.view_stack.currentWidget() is page.pda_view
+    assert page.view_stack.currentIndex() == 0
+    assert page.view_buttons["view"].isChecked()
+    assert not page.view_buttons["code"].isChecked()
+    assert page.lbl_view_title is not None
+    assert page.lbl_view_title.text() == "VIEW"
+    page.deleteLater()
+
+
+def test_code_tab_shows_the_editor(qapp):
+    page = PdaEditorPage()
+    page.view_buttons["code"].click()
+    assert page.view_stack.currentIndex() == 1
+    assert page.view_buttons["code"].isChecked()
+    assert not page.view_buttons["view"].isChecked()
+    assert page.lbl_view_title is not None
+    assert page.lbl_view_title.text() == "CODE"
+    page.view_buttons["view"].click()
+    assert page.view_stack.currentIndex() == 0
+    assert page.view_buttons["view"].isChecked()
+    page.deleteLater()
+
+# endregion
+
+
+# region Load
+
+def test_opening_a_pda_folder_fills_the_view(tmp_path, qapp):
+    folder = write_pda_folder(tmp_path)
+    page = PdaEditorPage()
+    names = page.load_local_folder(folder)
+    assert "PDA.yaml" in names
+    page.cmb_file.setCurrentIndex(names.index("PDA.yaml"))
+    tree = page.pda_view.tree
+    assert tree.topLevelItemCount() == 1
+    assert top_item(tree, 0).text(0) == "FAQ"
+    tree.setCurrentItem(child_item(tree, 0, 0))
+    title = field_row(page.pda_view.form, "ChapterTitle")
+    assert "Alpha" in cell(page.pda_view.form, title, 1).text()
+    assert cell(page.pda_view.form, title, 2).text() == "pda_a"
+    assert page.lst_chapters.count() == 1
+    chapter = page.lst_chapters.item(0)
+    assert chapter is not None
+    assert chapter.text() == "Alpha"
+    page.deleteLater()
+
+
+def test_opening_the_csv_still_fills_the_view(tmp_path, qapp):
+    folder = write_pda_folder(tmp_path)
+    page = PdaEditorPage()
+    names = page.load_local_folder(folder)
+    assert "PDA.csv" in names
+    page.cmb_file.setCurrentIndex(names.index("PDA.csv"))
+    tree = page.pda_view.tree
+    assert tree.topLevelItemCount() == 1
+    assert top_item(tree, 0).text(0) == "FAQ"
+    tree.setCurrentItem(child_item(tree, 0, 0))
+    title = field_row(page.pda_view.form, "ChapterTitle")
+    assert "Alpha" in cell(page.pda_view.form, title, 1).text()
+    page.deleteLater()
+
+# endregion

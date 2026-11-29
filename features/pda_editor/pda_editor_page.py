@@ -2,7 +2,8 @@
 ## ZERO-G ADMIN HELPER - PDA EDITOR PAGE
 ## Same layout as the ECF Editor (Ray, Nov 22, 2026):
 ## a toolbar (file picker, DOWNLOAD FOLDER, VALIDATE, CHANGES PREVIEW, SAVE, UPLOAD) across the top,
-## CHAPTERS on the left, the CODE editor filling the rest, and a backup line along the bottom.
+## VIEW / CODE tabs under it, and a backup line along the bottom.
+## VIEW shows the chapter tree and field form; CODE shows the chapter list and the text editor.
 ## PDA files live on the server in Content/Scenarios/<scenario>/Extras/PDA (PDA.yaml plus its PDA.csv text).
 ## Download, edit, upload: edits only change the local copy until UPLOAD, which stays locked until Ray OKs that step.
 ## (Nov 22, 2026: the file dropdown now lists the .yaml and .csv files in the downloaded PDA folders,
@@ -18,7 +19,7 @@ import re
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (QWidget, QFrame, QLabel, QVBoxLayout, QHBoxLayout, QGridLayout,
                              QPushButton, QComboBox, QLineEdit, QListWidget, QListWidgetItem,
-                             QPlainTextEdit, QSizePolicy, QDialog)
+                             QPlainTextEdit, QSizePolicy, QDialog, QStackedWidget, QButtonGroup)
 
 ## The card and letter-spacing helpers are shared with the dashboard, so every page looks the same.
 from features.dashboard.dashboard_page import make_card, spread_letters
@@ -32,6 +33,10 @@ from features.shared.editor_actions import EditorActions
 ## The same code editor as the ECF Editor (line numbers, current line, brace matching), with YAML colours.
 from features.ecf_editor.ecf_code_editor import EcfCodeEditor
 from features.pda_editor.pda_yaml_highlighter import PdaYamlHighlighter
+
+## VIEW tab: the splitter with the chapter tree and the field form.
+from features.pda_editor.pda_data import load_csv, load_yaml
+from features.pda_editor.pda_view import PdaView
 
 ## Qt calls that may return None, wrapped once.
 from features.shared.qt_types import not_none
@@ -58,6 +63,9 @@ PDA_TEXT_FILE = "PDA.csv"
 
 ## Game colour and style tags inside PDA text, e.g. [c][ff0000][b]READ FIRST[/b][-][/c] -> READ FIRST
 STYLE_TAG_PATTERN = re.compile(r"\[/?[a-z]\]|\[[0-9a-fA-F]{6}\]|\[-\]")
+
+## The two ways to look at the file: (key, tab text, card title).
+VIEW_TABS = [("view", "VIEW", "VIEW"), ("code", "CODE", "CODE")]
 
 # endregion
 
@@ -158,7 +166,6 @@ class PdaEditorPage(EditorActions, QWidget):
         self.lbl_chapters_empty = QLabel("No chapters yet.")
         self.lbl_chapters_empty.setObjectName("DashEmptyLabel")
         chapters_layout.addWidget(self.lbl_chapters_empty)
-        page_grid.addWidget(chapters_card, 1, 0)
 
         # endregion
 
@@ -169,7 +176,51 @@ class PdaEditorPage(EditorActions, QWidget):
         self.code_editor = EcfCodeEditor(highlighter_class=PdaYamlHighlighter)
         self.code_editor.show_line_outline = False
         code_layout.addWidget(self.code_editor, stretch=1)
-        page_grid.addWidget(code_card, 1, 1)
+
+        # endregion
+
+        # region Views
+
+        ## VIEW / CODE tabs, like the TABLE / CODE tabs on the ECF editor.
+        view_card, view_layout = make_card("VIEW")
+        title = view_card.findChild(QLabel, "DashCardTitle")
+        self.lbl_view_title = title if isinstance(title, QLabel) else None
+        view_row = QHBoxLayout()
+        view_row.setSpacing(4)
+        self.view_group = QButtonGroup(self)
+        self.view_group.setExclusive(True)
+        self.view_buttons = {}
+        for view_key, view_text, view_title in VIEW_TABS:
+            btn_view = QPushButton(view_text)
+            btn_view.setObjectName("ChatTabButton")
+            btn_view.setCheckable(True)
+            btn_view.setMinimumHeight(30)
+            spread_letters(btn_view, 1.5)
+
+            ## The lambda passes this tab's key to _on_view_clicked.
+            btn_view.clicked.connect(lambda checked, key=view_key: self._on_view_clicked(key))
+            self.view_group.addButton(btn_view)
+            self.view_buttons[view_key] = btn_view
+            view_row.addWidget(btn_view)
+        view_row.addStretch()
+        view_layout.addLayout(view_row)
+
+        ## The stack shows one view at a time: page 0 is VIEW, page 1 is CODE.
+        self.view_stack = QStackedWidget()
+        self.pda_view = PdaView()
+        self.view_stack.addWidget(self.pda_view)
+
+        code_page = QWidget()
+        code_row = QHBoxLayout(code_page)
+        code_row.setContentsMargins(0, 0, 0, 0)
+        code_row.setSpacing(14)
+        code_row.addWidget(chapters_card, 3)
+        code_row.addWidget(code_card, 10)
+        self.view_stack.addWidget(code_page)
+
+        view_layout.addWidget(self.view_stack, stretch=1)
+        page_grid.addWidget(view_card, 1, 0, 1, 2)
+        self._on_view_clicked("view")
 
         # endregion
 
@@ -305,6 +356,7 @@ class PdaEditorPage(EditorActions, QWidget):
         ## Shows the saved edit instead, if there is one (EditorActions); chapters follow the shown text.
         file_text = self._after_file_opened()
         self._fill_chapters(file_text)
+        self._fill_view(file_path)
 
     # endregion
 
@@ -360,6 +412,30 @@ class PdaEditorPage(EditorActions, QWidget):
             pass
         return chapter_names
 
+    def _fill_view(self, file_path):
+        """Load CSV names and YAML chapters into the VIEW tab.
+        If the picked file is not YAML, PDA.yaml in the same folder is used."""
+        folder = os.path.dirname(file_path)
+        names = {}
+        csv_path = os.path.join(folder, PDA_TEXT_FILE)
+        if os.path.isfile(csv_path):
+            try:
+                names = load_csv(csv_path)
+            except OSError:
+                names = {}
+        yaml_path = file_path
+        if not yaml_path.lower().endswith((".yaml", ".yml")):
+            yaml_path = os.path.join(folder, "PDA.yaml")
+        chapters = []
+        if os.path.isfile(yaml_path) and yaml_path.lower().endswith((".yaml", ".yml")):
+            try:
+                data = load_yaml(yaml_path)
+            except Exception:
+                data = {}
+            if isinstance(data, dict):
+                chapters = data.get("Chapters") or []
+        self.pda_view.set_data(names, chapters)
+
     def _on_chapter_clicked(self, chapter_item):
         """Moves the editor's cursor to the chapter's line and scrolls it near the top."""
         line_number = chapter_item.data(Qt.ItemDataRole.UserRole)
@@ -384,6 +460,15 @@ class PdaEditorPage(EditorActions, QWidget):
         self.changes_dialog.show()
         self.changes_dialog.raise_()
         self.changes_dialog.activateWindow()
+
+    def _on_view_clicked(self, view_key):
+        """Switches the middle card between the VIEW and CODE tabs and updates its title."""
+        for index, (tab_key, tab_text, tab_title) in enumerate(VIEW_TABS):
+            if tab_key == view_key:
+                self.view_buttons[tab_key].setChecked(True)
+                self.view_stack.setCurrentIndex(index)
+                if self.lbl_view_title is not None:
+                    self.lbl_view_title.setText(tab_title)
 
     def _make_tool_button(self, button_text, object_name):
         """Builds one toolbar button, greyed out until its step is wired up."""
