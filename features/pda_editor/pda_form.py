@@ -5,7 +5,9 @@
 ## labeled rows. A localisation key gets
 ## coloured text plus a small key box.
 ## Nested lists and dicts are skipped.
-## Notify-style rows come in lesson 7.
+## A notify-style string, such as
+## high;12|pda_x, splits into Display,
+## Duration, and Message rows.
 ## ==========================================
 
 # region Imports
@@ -26,12 +28,45 @@ from features.pda_editor.pda_tags import (
 # endregion
 
 
+# region Notify strings
+
+DISPLAYS = {
+    "high": "Center Middle Prompt",
+    "mbox": "Message Box",
+    "norm": "Normal Prompt",
+    "dlg": "Dialogue",
+}
+
+
+def is_notify(value):
+    """True for strings like high;12|pda_x,
+    where the part before the first | has
+    exactly one semicolon."""
+    if not isinstance(value, str) or "|" not in value:
+        return False
+    return value.split("|", 1)[0].count(";") == 1
+
+
+def display_text(kind):
+    """Friendly display name plus the
+    short code, or just the code if we
+    do not have a name for it."""
+    name = DISPLAYS.get(kind)
+    if name:
+        return "%s (%s)" % (name, kind)
+    return kind
+
+# endregion
+
+
 # region Row widgets
 
-def field_label(text):
+def field_label(text, indent=0):
     """The left column: the YAML field
-    name, top-right aligned."""
-    label = QLabel(text)
+    name, top-right aligned. An indent
+    is used for Display, Duration, and
+    Message rows under a notify field."""
+    label = QLabel(("    " * indent) + text)
     label.setObjectName("FieldName")
     label.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight)
     return label
@@ -102,28 +137,55 @@ class NodeForm(QScrollArea):
                 widget.deleteLater()
         self.row = 0
 
-    def add_row(self, name, widget, key=None):
+    def add_row(self, name, widget, key=None, indent=0):
         """One field: name, value, and an
-        optional key box on the right."""
-        self.grid.addWidget(field_label(name), self.row, 0)
+        optional key box on the right.
+        indent=1 indents the name under a
+        notify field."""
+        self.grid.addWidget(field_label(name, indent), self.row, 0)
         self.grid.addWidget(widget, self.row, 1)
         if key:
             self.grid.addWidget(key_box(key), self.row, 2, Qt.AlignmentFlag.AlignTop)
         self.row += 1
+
+    def add_notify_rows(self, field, value, names):
+        """Split a notify string into
+        Display, Duration, and Message
+        rows under the field name."""
+        pos, rest = value.split("|", 1)
+        kind, secs = pos.split(";", 1)
+        self.add_row(field, value_label(""))
+        self.add_row("Display", value_label(display_text(kind)), indent=1)
+        self.add_row("Duration", value_label(secs), indent=1)
+        for part in rest.split("|"):
+            if not part:
+                continue
+            if part in names:
+                widget = value_label(names[part], rich=True)
+            else:
+                widget = value_label(part)
+            self.add_row("Message", widget, key=part, indent=1)
 
     def show_node(self, node, names):
         """Fill the form from a chapter,
         task, or action dict. Lists and
         dicts, such as Tasks, are skipped.
         A string that is a key in names
-        gets coloured text and a key box."""
+        gets coloured text and a key box.
+        A notify-style string splits into
+        Display, Duration, and Message."""
         self.clear()
         if not isinstance(node, dict):
             return
         for field, value in node.items():
             if isinstance(value, (list, dict)):
                 continue
-            if isinstance(value, str) and value in names:
+
+            ## New: notify strings get their
+            ## own Display/Duration/Message rows.
+            if is_notify(value):
+                self.add_notify_rows(field, value, names)
+            elif isinstance(value, str) and value in names:
                 self.add_row(field, value_label(names[value], rich=True), key=value)
             else:
                 self.add_row(field, value_label(str(value)))

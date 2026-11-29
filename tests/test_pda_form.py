@@ -3,7 +3,9 @@
 ## DESCRIPTION: Checks that NodeForm shows
 ## coloured text and a key box for pda_
 ## keys, plain text for other values, and
-## skips nested lists and dicts.
+## skips nested lists and dicts. A notify
+## string such as high;12|pda_x splits
+## into Display, Duration, and Message.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -114,16 +116,26 @@ def test_lists_and_dicts_are_skipped(qapp):
     assert cell(form, 1, 1).text() == "3"
 
 
-def test_notify_style_stays_plain(qapp):
+def test_notify_style_splits_into_rows(qapp):
     form = NodeForm()
     form.show_node(
         {"StartMessage": "high;12|pda_a"},
         {"pda_a": "Hello"},
     )
-    assert form.row == 1
+    assert form.row == 4
     assert cell(form, 0, 0).text() == "StartMessage"
-    assert cell(form, 0, 1).text() == "high;12|pda_a"
+    assert cell(form, 0, 1).text() == ""
     assert form.grid.itemAtPosition(0, 2) is None
+    assert cell(form, 1, 0).text() == "    Display"
+    assert cell(form, 1, 1).text() == "Center Middle Prompt (high)"
+    assert form.grid.itemAtPosition(1, 2) is None
+    assert cell(form, 2, 0).text() == "    Duration"
+    assert cell(form, 2, 1).text() == "12"
+    assert form.grid.itemAtPosition(2, 2) is None
+    assert cell(form, 3, 0).text() == "    Message"
+    assert cell(form, 3, 1).text() == "Hello"
+    assert cell(form, 3, 2).text() == "pda_a"
+    assert cell(form, 3, 2).objectName() == "KeyBox"
 
 
 def test_unknown_key_shows_as_plain_text(qapp):
@@ -141,5 +153,74 @@ def test_show_node_clears_old_rows(qapp):
     assert form.row == 1
     assert cell(form, 0, 0).text() == "ChapterTitle"
     assert form.grid.itemAtPosition(1, 0) is None
+
+# endregion
+
+
+# region Notify
+
+def test_notify_multiple_messages(qapp):
+    form = NodeForm()
+    form.show_node(
+        {"StartMessage": "mbox;20|pda_a|pda_b"},
+        {"pda_a": "Hello", "pda_b": "World"},
+    )
+    assert form.row == 5
+    assert cell(form, 1, 1).text() == "Message Box (mbox)"
+    assert cell(form, 2, 1).text() == "20"
+    assert cell(form, 3, 0).text() == "    Message"
+    assert cell(form, 3, 1).text() == "Hello"
+    assert cell(form, 3, 2).text() == "pda_a"
+    assert cell(form, 4, 0).text() == "    Message"
+    assert cell(form, 4, 1).text() == "World"
+    assert cell(form, 4, 2).text() == "pda_b"
+
+
+def test_notify_skips_empty_message(qapp):
+    form = NodeForm()
+    form.show_node(
+        {"StartMessage": "dlg;Class_System_Start|"},
+        {},
+    )
+    assert form.row == 3
+    assert cell(form, 1, 1).text() == "Dialogue (dlg)"
+    assert cell(form, 2, 0).text() == "    Duration"
+    assert cell(form, 2, 1).text() == "Class_System_Start"
+    assert form.grid.itemAtPosition(3, 0) is None
+
+
+def test_notify_unknown_kind_shows_the_code(qapp):
+    form = NodeForm()
+    form.show_node(
+        {"StartMessage": "custom;5|pda_a"},
+        {"pda_a": "Hello"},
+    )
+    assert cell(form, 1, 1).text() == "custom"
+    assert cell(form, 2, 1).text() == "5"
+    assert cell(form, 3, 1).text() == "Hello"
+    assert cell(form, 3, 2).text() == "pda_a"
+
+
+def test_notify_unknown_message_key_has_key_box(qapp):
+    form = NodeForm()
+    form.show_node(
+        {"CompletedMessage": "norm;8|pda_x"},
+        {},
+    )
+    assert cell(form, 1, 1).text() == "Normal Prompt (norm)"
+    assert cell(form, 3, 0).text() == "    Message"
+    assert cell(form, 3, 1).text() == "pda_x"
+    assert cell(form, 3, 2).text() == "pda_x"
+    assert cell(form, 3, 2).objectName() == "KeyBox"
+
+
+def test_three_part_dlg_stays_plain(qapp):
+    form = NodeForm()
+    raw = "dlg;Asc_VM_Intro;Asc_VM_Intro;0|"
+    form.show_node({"CompletedMessage": raw}, {})
+    assert form.row == 1
+    assert cell(form, 0, 0).text() == "CompletedMessage"
+    assert cell(form, 0, 1).text() == raw
+    assert form.grid.itemAtPosition(0, 2) is None
 
 # endregion
