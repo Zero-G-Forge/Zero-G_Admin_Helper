@@ -8,6 +8,10 @@
 ## A notify-style string, such as
 ## high;12|pda_x, splits into Display,
 ## Duration, and Message rows.
+## Plain string fields, such as Category,
+## can be typed in. Changes stay in the
+## node in memory; this form does not
+## write any files.
 ## ==========================================
 
 # region Imports
@@ -16,6 +20,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QGridLayout,
     QLabel,
+    QLineEdit,
     QScrollArea,
     QSizePolicy,
     QWidget,
@@ -100,6 +105,16 @@ def value_label(text, rich=False):
     label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
     return label
 
+
+def value_edit(text):
+    """An editable box for a plain string field, such as Category."""
+    box = QLineEdit(text)
+    box.setObjectName("FieldValue")
+
+    ## Same minimum width as the wrapping value labels, so the columns line up.
+    box.setMinimumWidth(120)
+    return box
+
 # endregion
 
 
@@ -125,6 +140,9 @@ class NodeForm(QScrollArea):
         self.grid.setAlignment(Qt.AlignmentFlag.AlignTop)
         self.row = 0
 
+        ## dirty is True after a field value is written back into the node.
+        self.dirty = False
+
     def clear(self):
         """Remove every widget from the
         grid, ready for a new node."""
@@ -136,6 +154,7 @@ class NodeForm(QScrollArea):
             if widget is not None:
                 widget.deleteLater()
         self.row = 0
+        self.dirty = False
 
     def add_row(self, name, widget, key=None, indent=0):
         """One field: name, value, and an
@@ -166,6 +185,30 @@ class NodeForm(QScrollArea):
                 widget = value_label(part)
             self.add_row("Message", widget, key=part, indent=1)
 
+    def add_edit_row(self, node, field, value):
+        """A plain string field the user can
+        type in. The change is written back
+        into the node in memory."""
+        box = value_edit(value)
+
+        ## editingFinished runs when the user
+        ## presses Enter or leaves the box.
+        def apply():
+            self._apply_edit(node, field, box)
+
+        box.editingFinished.connect(apply)
+        self.add_row(field, box)
+
+    def _apply_edit(self, node, field, box):
+        """Write the box text into the node
+        if it changed, and mark the form
+        dirty. Nothing is saved to disk."""
+        text = box.text()
+        if node.get(field) == text:
+            return
+        node[field] = text
+        self.dirty = True
+
     def show_node(self, node, names):
         """Fill the form from a chapter,
         task, or action dict. Lists and
@@ -173,7 +216,8 @@ class NodeForm(QScrollArea):
         A string that is a key in names
         gets coloured text and a key box.
         A notify-style string splits into
-        Display, Duration, and Message."""
+        Display, Duration, and Message.
+        A plain string can be typed in."""
         self.clear()
         if not isinstance(node, dict):
             return
@@ -187,6 +231,8 @@ class NodeForm(QScrollArea):
                 self.add_notify_rows(field, value, names)
             elif isinstance(value, str) and value in names:
                 self.add_row(field, value_label(names[value], rich=True), key=value)
+            elif isinstance(value, str):
+                self.add_edit_row(node, field, value)
             else:
                 self.add_row(field, value_label(str(value)))
         self.grid.setRowStretch(self.row, 1)

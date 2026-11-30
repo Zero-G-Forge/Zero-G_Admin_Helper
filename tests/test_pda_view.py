@@ -27,6 +27,7 @@ sys.path.insert(0, ROOT)
 from PyQt6.QtWidgets import (
     QApplication,
     QLabel,
+    QLineEdit,
     QSplitter,
 )
 
@@ -71,11 +72,12 @@ def child_item(tree, cat_row, ch_row):
 
 
 def cell(form, row, col):
-    """The QLabel at that grid cell."""
+    """The widget at that grid cell, a
+    QLabel or a QLineEdit."""
     item = form.grid.itemAtPosition(row, col)
     assert item is not None
     widget = item.widget()
-    assert isinstance(widget, QLabel)
+    assert isinstance(widget, (QLabel, QLineEdit))
     return widget
 
 

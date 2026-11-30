@@ -6,6 +6,10 @@
 ## skips nested lists and dicts. A notify
 ## string such as high;12|pda_x splits
 ## into Display, Duration, and Message.
+## Plain string fields can be typed in;
+## the new text is written back into the
+## node in memory and the form is marked
+## dirty. No files are written.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -28,6 +32,7 @@ sys.path.insert(0, ROOT)
 from PyQt6.QtWidgets import (
     QApplication,
     QLabel,
+    QLineEdit,
     QSizePolicy,
 )
 
@@ -44,11 +49,12 @@ def qapp():
 
 
 def cell(form, row, col):
-    """The QLabel at that grid cell."""
+    """The widget at that grid cell, a
+    QLabel or a QLineEdit."""
     item = form.grid.itemAtPosition(row, col)
     assert item is not None
     widget = item.widget()
-    assert isinstance(widget, QLabel)
+    assert isinstance(widget, (QLabel, QLineEdit))
     return widget
 
 # endregion
@@ -222,5 +228,87 @@ def test_three_part_dlg_stays_plain(qapp):
     assert cell(form, 0, 0).text() == "CompletedMessage"
     assert cell(form, 0, 1).text() == raw
     assert form.grid.itemAtPosition(0, 2) is None
+
+# endregion
+
+
+# region Edit
+
+def test_plain_string_field_is_an_edit_box(qapp):
+    form = NodeForm()
+    form.show_node({"Category": "FAQ"}, {})
+    box = cell(form, 0, 1)
+    assert isinstance(box, QLineEdit)
+    assert box.text() == "FAQ"
+    assert box.objectName() == "FieldValue"
+    assert form.dirty is False
+
+
+def test_numbers_and_keys_stay_labels(qapp):
+    form = NodeForm()
+    form.show_node(
+        {
+            "ChapterTitle": "pda_a",
+            "Category": "FAQ",
+            "PlayerLevel": 3,
+            "NoSkip": False,
+        },
+        {"pda_a": "Alpha"},
+    )
+    assert isinstance(cell(form, 0, 1), QLabel)
+    assert isinstance(cell(form, 1, 1), QLineEdit)
+    assert isinstance(cell(form, 2, 1), QLabel)
+    assert isinstance(cell(form, 3, 1), QLabel)
+    assert cell(form, 2, 1).text() == "3"
+    assert cell(form, 3, 1).text() == "False"
+
+
+def test_editing_a_string_updates_the_node(qapp):
+    form = NodeForm()
+    node = {"Category": "FAQ"}
+    form.show_node(node, {})
+    box = cell(form, 0, 1)
+    assert isinstance(box, QLineEdit)
+    box.setText("Tutorial")
+    box.editingFinished.emit()
+    assert node["Category"] == "Tutorial"
+    assert form.dirty is True
+
+
+def test_same_text_does_not_mark_dirty(qapp):
+    form = NodeForm()
+    node = {"Category": "FAQ"}
+    form.show_node(node, {})
+    box = cell(form, 0, 1)
+    assert isinstance(box, QLineEdit)
+    box.editingFinished.emit()
+    assert node["Category"] == "FAQ"
+    assert form.dirty is False
+
+
+def test_show_node_clears_dirty(qapp):
+    form = NodeForm()
+    node = {"Category": "FAQ"}
+    form.show_node(node, {})
+    box = cell(form, 0, 1)
+    assert isinstance(box, QLineEdit)
+    box.setText("Tutorial")
+    box.editingFinished.emit()
+    assert form.dirty is True
+    form.show_node({"Category": "FAQ"}, {})
+    assert form.dirty is False
+
+
+def test_notify_rows_stay_labels(qapp):
+    form = NodeForm()
+    form.show_node(
+        {"StartMessage": "high;12|pda_a"},
+        {"pda_a": "Hello"},
+    )
+    assert isinstance(cell(form, 0, 1), QLabel)
+    assert isinstance(cell(form, 1, 1), QLabel)
+    assert isinstance(cell(form, 2, 1), QLabel)
+    assert isinstance(cell(form, 3, 1), QLabel)
+    assert form.dirty is False
 
 # endregion
