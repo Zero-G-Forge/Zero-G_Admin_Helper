@@ -5,13 +5,15 @@
 ## hidden BOM at the start of both files.
 ##
 ##   load_csv(path)  ->  {KEY: English}
-##   load_yaml(path)  ->  parsed dict with
-##                        a Chapters list
+##   load_yaml(path)  ->  parsed dict with a Chapters list
+##   write_yaml_field(text, path, field, value)  ->  new text
 ## ==========================================
 
 # region Imports
 
 import csv
+import json
+import re
 
 import yaml
 
@@ -68,5 +70,137 @@ def load_yaml(path):
             text_file.read(), Loader=loader
         )
     return data or {}
+
+# endregion
+
+
+# region YAML field edits
+
+TITLE_KEYS = (
+    "ActionTitle",
+    "TaskTitle",
+    "ChapterTitle",
+)
+
+
+def yaml_plain_value(value):
+    """A YAML scalar. Simple names stay
+    unquoted, like the rest of PDA.yaml.
+    Anything else is a JSON string, which
+    YAML also accepts."""
+    text = str(value)
+    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_./-]*", text):
+        return text
+    return json.dumps(text)
+
+
+def _unquote(text):
+    """Strip one layer of quotes, if the
+    value has them."""
+    text = text.strip()
+    if len(text) < 2:
+        return text
+    mark = text[0]
+    if mark not in ('"', "'"):
+        return text
+    if text[-1] != mark:
+        return text
+    if mark == '"':
+        try:
+            return json.loads(text)
+        except json.JSONDecodeError:
+            return text[1:-1]
+    return text[1:-1]
+
+
+def _split_ending(line):
+    """The line without its newline, and
+    the newline characters, if any."""
+    if line.endswith("\r\n"):
+        return line[:-2], "\r\n"
+    if line.endswith("\n"):
+        return line[:-1], "\n"
+    if line.endswith("\r"):
+        return line[:-1], "\r"
+    return line, ""
+
+
+def _line_indent(line):
+    """Spaces before the first non-space
+    character, ignoring the newline."""
+    body, unused = _split_ending(line)
+    return len(body) - len(body.lstrip(" "))
+
+
+def _find_block(lines, path):
+    """The start, end, and dash indent of
+    the block for a path such as
+    [(ChapterTitle, pda_a)]."""
+    search_start = 0
+    search_end = len(lines)
+    dash_indent = 0
+    for key, val in path:
+        found = None
+        want = str(val)
+        i = search_start
+        while i < search_end:
+            body, unused = _split_ending(lines[i])
+            stripped = body.lstrip(" ")
+            indent = len(body) - len(stripped)
+            if stripped.startswith("- "):
+                rest = stripped[2:].lstrip()
+                prefix = key + ":"
+                if rest.startswith(prefix):
+                    got = _unquote(rest[len(prefix):])
+                    if got == want:
+                        found = i
+                        dash_indent = indent
+                        break
+            i += 1
+        if found is None:
+            return None, None, None
+        block_end = search_end
+        for j in range(found + 1, search_end):
+            body, unused = _split_ending(lines[j])
+            if body.strip() == "":
+                continue
+            if body.lstrip().startswith("#"):
+                continue
+            if _line_indent(lines[j]) <= dash_indent:
+                block_end = j
+                break
+        search_start = found
+        search_end = block_end
+    return search_start, search_end, dash_indent
+
+
+def write_yaml_field(text, path, field, value):
+    """Replace one plain field in YAML
+    text. path is a list of (key, value)
+    steps, such as ChapterTitle then
+    TaskTitle, so only that block changes.
+    The rest of the file is left as it is.
+    Nothing is written to disk."""
+    lines = text.splitlines(keepends=True)
+    start, end, dash_indent = _find_block(lines, path)
+    if (
+        start is None
+        or end is None
+        or dash_indent is None
+    ):
+        return text
+    field_indent = dash_indent + 2
+    prefix = (" " * field_indent) + field + ":"
+    new_core = prefix + " " + yaml_plain_value(value)
+    for i in range(start, end):
+        body, ending = _split_ending(lines[i])
+        if not body.startswith(prefix):
+            continue
+        if len(body) > len(prefix):
+            if body[len(prefix)] not in " \t":
+                continue
+        lines[i] = new_core + ending
+        return "".join(lines)
+    return text
 
 # endregion

@@ -4,6 +4,9 @@
 ## has VIEW and CODE tabs, starts on VIEW,
 ## and loads the chapter tree when a PDA
 ## folder is opened.
+## A VIEW edit of a plain field is
+## copied into the CODE tab YAML, but
+## not into an open CSV.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -160,6 +163,80 @@ def test_opening_the_csv_still_fills_the_view(tmp_path, qapp):
     tree.setCurrentItem(child_item(tree, 0, 0))
     title = field_row(page.pda_view.form, "ChapterTitle")
     assert "Alpha" in cell(page.pda_view.form, title, 1).text()
+    page.deleteLater()
+
+# endregion
+
+
+# region VIEW to CODE
+
+def write_two_chapter_folder(tmp_path):
+    """Two FAQ chapters, so we can check
+    that only the edited one changes."""
+    folder = tmp_path / "pda2"
+    folder.mkdir()
+    (folder / "PDA.yaml").write_text(
+        "# keep this comment\n"
+        "Chapters:\n"
+        "  - ChapterTitle: pda_a\n"
+        "    Category: FAQ\n"
+        "  - ChapterTitle: pda_b\n"
+        "    Category: FAQ\n",
+        encoding="utf-8",
+    )
+    (folder / "PDA.csv").write_text(
+        "KEY,English\npda_a,Alpha\npda_b,Beta\n",
+        encoding="utf-8",
+    )
+    return str(folder)
+
+
+def test_editing_category_updates_the_code_tab(
+    tmp_path, qapp,
+):
+    folder = write_two_chapter_folder(tmp_path)
+    page = PdaEditorPage()
+    names = page.load_local_folder(folder)
+    page.cmb_file.setCurrentIndex(names.index("PDA.yaml"))
+    tree = page.pda_view.tree
+    tree.setCurrentItem(child_item(tree, 0, 0))
+    form = page.pda_view.form
+    cat = field_row(form, "Category")
+    box = cell(form, cat, 1)
+    assert isinstance(box, QLineEdit)
+    box.setText("Tutorial")
+    box.editingFinished.emit()
+    text = page.code_editor.toPlainText()
+    assert "    Category: Tutorial\n" in text
+    assert text.count("Category: Tutorial") == 1
+    assert (
+        "  - ChapterTitle: pda_b\n"
+        "    Category: FAQ\n"
+    ) in text
+    assert text.startswith("# keep this comment\n")
+    assert "Category: FAQ" in page.original_text
+    assert "Category: Tutorial" not in page.original_text
+    page.deleteLater()
+
+
+def test_editing_does_not_change_an_open_csv(
+    tmp_path, qapp,
+):
+    folder = write_two_chapter_folder(tmp_path)
+    page = PdaEditorPage()
+    names = page.load_local_folder(folder)
+    page.cmb_file.setCurrentIndex(names.index("PDA.csv"))
+    csv_text = page.code_editor.toPlainText()
+    assert csv_text.startswith("KEY,English")
+    tree = page.pda_view.tree
+    tree.setCurrentItem(child_item(tree, 0, 0))
+    form = page.pda_view.form
+    cat = field_row(form, "Category")
+    box = cell(form, cat, 1)
+    assert isinstance(box, QLineEdit)
+    box.setText("Tutorial")
+    box.editingFinished.emit()
+    assert page.code_editor.toPlainText() == csv_text
     page.deleteLater()
 
 # endregion

@@ -311,4 +311,21 @@ def test_notify_rows_stay_labels(qapp):
     assert isinstance(cell(form, 3, 1), QLabel)
     assert form.dirty is False
 
+
+def test_editing_emits_field_edited(qapp):
+    form = NodeForm()
+    node = {"Category": "FAQ"}
+    form.show_node(node, {})
+    seen = []
+    form.field_edited.connect(
+        lambda n, f, t: seen.append((n, f, t))
+    )
+    box = cell(form, 0, 1)
+    assert isinstance(box, QLineEdit)
+    box.setText("Tutorial")
+    box.editingFinished.emit()
+    assert seen == [(node, "Category", "Tutorial")]
+    assert node["Category"] == "Tutorial"
+    assert form.dirty is True
+
 # endregion

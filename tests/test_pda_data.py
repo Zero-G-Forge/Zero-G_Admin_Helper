@@ -3,6 +3,9 @@
 ## DESCRIPTION: Checks that load_csv and
 ## load_yaml read small fixture files,
 ## drop the BOM, and skip junk CSV rows.
+## write_yaml_field changes one plain
+## field in YAML text and leaves the
+## rest of the file as it is.
 ## Run from the app root:
 ##   .venv/bin/python -m pytest
 ##   tests/test_pda_data.py -q
@@ -27,6 +30,8 @@ sys.path.insert(0, ROOT)
 from features.pda_editor.pda_data import (
     load_csv,
     load_yaml,
+    write_yaml_field,
+    yaml_plain_value,
 )
 
 # endregion
@@ -130,5 +135,89 @@ def test_load_yaml_reads_bom_and_chapters(tmp_path):
 def test_load_yaml_missing_file_raises(tmp_path):
     with pytest.raises(OSError):
         load_yaml(tmp_path / "missing.yaml")
+
+# endregion
+
+
+# region YAML field edits
+
+SAMPLE = (
+    "# header comment\n"
+    "Creator: Test\n"
+    "Chapters:\n"
+    "  - ChapterTitle: pda_a\n"
+    "    Category: FAQ\n"
+    "    PictureFile: a.jpg\n"
+    "    Tasks:\n"
+    "      - TaskTitle: pda_t\n"
+    "        PictureFile: t.jpg\n"
+    "    NoSkip: false\n"
+    "  - ChapterTitle: pda_b\n"
+    "    Category: FAQ\n"
+)
+
+
+def test_write_yaml_field_changes_only_that_block():
+    new = write_yaml_field(
+        SAMPLE,
+        [("ChapterTitle", "pda_a")],
+        "Category",
+        "Tutorial",
+    )
+    assert "    Category: Tutorial\n" in new
+    assert new.count("Category: Tutorial") == 1
+    assert (
+        "  - ChapterTitle: pda_b\n"
+        "    Category: FAQ\n"
+    ) in new
+    assert new.startswith("# header comment\n")
+    assert "Creator: Test\n" in new
+    assert "    PictureFile: a.jpg\n" in new
+    assert "        PictureFile: t.jpg\n" in new
+    assert "    NoSkip: false\n" in new
+
+
+def test_write_yaml_field_can_edit_a_task():
+    new = write_yaml_field(
+        SAMPLE,
+        [
+            ("ChapterTitle", "pda_a"),
+            ("TaskTitle", "pda_t"),
+        ],
+        "PictureFile",
+        "new.jpg",
+    )
+    assert "        PictureFile: new.jpg\n" in new
+    assert "    PictureFile: a.jpg\n" in new
+
+
+def test_write_yaml_field_unknown_path_is_unchanged():
+    assert write_yaml_field(
+        SAMPLE,
+        [("ChapterTitle", "pda_x")],
+        "Category",
+        "Tutorial",
+    ) == SAMPLE
+
+
+def test_write_yaml_field_quotes_a_value_with_spaces():
+    new = write_yaml_field(
+        SAMPLE,
+        [("ChapterTitle", "pda_a")],
+        "Category",
+        "Solo Missions",
+    )
+    assert '    Category: "Solo Missions"\n' in new
+
+
+def test_yaml_plain_value_quotes_when_needed():
+    assert yaml_plain_value("Tutorial") == "Tutorial"
+    assert yaml_plain_value("a.jpg") == "a.jpg"
+    assert yaml_plain_value("Solo Missions") == (
+        '"Solo Missions"'
+    )
+    assert yaml_plain_value('say "hi"') == (
+        '"say \\"hi\\""'
+    )
 
 # endregion

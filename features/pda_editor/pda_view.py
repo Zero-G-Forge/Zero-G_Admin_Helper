@@ -4,17 +4,20 @@
 ## tree and its filter box on the left, and
 ## the field form on the right. Clicking a
 ## chapter, task, or action fills the form.
+## A typed field is sent out with its YAML
+## path, so the page can update the CODE tab.
 ## ==========================================
 
 # region Imports
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QSplitter,
     QVBoxLayout,
     QWidget,
 )
 
+from features.pda_editor.pda_data import TITLE_KEYS
 from features.pda_editor.pda_form import NodeForm
 from features.pda_editor.pda_tree import (
     NODE,
@@ -29,6 +32,9 @@ from features.pda_editor.pda_tree import (
 class PdaView(QWidget):
     """Filter and tree on the left, field
     form on the right, in a splitter."""
+
+    ## path, field, value. The page writes this into the CODE tab YAML.
+    yaml_field_edited = pyqtSignal(list, str, str)
 
     def __init__(self, names=None, chapters=None, parent=None):
         super().__init__(parent)
@@ -60,6 +66,7 @@ class PdaView(QWidget):
         outer.addWidget(self.split)
 
         self.tree.currentItemChanged.connect(self._picked)
+        self.form.field_edited.connect(self._on_field_edited)
         if chapters:
             self.tree.fill(chapters)
 
@@ -82,5 +89,32 @@ class PdaView(QWidget):
             self.form.show_node(node, self.names)
         else:
             self.form.clear()
+
+    def node_path(self, item):
+        """The (title key, value) steps from
+        a chapter down to this item, for
+        write_yaml_field."""
+        parts = []
+        while item is not None:
+            node = item.data(0, NODE)
+            if isinstance(node, dict):
+                for key in TITLE_KEYS:
+                    if key in node:
+                        parts.append((key, node[key]))
+                        break
+            item = item.parent()
+        parts.reverse()
+        return parts
+
+    def _on_field_edited(self, node, field, value):
+        """Forward a form edit, with the
+        path of the current tree item."""
+        item = self.tree.currentItem()
+        path = self.node_path(item)
+        if not path:
+            return
+        self.yaml_field_edited.emit(
+            path, field, value
+        )
 
 # endregion

@@ -16,7 +16,7 @@
 
 # region Imports
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QGridLayout,
     QLabel,
@@ -124,6 +124,10 @@ class NodeForm(QScrollArea):
     """A scrollable list of field rows
     for one chapter, task, or action."""
 
+    ## The page uses this to copy the new
+    ## value into the CODE tab YAML.
+    field_edited = pyqtSignal(object, str, str)
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWidgetResizable(True)
@@ -208,6 +212,7 @@ class NodeForm(QScrollArea):
             return
         node[field] = text
         self.dirty = True
+        self.field_edited.emit(node, field, text)
 
     def show_node(self, node, names):
         """Fill the form from a chapter,

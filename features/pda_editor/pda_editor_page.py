@@ -35,7 +35,7 @@ from features.ecf_editor.ecf_code_editor import EcfCodeEditor
 from features.pda_editor.pda_yaml_highlighter import PdaYamlHighlighter
 
 ## VIEW tab: the splitter with the chapter tree and the field form.
-from features.pda_editor.pda_data import load_csv, load_yaml
+from features.pda_editor.pda_data import (load_csv, load_yaml, write_yaml_field)
 from features.pda_editor.pda_view import PdaView
 
 ## Qt calls that may return None, wrapped once.
@@ -208,6 +208,7 @@ class PdaEditorPage(EditorActions, QWidget):
         ## The stack shows one view at a time: page 0 is VIEW, page 1 is CODE.
         self.view_stack = QStackedWidget()
         self.pda_view = PdaView()
+        self.pda_view.yaml_field_edited.connect(self._on_yaml_field_edited)
         self.view_stack.addWidget(self.pda_view)
 
         code_page = QWidget()
@@ -435,6 +436,25 @@ class PdaEditorPage(EditorActions, QWidget):
             if isinstance(data, dict):
                 chapters = data.get("Chapters") or []
         self.pda_view.set_data(names, chapters)
+
+    def _on_yaml_field_edited(self, path, field, value):
+        """Copy a VIEW edit into the CODE
+        tab YAML. CSV and other files are
+        left alone. Nothing is saved to
+        disk here; SAVE still uses the
+        existing local-edit path."""
+        entry = self.current_entry or {}
+        name = str(entry.get("path") or "")
+        if not name.lower().endswith(
+            (".yaml", ".yml")
+        ):
+            return
+        text = self.code_editor.toPlainText()
+        new_text = write_yaml_field(
+            text, path, field, value
+        )
+        if new_text != text:
+            self.code_editor.setPlainText(new_text)
 
     def _on_chapter_clicked(self, chapter_item):
         """Moves the editor's cursor to the chapter's line and scrolls it near the top."""
