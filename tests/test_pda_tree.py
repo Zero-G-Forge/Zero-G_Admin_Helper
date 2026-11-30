@@ -93,16 +93,16 @@ def test_fill_groups_by_category(qapp):
          "Category": "Tutorial"},
     ])
     assert tree.topLevelItemCount() == 2
-    faq = tree.topLevelItem(0)
-    tut = tree.topLevelItem(1)
-    assert faq is not None
+    tut = tree.topLevelItem(0)
+    faq = tree.topLevelItem(1)
     assert tut is not None
-    assert faq.text(0) == "Read First"
-    assert faq.data(0, CATEGORY) == "FAQ"
-    assert tut.text(0) == "Empyriopedia"
+    assert faq is not None
+    assert tut.text(0) == "Read First"
     assert tut.data(0, CATEGORY) == "Tutorial"
-    assert faq.childCount() == 2
+    assert faq.text(0) == "Empyriopedia"
+    assert faq.data(0, CATEGORY) == "FAQ"
     assert tut.childCount() == 1
+    assert faq.childCount() == 2
 
 
 def test_title_uses_english_and_colours(qapp):
@@ -288,35 +288,35 @@ def filter_tree(qapp):
 def test_filter_hides_non_matching_chapters(qapp):
     tree = filter_tree(qapp)
     tree.filter("alpha")
-    faq = tree.topLevelItem(0)
-    tut = tree.topLevelItem(1)
-    assert faq is not None
+    tut = tree.topLevelItem(0)
+    faq = tree.topLevelItem(1)
     assert tut is not None
-    assert not child_item(tree, 0, 0).isHidden()
-    assert child_item(tree, 0, 1).isHidden()
-    assert child_item(tree, 1, 0).isHidden()
-    assert not faq.isHidden()
+    assert faq is not None
+    assert child_item(tree, 0, 0).isHidden()
+    assert not child_item(tree, 1, 0).isHidden()
+    assert child_item(tree, 1, 1).isHidden()
     assert tut.isHidden()
+    assert not faq.isHidden()
 
 
 def test_filter_is_case_insensitive(qapp):
     tree = filter_tree(qapp)
     tree.filter("AlPhA")
-    assert not child_item(tree, 0, 0).isHidden()
-    assert child_item(tree, 0, 1).isHidden()
+    assert not child_item(tree, 1, 0).isHidden()
+    assert child_item(tree, 1, 1).isHidden()
 
 
 def test_filter_matches_group_prefix(qapp):
     tree = filter_tree(qapp)
     tree.filter("ascension")
-    faq = tree.topLevelItem(0)
-    tut = tree.topLevelItem(1)
-    assert faq is not None
+    tut = tree.topLevelItem(0)
+    faq = tree.topLevelItem(1)
     assert tut is not None
-    assert child_item(tree, 0, 0).isHidden()
-    assert not child_item(tree, 1, 0).isHidden()
-    assert faq.isHidden()
+    assert faq is not None
+    assert not child_item(tree, 0, 0).isHidden()
+    assert child_item(tree, 1, 0).isHidden()
     assert not tut.isHidden()
+    assert faq.isHidden()
 
 
 def test_blank_filter_shows_everything(qapp):
@@ -324,12 +324,12 @@ def test_blank_filter_shows_everything(qapp):
     tree.filter("alpha")
     tree.filter("")
     assert not child_item(tree, 0, 0).isHidden()
-    assert not child_item(tree, 0, 1).isHidden()
     assert not child_item(tree, 1, 0).isHidden()
+    assert not child_item(tree, 1, 1).isHidden()
     assert not top_item(tree, 0).isHidden()
     assert not top_item(tree, 1).isHidden()
     tree.filter("   ")
-    assert not child_item(tree, 0, 1).isHidden()
+    assert not child_item(tree, 1, 1).isHidden()
     assert not top_item(tree, 0).isHidden()
 
 
@@ -337,9 +337,9 @@ def test_make_filter_box_is_wired(qapp):
     tree = filter_tree(qapp)
     box = tree.make_filter_box()
     box.setText("beta")
-    assert child_item(tree, 0, 0).isHidden()
-    assert not child_item(tree, 0, 1).isHidden()
-    assert top_item(tree, 1).isHidden()
+    assert child_item(tree, 1, 0).isHidden()
+    assert not child_item(tree, 1, 1).isHidden()
+    assert top_item(tree, 0).isHidden()
     assert box.placeholderText() == "Filter chapters"
 
 # endregion
@@ -362,11 +362,11 @@ def test_categories_use_in_game_names_and_order(qapp):
     ])
     assert tree.topLevelItemCount() == 4
     assert top_item(tree, 0).text(0) == "Read First"
-    assert top_item(tree, 0).data(0, CATEGORY) == "FAQ"
+    assert top_item(tree, 0).data(0, CATEGORY) == "Tutorial"
     assert top_item(tree, 1).text(0) == "Solo Missions"
     assert top_item(tree, 1).data(0, CATEGORY) == "SoloMission"
     assert top_item(tree, 2).text(0) == "Empyriopedia"
-    assert top_item(tree, 2).data(0, CATEGORY) == "Tutorial"
+    assert top_item(tree, 2).data(0, CATEGORY) == "FAQ"
     assert top_item(tree, 3).text(0) == "Journey Book"
     assert top_item(tree, 3).data(0, CATEGORY) == "JourneyBook"
 
@@ -383,7 +383,7 @@ def test_unknown_category_keeps_raw_name_and_sorts_after(qapp):
         {"ChapterTitle": "pda_m", "Category": "AlphaMisc"},
     ])
     assert tree.topLevelItemCount() == 3
-    assert top_item(tree, 0).text(0) == "Read First"
+    assert top_item(tree, 0).text(0) == "Empyriopedia"
     assert top_item(tree, 0).data(0, CATEGORY) == "FAQ"
     assert top_item(tree, 1).text(0) == "AlphaMisc"
     assert top_item(tree, 1).data(0, CATEGORY) == "AlphaMisc"
@@ -404,10 +404,10 @@ def test_fill_opens_read_first(qapp):
     assert not top_item(tree, 1).isExpanded()
 
 
-def test_fill_without_faq_does_not_force_a_tab(qapp):
-    tree = ChapterTree({"pda_t": "T"})
+def test_fill_without_read_first_does_not_force_a_tab(qapp):
+    tree = ChapterTree({"pda_a": "A"})
     tree.fill([
-        {"ChapterTitle": "pda_t", "Category": "Tutorial"},
+        {"ChapterTitle": "pda_a", "Category": "FAQ"},
     ])
     item = top_item(tree, 0)
     assert item.text(0) == "Empyriopedia"

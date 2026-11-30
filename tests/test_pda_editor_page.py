@@ -134,7 +134,7 @@ def test_opening_a_pda_folder_fills_the_view(tmp_path, qapp):
     page.cmb_file.setCurrentIndex(names.index("PDA.yaml"))
     tree = page.pda_view.tree
     assert tree.topLevelItemCount() == 1
-    assert top_item(tree, 0).text(0) == "Read First"
+    assert top_item(tree, 0).text(0) == "Empyriopedia"
     tree.setCurrentItem(child_item(tree, 0, 0))
     title = field_row(page.pda_view.form, "ChapterTitle")
     assert "Alpha" in cell(page.pda_view.form, title, 1).text()
@@ -154,7 +154,7 @@ def test_opening_the_csv_still_fills_the_view(tmp_path, qapp):
     page.cmb_file.setCurrentIndex(names.index("PDA.csv"))
     tree = page.pda_view.tree
     assert tree.topLevelItemCount() == 1
-    assert top_item(tree, 0).text(0) == "Read First"
+    assert top_item(tree, 0).text(0) == "Empyriopedia"
     tree.setCurrentItem(child_item(tree, 0, 0))
     title = field_row(page.pda_view.form, "ChapterTitle")
     assert "Alpha" in cell(page.pda_view.form, title, 1).text()

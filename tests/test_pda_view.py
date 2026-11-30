@@ -152,7 +152,7 @@ def test_set_data_reloads_the_tree_and_clears_the_form(qapp):
     )
     assert view.form.row == 0
     assert view.tree.topLevelItemCount() == 1
-    assert top_item(view.tree, 0).text(0) == "Empyriopedia"
+    assert top_item(view.tree, 0).text(0) == "Read First"
     view.tree.setCurrentItem(child_item(view.tree, 0, 0))
     title = field_row(view.form, "ChapterTitle")
     assert "Gamma" in cell(view.form, title, 1).text()

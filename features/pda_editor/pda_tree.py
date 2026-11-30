@@ -44,9 +44,9 @@ CATEGORY = NODE + 2
 ## order. Unknown categories keep
 ## their raw name and come after.
 CATEGORY_TABS = {
-    "FAQ": "Read First",
+    "Tutorial": "Read First",
     "SoloMission": "Solo Missions",
-    "Tutorial": "Empyriopedia",
+    "FAQ": "Empyriopedia",
     "JourneyBook": "Journey Book",
 }
 
@@ -154,7 +154,7 @@ class ChapterTree(QTreeWidget):
             item = self.topLevelItem(i)
             if item is None:
                 continue
-            if item.data(0, CATEGORY) == "FAQ":
+            if item.data(0, CATEGORY) == "Tutorial":
                 item.setExpanded(True)
                 self.setCurrentItem(item)
                 return
