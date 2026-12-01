@@ -7,6 +7,7 @@
 ##   load_csv(path)  ->  {KEY: English}
 ##   load_yaml(path)  ->  parsed dict with a Chapters list
 ##   write_yaml_field(text, path, field, value)  ->  new text
+##   yaml_key_line(text, path, field, key) -> line number
 ## ==========================================
 
 # region Imports
@@ -183,11 +184,7 @@ def write_yaml_field(text, path, field, value):
     Nothing is written to disk."""
     lines = text.splitlines(keepends=True)
     start, end, dash_indent = _find_block(lines, path)
-    if (
-        start is None
-        or end is None
-        or dash_indent is None
-    ):
+    if start is None or end is None or dash_indent is None:
         return text
     field_indent = dash_indent + 2
     prefix = (" " * field_indent) + field + ":"
@@ -202,5 +199,64 @@ def write_yaml_field(text, path, field, value):
         lines[i] = new_core + ending
         return "".join(lines)
     return text
+
+
+def _line_has_key(body, key):
+    """True if this YAML line holds that
+    localisation key as a value, or as
+    one part of a notify string."""
+    if ":" not in body:
+        return False
+    raw = body.split(":", 1)[1].strip()
+    if _unquote(raw) == key:
+        return True
+    if "|" not in raw:
+        return False
+    for part in raw.split("|"):
+        if _unquote(part.strip()) == key:
+            return True
+    return False
+
+
+def _field_rest(body, field):
+    """The text after field: on a plain
+    or dashed YAML line, or None."""
+    stripped = body.lstrip(" ")
+    if stripped.startswith("- "):
+        stripped = stripped[2:].lstrip()
+    prefix = field + ":"
+    if not stripped.startswith(prefix):
+        return None
+    return stripped[len(prefix):]
+
+
+def yaml_key_line(text, path, field, key):
+    """The 0-based line of a localisation
+    key in YAML text. Prefers the named
+    field in that node block, then any
+    line in the block, then the first
+    line in the file. None if not found.
+    Nothing is written to disk."""
+    lines = text.splitlines(keepends=True)
+    start, end, unused = _find_block(lines, path)
+    if start is not None and end is not None:
+        for i in range(start, end):
+            body, unused = _split_ending(lines[i])
+            rest = _field_rest(body, field)
+            if rest is None:
+                continue
+            if _unquote(rest.strip()) == key:
+                return i
+            if _line_has_key(body, key):
+                return i
+        for i in range(start, end):
+            body, unused = _split_ending(lines[i])
+            if _line_has_key(body, key):
+                return i
+    for i, line in enumerate(lines):
+        body, unused = _split_ending(line)
+        if _line_has_key(body, key):
+            return i
+    return None
 
 # endregion

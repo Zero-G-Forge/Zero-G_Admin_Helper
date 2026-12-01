@@ -6,6 +6,8 @@
 ## write_yaml_field changes one plain
 ## field in YAML text and leaves the
 ## rest of the file as it is.
+## yaml_key_line finds the line of a
+## localisation key in that YAML text.
 ## Run from the app root:
 ##   .venv/bin/python -m pytest
 ##   tests/test_pda_data.py -q
@@ -27,12 +29,7 @@ ROOT = os.path.dirname(
 )
 sys.path.insert(0, ROOT)
 
-from features.pda_editor.pda_data import (
-    load_csv,
-    load_yaml,
-    write_yaml_field,
-    yaml_plain_value,
-)
+from features.pda_editor.pda_data import (load_csv, load_yaml, write_yaml_field, yaml_key_line, yaml_plain_value)
 
 # endregion
 
@@ -158,12 +155,7 @@ SAMPLE = (
 
 
 def test_write_yaml_field_changes_only_that_block():
-    new = write_yaml_field(
-        SAMPLE,
-        [("ChapterTitle", "pda_a")],
-        "Category",
-        "Tutorial",
-    )
+    new = write_yaml_field(SAMPLE, [("ChapterTitle", "pda_a")], "Category", "Tutorial")
     assert "    Category: Tutorial\n" in new
     assert new.count("Category: Tutorial") == 1
     assert (
@@ -192,32 +184,56 @@ def test_write_yaml_field_can_edit_a_task():
 
 
 def test_write_yaml_field_unknown_path_is_unchanged():
-    assert write_yaml_field(
-        SAMPLE,
-        [("ChapterTitle", "pda_x")],
-        "Category",
-        "Tutorial",
-    ) == SAMPLE
+    assert write_yaml_field(SAMPLE, [("ChapterTitle", "pda_x")], "Category", "Tutorial") == SAMPLE
 
 
 def test_write_yaml_field_quotes_a_value_with_spaces():
-    new = write_yaml_field(
-        SAMPLE,
-        [("ChapterTitle", "pda_a")],
-        "Category",
-        "Solo Missions",
-    )
+    new = write_yaml_field(SAMPLE, [("ChapterTitle", "pda_a")], "Category", "Solo Missions")
     assert '    Category: "Solo Missions"\n' in new
 
 
 def test_yaml_plain_value_quotes_when_needed():
     assert yaml_plain_value("Tutorial") == "Tutorial"
     assert yaml_plain_value("a.jpg") == "a.jpg"
-    assert yaml_plain_value("Solo Missions") == (
-        '"Solo Missions"'
+    assert yaml_plain_value("Solo Missions") == '"Solo Missions"'
+    assert yaml_plain_value('say "hi"') == '"say \\"hi\\""'
+
+
+def test_yaml_key_line_finds_the_field():
+    assert yaml_key_line(SAMPLE, [("ChapterTitle", "pda_a")], "ChapterTitle", "pda_a") == 3
+    assert yaml_key_line(SAMPLE, [("ChapterTitle", "pda_a")], "PictureFile", "a.jpg") == 5
+
+
+def test_yaml_key_line_prefers_the_node():
+    text = (
+        "Chapters:\n"
+        "  - ChapterTitle: pda_a\n"
+        "    Description: pda_shared\n"
+        "  - ChapterTitle: pda_b\n"
+        "    Description: pda_shared\n"
     )
-    assert yaml_plain_value('say "hi"') == (
-        '"say \\"hi\\""'
+    assert yaml_key_line(text, [("ChapterTitle", "pda_b")], "Description", "pda_shared") == 4
+    assert yaml_key_line(text, [("ChapterTitle", "pda_a")], "Description", "pda_shared") == 2
+
+
+def test_yaml_key_line_falls_back_in_block():
+    text = (
+        "Chapters:\n"
+        "  - ChapterTitle: pda_a\n"
+        "    StartMessage: high;12|pda_m\n"
+        "  - ChapterTitle: pda_b\n"
+        "    StartMessage: high;12|pda_m\n"
     )
+    assert yaml_key_line(text, [("ChapterTitle", "pda_b")], "Message", "pda_m") == 4
+
+
+def test_yaml_key_line_falls_back_to_first():
+    text = (
+        "Chapters:\n"
+        "  - ChapterTitle: pda_a\n"
+        "    Description: pda_x\n"
+    )
+    assert yaml_key_line(text, [("ChapterTitle", "missing")], "Description", "pda_x") == 2
+    assert yaml_key_line(text, [("ChapterTitle", "pda_a")], "Description", "pda_missing") is None
 
 # endregion

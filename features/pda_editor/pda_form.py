@@ -12,6 +12,9 @@
 ## can be typed in. Changes stay in the
 ## node in memory; this form does not
 ## write any files.
+## Clicking a key box, such as pda_a,
+## asks the page to open that key in
+## the CODE tab YAML.
 ## ==========================================
 
 # region Imports
@@ -26,9 +29,8 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from features.pda_editor.pda_tags import (
-    tags_to_html,
-)
+from features.pda_editor.pda_tags import (tags_to_html)
+from features.shared.clickable_label import (ClickableLabel)
 
 # endregion
 
@@ -79,8 +81,8 @@ def field_label(text, indent=0):
 
 def key_box(key):
     """The right column: the localisation
-    key, in a small read-only box."""
-    box = QLabel(key)
+    key, in a small clickable box."""
+    box = ClickableLabel(key)
     box.setObjectName("KeyBox")
     box.setAlignment(Qt.AlignmentFlag.AlignTop)
     return box
@@ -128,6 +130,10 @@ class NodeForm(QScrollArea):
     ## value into the CODE tab YAML.
     field_edited = pyqtSignal(object, str, str)
 
+    ## field, key. The page opens this
+    ## key in the CODE tab YAML.
+    key_clicked = pyqtSignal(str, str)
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWidgetResizable(True)
@@ -168,7 +174,13 @@ class NodeForm(QScrollArea):
         self.grid.addWidget(field_label(name, indent), self.row, 0)
         self.grid.addWidget(widget, self.row, 1)
         if key:
-            self.grid.addWidget(key_box(key), self.row, 2, Qt.AlignmentFlag.AlignTop)
+            box = key_box(key)
+
+            def on_click(field=name, key=key):
+                self.key_clicked.emit(field, key)
+
+            box.clicked.connect(on_click)
+            self.grid.addWidget(box, self.row, 2, Qt.AlignmentFlag.AlignTop)
         self.row += 1
 
     def add_notify_rows(self, field, value, names):

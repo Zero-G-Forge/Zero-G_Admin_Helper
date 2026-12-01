@@ -35,7 +35,7 @@ from features.ecf_editor.ecf_code_editor import EcfCodeEditor
 from features.pda_editor.pda_yaml_highlighter import PdaYamlHighlighter
 
 ## VIEW tab: the splitter with the chapter tree and the field form.
-from features.pda_editor.pda_data import (load_csv, load_yaml, write_yaml_field)
+from features.pda_editor.pda_data import (load_csv, load_yaml, write_yaml_field, yaml_key_line)
 from features.pda_editor.pda_view import PdaView
 
 ## Qt calls that may return None, wrapped once.
@@ -209,6 +209,7 @@ class PdaEditorPage(EditorActions, QWidget):
         self.view_stack = QStackedWidget()
         self.pda_view = PdaView()
         self.pda_view.yaml_field_edited.connect(self._on_yaml_field_edited)
+        self.pda_view.yaml_key_clicked.connect(self._on_yaml_key_clicked)
         self.view_stack.addWidget(self.pda_view)
 
         code_page = QWidget()
@@ -445,16 +446,67 @@ class PdaEditorPage(EditorActions, QWidget):
         existing local-edit path."""
         entry = self.current_entry or {}
         name = str(entry.get("path") or "")
-        if not name.lower().endswith(
-            (".yaml", ".yml")
-        ):
+        if not name.lower().endswith((".yaml", ".yml")):
             return
         text = self.code_editor.toPlainText()
-        new_text = write_yaml_field(
-            text, path, field, value
-        )
+        new_text = write_yaml_field(text, path, field, value)
         if new_text != text:
             self.code_editor.setPlainText(new_text)
+
+    def _select_pda_yaml(self):
+        """Open PDA.yaml in the editor if
+        it is not already the current file.
+        Returns False if it is not listed."""
+        entry = self.current_entry or {}
+        name = str(entry.get("path") or "")
+        lowered = name.replace("\\", "/").lower()
+        if lowered.endswith("pda.yaml"):
+            return True
+        if lowered.endswith("pda.yml"):
+            return True
+        for i in range(self.cmb_file.count()):
+            text = self.cmb_file.itemText(i)
+            data = self.cmb_file.itemData(i)
+            path = ""
+            if isinstance(data, dict):
+                path = str(data.get("path") or "")
+            label = path or text
+            low = label.replace("\\", "/").lower()
+            if low.endswith("pda.yaml"):
+                self.cmb_file.setCurrentIndex(i)
+                return True
+            if low.endswith("pda.yml"):
+                self.cmb_file.setCurrentIndex(i)
+                return True
+        return False
+
+    def _goto_editor_line(self, line_number):
+        """Put the cursor on that line and
+        scroll it near the top."""
+        document = not_none(self.code_editor.document())
+        block = document.findBlockByNumber(line_number)
+        if not block.isValid():
+            return
+        cursor = self.code_editor.textCursor()
+        cursor.setPosition(block.position())
+        self.code_editor.setTextCursor(cursor)
+        scroll = not_none(self.code_editor.verticalScrollBar())
+        scroll.setValue(max(0, line_number - 2))
+        self.code_editor.setFocus()
+
+    def _on_yaml_key_clicked(self, path, field, key):
+        """Switch to the CODE tab, open
+        PDA.yaml, and put the cursor on
+        the line for that key. Nothing is
+        written to disk."""
+        if not self._select_pda_yaml():
+            return
+        text = self.code_editor.toPlainText()
+        line = yaml_key_line(text, path, field, key)
+        if line is None:
+            return
+        self._on_view_clicked("code")
+        self._goto_editor_line(line)
 
     def _on_chapter_clicked(self, chapter_item):
         """Moves the editor's cursor to the chapter's line and scrolls it near the top."""

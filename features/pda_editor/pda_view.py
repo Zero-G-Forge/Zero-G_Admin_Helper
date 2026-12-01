@@ -6,6 +6,9 @@
 ## chapter, task, or action fills the form.
 ## A typed field is sent out with its YAML
 ## path, so the page can update the CODE tab.
+## Clicking a key box is sent out with
+## its YAML path and the key, so the
+## page can open that line in CODE.
 ## ==========================================
 
 # region Imports
@@ -35,6 +38,10 @@ class PdaView(QWidget):
 
     ## path, field, value. The page writes this into the CODE tab YAML.
     yaml_field_edited = pyqtSignal(list, str, str)
+
+    ## path, field, key. The page opens
+    ## this key in the CODE tab YAML.
+    yaml_key_clicked = pyqtSignal(list, str, str)
 
     def __init__(self, names=None, chapters=None, parent=None):
         super().__init__(parent)
@@ -67,6 +74,7 @@ class PdaView(QWidget):
 
         self.tree.currentItemChanged.connect(self._picked)
         self.form.field_edited.connect(self._on_field_edited)
+        self.form.key_clicked.connect(self._on_key_clicked)
         if chapters:
             self.tree.fill(chapters)
 
@@ -113,8 +121,15 @@ class PdaView(QWidget):
         path = self.node_path(item)
         if not path:
             return
-        self.yaml_field_edited.emit(
-            path, field, value
-        )
+        self.yaml_field_edited.emit(path, field, value)
+
+    def _on_key_clicked(self, field, key):
+        """Forward a key-box click, with
+        the path of the current tree item."""
+        item = self.tree.currentItem()
+        path = self.node_path(item)
+        if not path:
+            return
+        self.yaml_key_clicked.emit(path, field, key)
 
 # endregion

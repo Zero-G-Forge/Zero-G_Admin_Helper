@@ -10,6 +10,8 @@
 ## the new text is written back into the
 ## node in memory and the form is marked
 ## dirty. No files are written.
+## Clicking a key box sends the field
+## name and the key out of the form.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -29,6 +31,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
+from PyQt6.QtCore import Qt
+
 from PyQt6.QtWidgets import (
     QApplication,
     QLabel,
@@ -37,6 +41,7 @@ from PyQt6.QtWidgets import (
 )
 
 from features.pda_editor.pda_form import NodeForm
+from features.shared.clickable_label import ClickableLabel
 
 # endregion
 
@@ -317,9 +322,7 @@ def test_editing_emits_field_edited(qapp):
     node = {"Category": "FAQ"}
     form.show_node(node, {})
     seen = []
-    form.field_edited.connect(
-        lambda n, f, t: seen.append((n, f, t))
-    )
+    form.field_edited.connect(lambda n, f, t: seen.append((n, f, t)))
     box = cell(form, 0, 1)
     assert isinstance(box, QLineEdit)
     box.setText("Tutorial")
@@ -327,5 +330,33 @@ def test_editing_emits_field_edited(qapp):
     assert seen == [(node, "Category", "Tutorial")]
     assert node["Category"] == "Tutorial"
     assert form.dirty is True
+
+
+def test_key_box_is_clickable(qapp):
+    form = NodeForm()
+    form.show_node(
+        {"ChapterTitle": "pda_a"},
+        {"pda_a": "Alpha"},
+    )
+    box = cell(form, 0, 2)
+    assert isinstance(box, ClickableLabel)
+    assert box.objectName() == "KeyBox"
+    assert box.text() == "pda_a"
+    shape = box.cursor().shape()
+    assert shape == Qt.CursorShape.PointingHandCursor
+
+
+def test_clicking_a_key_box_emits_key_clicked(qapp):
+    form = NodeForm()
+    form.show_node(
+        {"ChapterTitle": "pda_a"},
+        {"pda_a": "Alpha"},
+    )
+    seen = []
+    form.key_clicked.connect(lambda field, key: seen.append((field, key)))
+    box = cell(form, 0, 2)
+    assert isinstance(box, ClickableLabel)
+    box.clicked.emit()
+    assert seen == [("ChapterTitle", "pda_a")]
 
 # endregion

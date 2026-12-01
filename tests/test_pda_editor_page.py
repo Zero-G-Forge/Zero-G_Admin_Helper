@@ -1,12 +1,10 @@
 ## ==========================================
 ## TEST: tests/test_pda_editor_page.py
-## DESCRIPTION: Checks that PdaEditorPage
-## has VIEW and CODE tabs, starts on VIEW,
-## and loads the chapter tree when a PDA
-## folder is opened.
-## A VIEW edit of a plain field is
-## copied into the CODE tab YAML, but
+## DESCRIPTION: Checks that PdaEditorPage has VIEW and CODE tabs, starts on VIEW,
+## and loads the chapter tree when a PDA folder is opened.
+## A VIEW edit of a plain field is copied into the CODE tab YAML, but
 ## not into an open CSV.
+## Clicking a key box opens PDA.yaml in the CODE tab at that key line.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -33,6 +31,7 @@ from PyQt6.QtWidgets import (
 )
 
 from features.pda_editor.pda_editor_page import PdaEditorPage
+from features.shared.clickable_label import ClickableLabel
 from features.pda_editor.pda_view import PdaView
 
 # endregion
@@ -191,9 +190,7 @@ def write_two_chapter_folder(tmp_path):
     return str(folder)
 
 
-def test_editing_category_updates_the_code_tab(
-    tmp_path, qapp,
-):
+def test_editing_category_updates_the_code_tab(tmp_path, qapp):
     folder = write_two_chapter_folder(tmp_path)
     page = PdaEditorPage()
     names = page.load_local_folder(folder)
@@ -219,9 +216,7 @@ def test_editing_category_updates_the_code_tab(
     page.deleteLater()
 
 
-def test_editing_does_not_change_an_open_csv(
-    tmp_path, qapp,
-):
+def test_editing_does_not_change_an_open_csv(tmp_path, qapp):
     folder = write_two_chapter_folder(tmp_path)
     page = PdaEditorPage()
     names = page.load_local_folder(folder)
@@ -237,6 +232,99 @@ def test_editing_does_not_change_an_open_csv(
     box.setText("Tutorial")
     box.editingFinished.emit()
     assert page.code_editor.toPlainText() == csv_text
+    page.deleteLater()
+
+
+def write_shared_key_folder(tmp_path):
+    """Two chapters share one key, so a
+    click must stay in the selected node."""
+    folder = tmp_path / "pda_keys"
+    folder.mkdir()
+    (folder / "PDA.yaml").write_text(
+        "# keep this comment\n"
+        "Chapters:\n"
+        "  - ChapterTitle: pda_a\n"
+        "    Category: FAQ\n"
+        "    Description: pda_shared\n"
+        "  - ChapterTitle: pda_b\n"
+        "    Category: FAQ\n"
+        "    Description: pda_shared\n"
+        "    StartMessage: high;12|pda_m\n",
+        encoding="utf-8",
+    )
+    (folder / "PDA.csv").write_text(
+        "KEY,English\n"
+        "pda_a,Alpha\n"
+        "pda_b,Beta\n"
+        "pda_shared,Shared\n"
+        "pda_m,Hello\n",
+        encoding="utf-8",
+    )
+    return str(folder)
+
+
+def test_clicking_a_key_opens_the_code_tab(tmp_path, qapp):
+    folder = write_shared_key_folder(tmp_path)
+    page = PdaEditorPage()
+    names = page.load_local_folder(folder)
+    page.cmb_file.setCurrentIndex(names.index("PDA.yaml"))
+    tree = page.pda_view.tree
+    tree.setCurrentItem(child_item(tree, 0, 0))
+    form = page.pda_view.form
+    title = field_row(form, "ChapterTitle")
+    box = cell(form, title, 2)
+    assert isinstance(box, ClickableLabel)
+    before = page.code_editor.toPlainText()
+    original = page.original_text
+    box.clicked.emit()
+    assert page.view_stack.currentIndex() == 1
+    assert page.cmb_file.currentText() == "PDA.yaml"
+    cursor = page.code_editor.textCursor()
+    line = cursor.block().text()
+    assert "ChapterTitle: pda_a" in line
+    assert cursor.blockNumber() == 2
+    assert page.code_editor.toPlainText() == before
+    assert page.original_text == original
+    page.deleteLater()
+
+
+def test_clicking_a_shared_key_stays_in_node(tmp_path, qapp):
+    folder = write_shared_key_folder(tmp_path)
+    page = PdaEditorPage()
+    names = page.load_local_folder(folder)
+    page.cmb_file.setCurrentIndex(names.index("PDA.yaml"))
+    tree = page.pda_view.tree
+
+    ## Chapter b is the second child of FAQ
+    tree.setCurrentItem(child_item(tree, 0, 1))
+    form = page.pda_view.form
+    row = field_row(form, "Description")
+    box = cell(form, row, 2)
+    assert isinstance(box, ClickableLabel)
+    box.clicked.emit()
+    cursor = page.code_editor.textCursor()
+    line = cursor.block().text()
+    assert "Description: pda_shared" in line
+    assert cursor.blockNumber() == 7
+    page.deleteLater()
+
+
+def test_clicking_a_key_opens_yaml_from_csv(tmp_path, qapp):
+    folder = write_shared_key_folder(tmp_path)
+    page = PdaEditorPage()
+    names = page.load_local_folder(folder)
+    page.cmb_file.setCurrentIndex(names.index("PDA.csv"))
+    tree = page.pda_view.tree
+    tree.setCurrentItem(child_item(tree, 0, 0))
+    form = page.pda_view.form
+    title = field_row(form, "ChapterTitle")
+    box = cell(form, title, 2)
+    assert isinstance(box, ClickableLabel)
+    box.clicked.emit()
+    assert page.cmb_file.currentText() == "PDA.yaml"
+    assert page.view_stack.currentIndex() == 1
+    cursor = page.code_editor.textCursor()
+    assert "ChapterTitle: pda_a" in cursor.block().text()
     page.deleteLater()
 
 # endregion
