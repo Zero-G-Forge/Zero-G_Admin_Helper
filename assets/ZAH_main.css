@@ -964,6 +964,12 @@ QPlainTextEdit#EcfCodeEditor {
     padding: 2px 6px;
 }
 
+/* Key box hover: soft cyan fill so it reads
+   as clickable (jumps to the CODE YAML) */
+#PdaEditorPage QLabel#KeyBox:hover {
+    background: rgba(51, 214, 255, 30);
+}
+
 /* Scrollbars: same thin bar as NavColumn,
    so the tree is not a white default */
 #PdaEditorPage QScrollBar:vertical {
