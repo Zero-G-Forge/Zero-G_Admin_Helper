@@ -8,6 +8,10 @@
 ## Download, edit, upload: edits only change the local copy until UPLOAD, which stays locked until Ray OKs that step.
 ## (Nov 22, 2026: the file dropdown now lists the .yaml and .csv files in the downloaded PDA folders,
 ## through load_server_files. With nothing downloaded it says how to download them.)
+## The MISSION EDITOR button opens a pop-up
+## that reuses the VIEW tree and form.
+## The file dropdown keeps the chosen file
+## name visible after you pick one.
 ## ==========================================
 
 # region Imports
@@ -35,6 +39,7 @@ from features.ecf_editor.ecf_code_editor import EcfCodeEditor
 from features.pda_editor.pda_yaml_highlighter import PdaYamlHighlighter
 
 ## VIEW tab: the splitter with the chapter tree and the field form.
+from features.pda_editor.mission_editor import MissionEditor
 from features.pda_editor.pda_data import (load_csv, load_yaml, write_yaml_field, yaml_key_line)
 from features.pda_editor.pda_view import PdaView
 
@@ -88,6 +93,10 @@ class PdaEditorPage(EditorActions, QWidget):
         self.current_entry = None
         self.original_text = ""
 
+        ## The Mission Editor pop-up, created
+        ## the first time the button is used.
+        self.mission_editor = None
+
         ## Fill the file dropdown from the downloaded server files (or say how to download them).
         self.load_server_files()
 
@@ -115,7 +124,8 @@ class PdaEditorPage(EditorActions, QWidget):
         self.cmb_file = QComboBox()
         self.cmb_file.setObjectName("EcfFileCombo")
         self.cmb_file.setPlaceholderText("No files downloaded")
-        self.cmb_file.setMinimumWidth(200)
+        self.cmb_file.setMinimumWidth(280)
+        self.cmb_file.setFixedHeight(36)
         self.cmb_file.setEnabled(False)
         self.cmb_file.setToolTip("Use DOWNLOAD FOLDER or Settings > DOWNLOAD SERVER FILES first.")
         toolbar_layout.addWidget(self.cmb_file)
@@ -141,9 +151,16 @@ class PdaEditorPage(EditorActions, QWidget):
         self.btn_changes.clicked.connect(self._show_changes_preview)
         self.btn_save = self._make_tool_button("SAVE (BACKUP FIRST)", "DashActionButton")
 
+        ## Opens the Mission Editor pop-up.
+        ## It is greyed out until a PDA file
+        ## is open.
+        self.btn_mission = self._make_tool_button("MISSION EDITOR", "DashActionButton")
+        self.btn_mission.setToolTip("Open the Mission Editor window.")
+        self.btn_mission.clicked.connect(self._open_mission_editor)
+
         ## UPLOAD changes the live server, so it's amber with a lock, like the other server-changing buttons.
         self.btn_upload = self._make_tool_button("🔒  UPLOAD TO SERVER", "AlertBanButton")
-        for tool_button in (self.btn_download, self.btn_validate, self.btn_changes, self.btn_save, self.btn_upload):
+        for tool_button in (self.btn_download, self.btn_validate, self.btn_changes, self.btn_save, self.btn_mission, self.btn_upload):
             toolbar_layout.addWidget(tool_button)
         page_grid.addWidget(toolbar_card, 0, 0, 1, 2)
 
@@ -329,6 +346,7 @@ class PdaEditorPage(EditorActions, QWidget):
     def _on_file_picked(self, index):
         """Opens the picked file from the local folder in the editor and lists its chapters."""
         if index < 0:
+            self.btn_mission.setEnabled(False)
             return
 
         ## A row from load_server_files carries its full local path; a row from load_local_folder is a plain name.
@@ -359,6 +377,11 @@ class PdaEditorPage(EditorActions, QWidget):
         file_text = self._after_file_opened()
         self._fill_chapters(file_text)
         self._fill_view(file_path)
+        self.btn_mission.setEnabled(True)
+
+        ## Clear the placeholder so the
+        ## chosen file name stays visible.
+        self.cmb_file.setPlaceholderText("")
 
     # endregion
 
@@ -523,6 +546,45 @@ class PdaEditorPage(EditorActions, QWidget):
     # endregion
 
     # region Helpers
+
+    def _scenario_name(self):
+        """Scenario or folder name for the
+        Mission Editor header."""
+        entry = self.current_entry or {}
+        if entry.get("root") and self.server_folder:
+            return os.path.basename(os.path.normpath(self.server_folder))
+        folder = self.local_folder or ""
+        if folder:
+            return os.path.basename(os.path.normpath(folder))
+        return ""
+
+    def _open_mission_editor(self):
+        """Open the Mission Editor pop-up
+        with the current VIEW data, or
+        bring it to the front if it is
+        already open."""
+        names = self.pda_view.names
+        chapters = self.pda_view.chapters
+        scenario = self._scenario_name()
+        if self.mission_editor is None:
+            self.mission_editor = MissionEditor(self, names, chapters, scenario)
+            self.mission_editor.yaml_field_edited.connect(self._on_yaml_field_edited)
+            self.mission_editor.yaml_key_clicked.connect(self._on_mission_key_clicked)
+        else:
+            self.mission_editor.set_data(names, chapters, scenario)
+        self.mission_editor.show()
+        self.mission_editor.raise_()
+        self.mission_editor.activateWindow()
+
+    def _on_mission_key_clicked(self, path, field, key):
+        """Jump to the key in the CODE tab
+        and raise the main window. The
+        Mission Editor stays open."""
+        self._on_yaml_key_clicked(path, field, key)
+        window = self.window()
+        if window is not None:
+            window.raise_()
+            window.activateWindow()
 
     def _show_changes_preview(self):
         """Opens the Changes Preview window (or brings it to the front if it's already open)."""

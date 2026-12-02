@@ -75,6 +75,7 @@ class PdaView(QWidget):
         self.tree.currentItemChanged.connect(self._picked)
         self.form.field_edited.connect(self._on_field_edited)
         self.form.key_clicked.connect(self._on_key_clicked)
+        self.chapters = chapters or []
         if chapters:
             self.tree.fill(chapters)
 
@@ -82,8 +83,9 @@ class PdaView(QWidget):
         """Load a new names map and chapter
         list, and clear the form."""
         self.names = names or {}
+        self.chapters = chapters or []
         self.tree.names = self.names
-        self.tree.fill(chapters or [])
+        self.tree.fill(self.chapters)
         self.form.clear()
 
     def _picked(self, item, previous):
