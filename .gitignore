@@ -56,3 +56,6 @@ ZAH_Legacy/.zah_restart.log
 
 # Doc update backups
 .backup_docs/
+
+# All ZAH backups (keep newest 2 per file)
+backups/
