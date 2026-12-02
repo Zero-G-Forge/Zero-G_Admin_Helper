@@ -1,7 +1,7 @@
 ## =====================================================================
 ## TEST HELPERS: tests/page_helpers.py
-## Shared stand-ins for the page tests: a fake cockpit, a fake bridge (no network at all), and an
-## automatic answer for the Safety Flow. Nothing here can reach a real server.
+## Shared stand-ins for the page tests: a fake cockpit, a fake bridge (no network at all), and an automatic answer for the Safety Flow. Nothing here can
+## reach a real server.
 ## =====================================================================
 
 # region Imports
@@ -68,8 +68,7 @@ def install(monkeypatch, tmp_path, replies=None, safety_answer=True):
     monkeypatch.setattr(server_actions, "SEND_FUNCTION", bridge)
     monkeypatch.setattr(server_actions, "AUDIT_FILE", str(tmp_path / "audit.jsonl"))
     asked = []
-    monkeypatch.setattr(server_actions, "ask_safety_flow",
-                        lambda parent, title, preview, explanation="": asked.append(preview) or safety_answer)
+    monkeypatch.setattr(server_actions, "ask_safety_flow", lambda parent, title, preview, explanation="": asked.append(preview) or safety_answer)
     bridge.asked = asked
     return bridge
 

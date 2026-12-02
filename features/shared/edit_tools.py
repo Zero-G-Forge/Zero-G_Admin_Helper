@@ -127,8 +127,7 @@ def validate_csv(text):
             return [_problem(1, "error", "The file has no header row.")]
         for row in reader:
             if len(row) > len(header):
-                problems.append(_problem(reader.line_num, "error",
-                                         f"This row has {len(row)} columns but the header has {len(header)}."))
+                problems.append(_problem(reader.line_num, "error", f"This row has {len(row)} columns but the header has {len(header)}."))
     except csv.Error as e:
         problems.append(_problem(getattr(reader, "line_num", 1) or 1, "error", "CSV: " + str(e) + "."))
     return problems

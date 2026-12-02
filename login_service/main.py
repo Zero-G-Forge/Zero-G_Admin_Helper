@@ -15,8 +15,7 @@ import time
 from user_store import check_user, ensure_users_table, add_user, list_users, delete_user, set_user_role, get_live_file_editing
 from user_store import set_live_file_editing
 
-## session_store keeps the "Keep me logged in" sessions
-## (ZAH-DB, or memory when testing).
+## session_store keeps the "Keep me logged in" sessions (ZAH-DB, or memory when testing).
 from session_store import (ensure_sessions_table, create_session, check_session, delete_session, REMEMBER_CHOICES,)
 
 ## rate_limiter counts failed logins and locks out guessing.
@@ -55,8 +54,7 @@ active_sessions = {}
 DEV_LOG_KEY = os.environ.get("ZAH_DEV_KEY", "")
 DEV_KEY_MIN_LEN = 32
 
-## The name used when the developer key manages users. It starts with a space, and real usernames
-## are always stripped, so no real user can ever match it.
+## The name used when the developer key manages users. It starts with a space, and real usernames are always stripped, so no real user can ever match it.
 DEVELOPER_MANAGER = " developer"
 
 # endregion
@@ -106,8 +104,8 @@ class LoginRequestHandler(BaseHTTPRequestHandler):
             return False
         return secrets.compare_digest(str(sent_key or ""), DEV_LOG_KEY)
 
-    ## Who is asking to manage users: an owner's or admin's username, DEVELOPER_MANAGER for the developer key,
-    ## or None if they aren't allowed (fails closed). Admins are limited to moderators further down.
+    ## Who is asking to manage users: an owner's or admin's username, DEVELOPER_MANAGER for the developer key, or None if they aren't allowed (fails
+    ## closed). Admins are limited to moderators further down.
     def _user_manager(self, login_data):
         if self._dev_key_ok(login_data.get("dev_key")):
             return DEVELOPER_MANAGER
@@ -120,8 +118,8 @@ class LoginRequestHandler(BaseHTTPRequestHandler):
         session_info = check_session(token)
         return session_info["username"] if session_info else None
 
-    ## Ends a user's normal 8-hour logins, which live only in memory, so a removed or changed
-    ## user has to sign in again. Their saved sessions are handled by the database.
+    ## Ends a user's normal 8-hour logins, which live only in memory, so a removed or changed user has to sign in again. Their saved sessions are handled
+    ## by the database.
     def _end_memory_sessions(self, username):
         for old_token in [token for token, session in active_sessions.items() if session["username"] == username]:
             active_sessions.pop(old_token, None)
@@ -140,8 +138,7 @@ class LoginRequestHandler(BaseHTTPRequestHandler):
     ## do_POST runs for POST requests. ZAH sends {"username": ..., "password": ...} to /login.
     def do_POST(self):
         try:
-            if self.path not in ("/login", "/session", "/logout", "/failed_logins", "/users", "/users/save", "/users/delete",
-                                 "/users/live_files"):
+            if self.path not in ("/login", "/session", "/logout", "/failed_logins", "/users", "/users/save", "/users/delete", "/users/live_files"):
                 self._send_json(404, {"status": "error", "message": "not found"})
                 return
 
@@ -162,8 +159,7 @@ class LoginRequestHandler(BaseHTTPRequestHandler):
 
             ## /session: ZAH asks "is this saved token still good, and who is it?" 401 for expired, unknown or deleted users. The role comes fresh from users.
             if self.path == "/session":
-                session_info = check_session(
-                    login_data.get("token", ""))
+                session_info = check_session(login_data.get("token", ""))
                 if session_info is None:
                     self._send_json(401, {"status": "error", "message": "session expired or unknown"})
                     return
@@ -218,8 +214,7 @@ class LoginRequestHandler(BaseHTTPRequestHandler):
                         return
                     manager_server = (manager_record.get("server_name", ""), manager_record.get("server_address", ""))
                     manager_role = manager_record.get("role", "")
-                    user_list = [user for user in all_users
-                                 if (user.get("server_name", ""), user.get("server_address", "")) == manager_server]
+                    user_list = [user for user in all_users if (user.get("server_name", ""), user.get("server_address", "")) == manager_server]
 
                 ## /users: the list of names, roles and dates. Never any password data.
                 ## Owners and the developer also see each user's Live file editing flag (False when the column is missing).
@@ -259,8 +254,8 @@ class LoginRequestHandler(BaseHTTPRequestHandler):
                     self._send_json(200, {"status": "ok", "live_file_editing": login_data["enabled"]})
                     return
 
-                ## An admin manages moderators only: the user must be a moderator (or brand new),
-                ## and the only role an admin can give is moderator. This also stops an admin changing themselves.
+                ## An admin manages moderators only: the user must be a moderator (or brand new), and the only role an admin can give is moderator. This
+                ## also stops an admin changing themselves.
                 if manager_role == "admin":
                     target_record = next((user for user in user_list if user.get("username") == target_name), None)
                     target_is_moderator = target_record is None or target_record.get("role") == "moderator"
@@ -343,19 +338,14 @@ class LoginRequestHandler(BaseHTTPRequestHandler):
                 if session_token is None:
                     self._send_json(500, { "status": "error", "message": "server error"})
                     return
-                print(f"[SUCCESS] LoginService: {username.lower()}"
-                      f" signed in ({role}, remembered {remember})")
+                print(f"[SUCCESS] LoginService: {username.lower()} signed in ({role}, remembered {remember})")
                 self._send_json(200, {"status": "ok", "token": session_token, "role": role, "remember": remember,
                                       "live_file_editing": get_live_file_editing(username)})
                 return
 
             ## token_urlsafe(32) makes a long random pass that cannot be guessed.
             session_token = secrets.token_urlsafe(32)
-            active_sessions[session_token] = {
-                "username": username.lower(),
-                "role": role,
-                "expires_at": time.time() + SESSION_LIFETIME_SEC,
-            }
+            active_sessions[session_token] = {"username": username.lower(), "role": role, "expires_at": time.time() + SESSION_LIFETIME_SEC}
             print(f"[SUCCESS] LoginService: {username.lower()} signed in ({role})")
             self._send_json(200, {"status": "ok", "token": session_token,
                                   "role": role, "expires_in": SESSION_LIFETIME_SEC,
@@ -380,8 +370,7 @@ def main():
     ## With no DATABASE_URL (local testing), this just prints a WARN and the JSON file is used.
     ensure_users_table()
 
-    ## Then the sessions table (after users, because
-    ## each session points at a user).
+    ## Then the sessions table (after users, because each session points at a user).
     ensure_sessions_table()
 
     ## Then the failed login log table.

@@ -104,18 +104,11 @@ def _start_driver(state):
                         widget.btn_cancel.click()
                 elif widget.btn_ok is not None:
                     widget.btn_ok.click()
-            elif (
-                state.get("capture_switch")
-                and isinstance(widget, ServerSwitchDialog)
-                and widget.isVisible()
-            ):
+            elif (state.get("capture_switch") and isinstance(widget, ServerSwitchDialog) and widget.isVisible()):
                 if widget.property("test_handled"):
                     continue
                 widget.setProperty("test_handled", True)
-                state["labels"] = [
-                    widget.server_picker.itemText(index)
-                    for index in range(widget.server_picker.count())
-                ]
+                state["labels"] = [widget.server_picker.itemText(index) for index in range(widget.server_picker.count())]
                 widget.btn_cancel.click()
 
     timer = QTimer()
@@ -126,8 +119,7 @@ def _start_driver(state):
 
 def _login_then_list_switch(qapp, tmp_path, monkeypatch, ip, port, token, save_anyway, server_name=""):
     """
-    Opens the real File actions against a home bridge on bridge_port.
-    The wizard port is the game port and is not used for the bridge handshake.
+    Opens the real File actions against a home bridge on bridge_port. The wizard port is the game port and is not used for the bridge handshake.
     """
     del qapp
     home = MockBridge("home-token").start()
@@ -135,23 +127,14 @@ def _login_then_list_switch(qapp, tmp_path, monkeypatch, ip, port, token, save_a
     window = None
     timer = None
     try:
+        monkeypatch.setattr("features.network.server_config._resolve_config_path", lambda path=None: path if path else str(config_path))
         monkeypatch.setattr(
-            "features.network.server_config._resolve_config_path",
-            lambda path=None: path if path else str(config_path),
-        )
-        monkeypatch.setattr(
-            "features.dashboard.main_cockpit.registry_cache_for",
-            lambda profile, config_path=None: os.path.join(DATA_DIR, "player_registry_cache.json"),
+            "features.dashboard.main_cockpit.registry_cache_for", lambda profile, config_path=None: os.path.join(DATA_DIR, "player_registry_cache.json")
         )
         from features.network.server_config import add_server_profile
         add_server_profile("127.0.0.1", "30004", "home-token")
 
-        window = MainCockpit({
-            "input_ip": "127.0.0.1",
-            "input_port": "30004",
-            "input_pass": "home-token",
-            "bridge_port": str(home.port),
-        })
+        window = MainCockpit({"input_ip": "127.0.0.1", "input_port": "30004", "input_pass": "home-token", "bridge_port": str(home.port)})
         assert home.wait_until_authenticated()
 
         state = {
@@ -186,21 +169,13 @@ def _login_then_list_switch(qapp, tmp_path, monkeypatch, ip, port, token, save_a
 def test_login_success_saves_game_port_and_lists_it(qapp, tmp_path, monkeypatch):
     game = GamePort()
     try:
-        state = _login_then_list_switch(
-            qapp, tmp_path, monkeypatch, "127.0.0.1", game.port, "beta-token", True, server_name="Beta"
-        )
-        expected = (
-            f"Game server 127.0.0.1:{game.port} is up. The profile was saved. "
-            f"ZeroGBridge will connect to 127.0.0.1:30500 in the background."
-        )
+        state = _login_then_list_switch(qapp, tmp_path, monkeypatch, "127.0.0.1", game.port, "beta-token", True, server_name="Beta")
+        expected = (f"Game server 127.0.0.1:{game.port} is up. The profile was saved. ZeroGBridge will connect to 127.0.0.1:30500 in the background.")
         assert expected in state["messages"]
         assert any(label.replace(" (active)", "") == "Beta - 127.0.0.1" for label in state["labels"])
         assert all(str(game.port) not in label and "30500" not in label for label in state["labels"])
         saved, _active = list_server_profiles()
-        match = [
-            entry for entry in saved
-            if entry.get("input_port") == str(game.port)
-        ]
+        match = [entry for entry in saved if entry.get("input_port") == str(game.port)]
         assert match
         assert match[0]["bridge_port"] == "30500"
         assert match[0]["input_pass"] == "beta-token"
@@ -215,9 +190,7 @@ def test_login_game_port_refused_save_anyway_lists_the_server(qapp, tmp_path, mo
     closed.bind(("127.0.0.1", 0))
     refused_port = closed.getsockname()[1]
     closed.close()
-    state = _login_then_list_switch(
-        qapp, tmp_path, monkeypatch, "127.0.0.1", refused_port, "refused-token", True
-    )
+    state = _login_then_list_switch(qapp, tmp_path, monkeypatch, "127.0.0.1", refused_port, "refused-token", True)
     assert f"Could not reach game server 127.0.0.1:{refused_port}: host unreachable" in state["messages"]
     assert "Save this server anyway?" in state["questions"]
     assert any(label.replace(" (active)", "") == "127.0.0.1" for label in state["labels"])
@@ -231,9 +204,7 @@ def test_login_game_port_refused_save_anyway_lists_the_server(qapp, tmp_path, mo
 
 
 def test_login_game_port_timeout_save_anyway_lists_the_server(qapp, tmp_path, monkeypatch):
-    state = _login_then_list_switch(
-        qapp, tmp_path, monkeypatch, "192.0.2.1", 9, "timeout-token", True
-    )
+    state = _login_then_list_switch(qapp, tmp_path, monkeypatch, "192.0.2.1", 9, "timeout-token", True)
     assert "Could not reach game server 192.0.2.1:9: connection timed out" in state["messages"]
     assert "Save this server anyway?" in state["questions"]
     assert any(label.replace(" (active)", "") == "192.0.2.1" for label in state["labels"])

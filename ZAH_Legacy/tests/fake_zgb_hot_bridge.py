@@ -2,9 +2,8 @@
 """
 Local fake of the ZeroGBridge 1.5 loader for ZeroGBridge Portal tests.
 
-Binds 127.0.0.1 on a random port. Speaks auth:<token>, hot:{json}
-(status / reload / rollback) and plys. Replies start with a UTF-8 BOM and
-are mixed with METRIC noise, like the real bridge. Never touches a real server.
+Binds 127.0.0.1 on a random port. Speaks auth:<token>, hot:{json} (status / reload / rollback) and plys. Replies start with a UTF-8 BOM and are mixed with
+METRIC noise, like the real bridge. Never touches a real server.
 """
 
 import json
@@ -132,8 +131,7 @@ class FakeHotBridge:
                             {str(p["steamId"]) for p in PLAYERS["player_list"]}
                     self._send(conn, {"type": "ALERT_ACK", "req_id": "someone-else", "status": "sent"})
                     if body.get("target") == "player" and str(body.get("id")) not in known:
-                        self._send(conn, {"type": "ALERT_ACK", "req_id": body.get("req_id"),
-                                          "status": "failed", "error": "unknown_target"})
+                        self._send(conn, {"type": "ALERT_ACK", "req_id": body.get("req_id"), "status": "failed", "error": "unknown_target"})
                     else:
                         self._send(conn, {"type": "ALERT_ACK", "req_id": body.get("req_id"), "status": "sent"})
                 elif line.startswith("hot:"):

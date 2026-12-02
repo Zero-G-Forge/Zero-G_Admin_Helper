@@ -1,8 +1,8 @@
 ## =====================================================================
 ## MODULE: features/chat/chat_store.py
 ## DESCRIPTION: Chat history and watch words shared by the Chat page and the Alerts page.
-## The history comes from the bridge's read-only chat:recent (core 1.6.3) and lives in memory only, so it
-## survives page switches but not a ZAH restart. Watch words are saved in data/chat_watch_words.json.
+## The history comes from the bridge's read-only chat:recent (core 1.6.3) and lives in memory only, so it survives page switches but not a ZAH restart.
+## Watch words are saved in data/chat_watch_words.json.
 ## =====================================================================
 
 # region Imports
@@ -70,8 +70,7 @@ def load_watch_words():
     try:
         with open(WATCH_WORDS_FILE, encoding="utf-8") as file_handle:
             rows = json.load(file_handle)
-        return [{"word": str(row["word"]), "on": row.get("on") is not False}
-                for row in rows if isinstance(row, dict) and str(row.get("word", "")).strip()]
+        return [{"word": str(row["word"]), "on": row.get("on") is not False} for row in rows if isinstance(row, dict) and str(row.get("word", "")).strip()]
     except (OSError, ValueError, TypeError):
         return []
 
@@ -97,8 +96,7 @@ def text_has_watch_word(text, word, case_sensitive=False, whole_word=False):
 
 
 ## Messages that contain a switched-on watch word. Newest first, as (word, message).
-## case_sensitive and whole_word default to off, so a missing call still does a
-## case-insensitive substring match (the original behaviour).
+## case_sensitive and whole_word default to off, so a missing call still does a case-insensitive substring match (the original behaviour).
 def find_hits(messages=None, rows=None, case_sensitive=False, whole_word=False):
     rows = rows if rows is not None else load_watch_words()
     hits = []

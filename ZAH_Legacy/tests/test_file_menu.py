@@ -49,11 +49,7 @@ print("[SUCCESS] data/ resolves from the app root, not the working directory")
 """
     env = os.environ.copy()
     env["QT_QPA_PLATFORM"] = "offscreen"
-    subprocess.check_call(
-        [sys.executable, "-c", code, str(other), app_root],
-        cwd=str(other),
-        env=env,
-    )
+    subprocess.check_call([sys.executable, "-c", code, str(other), app_root], cwd=str(other), env=env)
 
 
 def test_file_menu_lists_server_actions(qapp, monkeypatch):
@@ -62,15 +58,10 @@ def test_file_menu_lists_server_actions(qapp, monkeypatch):
 
     monkeypatch.setattr(TelemetryWorker, "start", lambda self: None)
     monkeypatch.setattr(
-        "features.dashboard.main_cockpit.registry_cache_for",
-        lambda profile, config_path=None: os.path.join(DATA_DIR, "player_registry_cache.json"),
+        "features.dashboard.main_cockpit.registry_cache_for", lambda profile, config_path=None: os.path.join(DATA_DIR, "player_registry_cache.json")
     )
 
-    window = MainCockpit({
-        "input_ip": "127.0.0.1",
-        "input_port": "9",
-        "input_pass": "menu-test-token",
-    })
+    window = MainCockpit({"input_ip": "127.0.0.1", "input_port": "9", "input_pass": "menu-test-token"})
     try:
         file_menu = None
         for action in window.menuBar().actions():
@@ -92,10 +83,7 @@ def test_file_menu_lists_server_actions(qapp, monkeypatch):
 def test_switch_dialog_builds_offscreen(qapp):
     del qapp
     dialog = ServerSwitchDialog(
-        [
-            {"input_ip": "127.0.0.1", "input_port": "30500", "input_pass": "one"},
-            {"input_ip": "127.0.0.1", "input_port": "30501", "input_pass": "two"},
-        ],
+        [{"input_ip": "127.0.0.1", "input_port": "30500", "input_pass": "one"}, {"input_ip": "127.0.0.1", "input_port": "30501", "input_pass": "two"}],
         active_index=0,
     )
     try:

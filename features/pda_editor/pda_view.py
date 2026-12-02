@@ -1,31 +1,19 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - PDA VIEW
-## The VIEW tab: a splitter with the chapter
-## tree and its filter box on the left, and
-## the field form on the right. Clicking a
-## chapter, task, or action fills the form.
-## A typed field is sent out with its YAML
-## path, so the page can update the CODE tab.
-## Clicking a key box is sent out with
-## its YAML path and the key, so the
-## page can open that line in CODE.
+## The VIEW tab: a splitter with the chapter tree and its filter box on the left, and the field form on the right. Clicking a chapter, task, or action
+## fills the form.
+## A typed field is sent out with its YAML path, so the page can update the CODE tab.
+## Clicking a key box is sent out with its YAML path and the key, so the page can open that line in CODE.
 ## ==========================================
 
 # region Imports
 
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtWidgets import (
-    QSplitter,
-    QVBoxLayout,
-    QWidget,
-)
+from PyQt6.QtWidgets import QSplitter, QVBoxLayout, QWidget
 
 from features.pda_editor.pda_data import TITLE_KEYS
 from features.pda_editor.pda_form import NodeForm
-from features.pda_editor.pda_tree import (
-    NODE,
-    ChapterTree,
-)
+from features.pda_editor.pda_tree import NODE, ChapterTree
 
 # endregion
 
@@ -33,14 +21,12 @@ from features.pda_editor.pda_tree import (
 # region PdaView
 
 class PdaView(QWidget):
-    """Filter and tree on the left, field
-    form on the right, in a splitter."""
+    """Filter and tree on the left, field form on the right, in a splitter."""
 
     ## path, field, value. The page writes this into the CODE tab YAML.
     yaml_field_edited = pyqtSignal(list, str, str)
 
-    ## path, field, key. The page opens
-    ## this key in the CODE tab YAML.
+    ## path, field, key. The page opens this key in the CODE tab YAML.
     yaml_key_clicked = pyqtSignal(list, str, str)
 
     def __init__(self, names=None, chapters=None, parent=None):
@@ -50,9 +36,7 @@ class PdaView(QWidget):
         self.form = NodeForm()
         self.filter_box = self.tree.make_filter_box()
 
-        ## Same object name as the chapter
-        ## search box on the CODE tab, so
-        ## the existing stylesheet applies.
+        ## Same object name as the chapter search box on the CODE tab, so the existing stylesheet applies.
         self.filter_box.setObjectName("EcfSearchBox")
 
         left = QWidget()
@@ -80,8 +64,7 @@ class PdaView(QWidget):
             self.tree.fill(chapters)
 
     def set_data(self, names, chapters):
-        """Load a new names map and chapter
-        list, and clear the form."""
+        """Load a new names map and chapter list, and clear the form."""
         self.names = names or {}
         self.chapters = chapters or []
         self.tree.names = self.names
@@ -89,9 +72,7 @@ class PdaView(QWidget):
         self.form.clear()
 
     def _picked(self, item, previous):
-        """Show the selected chapter, task,
-        or action. A category row, or no
-        selection, clears the form."""
+        """Show the selected chapter, task, or action. A category row, or no selection, clears the form."""
         node = None
         if item is not None:
             node = item.data(0, NODE)
@@ -101,9 +82,7 @@ class PdaView(QWidget):
             self.form.clear()
 
     def node_path(self, item):
-        """The (title key, value) steps from
-        a chapter down to this item, for
-        write_yaml_field."""
+        """The (title key, value) steps from a chapter down to this item, for write_yaml_field."""
         parts = []
         while item is not None:
             node = item.data(0, NODE)
@@ -117,8 +96,7 @@ class PdaView(QWidget):
         return parts
 
     def _on_field_edited(self, node, field, value):
-        """Forward a form edit, with the
-        path of the current tree item."""
+        """Forward a form edit, with the path of the current tree item."""
         item = self.tree.currentItem()
         path = self.node_path(item)
         if not path:
@@ -126,8 +104,7 @@ class PdaView(QWidget):
         self.yaml_field_edited.emit(path, field, value)
 
     def _on_key_clicked(self, field, key):
-        """Forward a key-box click, with
-        the path of the current tree item."""
+        """Forward a key-box click, with the path of the current tree item."""
         item = self.tree.currentItem()
         path = self.node_path(item)
         if not path:

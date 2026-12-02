@@ -21,14 +21,9 @@ def _visible(text):
 def _build_window(monkeypatch):
     monkeypatch.setattr(TelemetryWorker, "start", lambda self: None)
     monkeypatch.setattr(
-        "features.dashboard.main_cockpit.registry_cache_for",
-        lambda profile, config_path=None: os.path.join(DATA_DIR, "player_registry_cache.json"),
+        "features.dashboard.main_cockpit.registry_cache_for", lambda profile, config_path=None: os.path.join(DATA_DIR, "player_registry_cache.json")
     )
-    return MainCockpit({
-        "input_ip": "127.0.0.1",
-        "input_port": "9",
-        "input_pass": "portal-test-token",
-    })
+    return MainCockpit({"input_ip": "127.0.0.1", "input_port": "9", "input_pass": "portal-test-token"})
 
 
 def test_portal_code_and_examples_live_inside_zah():

@@ -54,14 +54,7 @@ from PyQt6.QtWidgets import (
 from features.paths import asset_path
 
 from .bridge_panel import BridgePanel
-from .data_source import (
-    HistoryEntry,
-    LiveDataSource,
-    LoaderState,
-    PortalDataSource,
-    SampleDataSource,
-    offline_state,
-)
+from .data_source import HistoryEntry, LiveDataSource, LoaderState, PortalDataSource, SampleDataSource, offline_state
 from .live_client import run_async
 
 LIVE_UPLOAD_TIP = (
@@ -666,8 +659,7 @@ class HotReloadPanel(QWidget):
 
     capture_finished = pyqtSignal()
 
-    def __init__(self, capture_mode: bool = False, parent=None, embedded: bool = False,
-                 source: PortalDataSource | None = None):
+    def __init__(self, capture_mode: bool = False, parent=None, embedded: bool = False, source: PortalDataSource | None = None):
         super().__init__(parent)
         self.source = source or SampleDataSource()
         self.state = self.source.loader_state()
@@ -728,14 +720,12 @@ class HotReloadPanel(QWidget):
         st = self.state
         if self.source.is_live:
             self._log(
-                f"Data source: Live — {st.server_name} (bridge {st.port}). Reading hot:status… "
-                "Reload and rollback always ask before anything is sent.",
+                f"Data source: Live — {st.server_name} (bridge {st.port}). Reading hot:status… Reload and rollback always ask before anything is sent.",
                 "cyan",
             )
             self.footer.setText(f"Live: {st.server_name}, bridge {st.port}.")
         else:
-            self._log(f"Data source: Examples (Examples/ZGB_Portal). Loader {st.loader_version}, "
-                      f"core {st.core_version}.", "info")
+            self._log(f"Data source: Examples (Examples/ZGB_Portal). Loader {st.loader_version}, core {st.core_version}.", "info")
             self._log("Examples only: reloads and rollbacks are simulated, nothing is sent to a server.", "dim")
             self.footer.setText(f"Examples. Port {st.port} is held by the loader (simulated).")
 
@@ -750,19 +740,13 @@ class HotReloadPanel(QWidget):
             self.dll_path.setPlaceholderText("Pick a ZeroGBridge.Core.*.dll to upload…")
             self.dll_path.setText(self.state.pending_dll)
         self.btn_browse.setToolTip(LIVE_UPLOAD_TIP if live else "Pick an example core DLL.")
-        self.btn_sim_drop.setToolTip(
-            LIVE_UPLOAD_TIP if live else "Examples only: pretend a new core DLL was copied into the incoming folder."
-        )
-        self.chk_auto.setToolTip(
-            "Shows the server's AutoReloadOnDrop setting (read-only on live data)." if live else ""
-        )
+        self.btn_sim_drop.setToolTip(LIVE_UPLOAD_TIP if live else "Examples only: pretend a new core DLL was copied into the incoming folder.")
+        self.chk_auto.setToolTip("Shows the server's AutoReloadOnDrop setting (read-only on live data)." if live else "")
         self.chk_auto.blockSignals(True)
         self.chk_auto.setChecked(bool(self.state.server_auto_reload) if live else False)
         self.chk_auto.blockSignals(False)
         self.chk_force.setVisible(live)
-        self.btn_rollback_sel.setToolTip(
-            "Live data: use Roll back to previous (the bridge restores its last good core)." if live else ""
-        )
+        self.btn_rollback_sel.setToolTip("Live data: use Roll back to previous (the bridge restores its last good core)." if live else "")
         self.btn_reload.setText("Reload now")
         self.lbl_hold_k.setText("Core domain" if live else "Session")
 
@@ -777,11 +761,7 @@ class HotReloadPanel(QWidget):
         if self.state.connection != "Online":
             self.state.connection = "Connecting"
             self._refresh_status()
-        run_async(
-            src.fetch_state,
-            lambda st, src=src: self._on_live_state(src, st),
-            lambda kind, msg, src=src: self._on_live_error(src, kind, msg),
-        )
+        run_async(src.fetch_state, lambda st, src=src: self._on_live_state(src, st), lambda kind, msg, src=src: self._on_live_error(src, kind, msg))
 
     def _on_live_state(self, src, state: LoaderState) -> None:
         if not self._alive() or src is not self.source:
@@ -801,9 +781,7 @@ class HotReloadPanel(QWidget):
         self._apply_mode()
         self._refresh_history()
         self._set_busy(False)
-        self.footer.setText(
-            f"Live: {state.server_name}, bridge {state.port}. Updated {self._last_refresh.strftime('%I:%M:%S %p CST').lstrip('0')}."
-        )
+        self.footer.setText(f"Live: {state.server_name}, bridge {state.port}. Updated {self._last_refresh.strftime('%I:%M:%S %p CST').lstrip('0')}.")
 
     def _on_live_error(self, src, kind: str, message: str) -> None:
         if not self._alive() or src is not self.source:
@@ -838,8 +816,7 @@ class HotReloadPanel(QWidget):
         elif s.pending_drop:
             what = f"Load the core waiting in Updates/: {s.pending_drop}."
         else:
-            what = ("No new core is waiting in Updates/. The bridge will answer 'unchanged' "
-                    "unless you tick Force reload same core.")
+            what = ("No new core is waiting in Updates/. The bridge will answer 'unchanged' unless you tick Force reload same core.")
         body = (
             f"{self._player_warning()}{self._refresh_age()}\n\n"
             f"Send a hot reload to {s.server_name} (bridge port {s.port})?\n\n{what}\n\n"
@@ -849,8 +826,7 @@ class HotReloadPanel(QWidget):
         if not self._confirm(f"Confirm live reload on {s.server_name}", body, "Reload on server"):
             self._log("Live reload cancelled. Nothing was sent.", "dim")
             return
-        self._start_live_action("reload", lambda src=self.source: src.reload(force=force),
-                                f"hot reload{' (force)' if force else ''}")
+        self._start_live_action("reload", lambda src=self.source: src.reload(force=force), f"hot reload{' (force)' if force else ''}")
 
     def _live_rollback(self) -> None:
         if self._live_action or self.state.connection != "Online":
@@ -874,11 +850,7 @@ class HotReloadPanel(QWidget):
         self.progress.setRange(0, 0)
         self.progress.setFormat(f"{kind.title()} running on server…")
         self._log(f"Sent {label} to {self.state.server_name}.", "cyan")
-        run_async(
-            fn,
-            lambda res, src=src: self._on_live_action_done(src, kind, res),
-            lambda k, msg, src=src: self._on_live_action_failed(src, kind, msg),
-        )
+        run_async(fn, lambda res, src=src: self._on_live_action_done(src, kind, res), lambda k, msg, src=src: self._on_live_action_failed(src, kind, msg))
 
     def _end_live_action(self) -> None:
         self._live_action = False
@@ -957,9 +929,7 @@ class HotReloadPanel(QWidget):
         titles.setSpacing(16)
         title = QLabel("ZeroGBridge Hot Reload")
         title.setObjectName("PopupHeaderLabel")
-        subtitle = QLabel(
-            "The loader keeps the bridge port open while the core DLL is swapped. No restart."
-        )
+        subtitle = QLabel("The loader keeps the bridge port open while the core DLL is swapped. No restart.")
         subtitle.setObjectName("SubtitleLabel")
         subtitle.setWordWrap(True)
         titles.addWidget(title)
@@ -1077,8 +1047,7 @@ class HotReloadPanel(QWidget):
         self.btn_sim_drop.clicked.connect(self._on_simulate_drop)
 
         self.chk_force = QCheckBox("Force reload same core")
-        self.chk_force.setToolTip("Live only: send reload with force, so the running core is reloaded "
-                                  "even when nothing new is waiting in Updates/.")
+        self.chk_force.setToolTip("Live only: send reload with force, so the running core is reloaded even when nothing new is waiting in Updates/.")
         self.chk_force.setVisible(False)
 
         btn_row.addWidget(self.btn_reload)
@@ -1220,17 +1189,11 @@ class HotReloadPanel(QWidget):
                 note = (note + "  " if note else "") + "Current core"
 
             values = [entry.version, fmt_time(entry.when), entry.result, note]
-            color = {
-                "OK": COLOR_OK,
-                "Failed": COLOR_FAIL,
-                "Rolled back": COLOR_WARN,
-            }.get(entry.result, COLOR_TEXT)
+            color = {"OK": COLOR_OK, "Failed": COLOR_FAIL, "Rolled back": COLOR_WARN}.get(entry.result, COLOR_TEXT)
 
             for col, text in enumerate(values):
                 item = QTableWidgetItem(text)
-                item.setTextAlignment(
-                    Qt.AlignmentFlag.AlignCenter if col < 3 else Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
-                )
+                item.setTextAlignment(Qt.AlignmentFlag.AlignCenter if col < 3 else Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
                 item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
                 if col == 2:
                     item.setForeground(QColor(color))
@@ -1246,18 +1209,8 @@ class HotReloadPanel(QWidget):
 
     def _log(self, message: str, kind: str = "info") -> None:
         stamp = now_cst().strftime("%H:%M:%S")
-        color = {
-            "info": COLOR_TEXT,
-            "ok": COLOR_OK,
-            "fail": COLOR_FAIL,
-            "warn": COLOR_WARN,
-            "dim": COLOR_DIM,
-            "cyan": COLOR_CYAN,
-        }.get(kind, COLOR_TEXT)
-        html = (
-            f'<span style="color:{COLOR_CYAN};">[{stamp}]</span> '
-            f'<span style="color:{color};">{_escape(message)}</span>'
-        )
+        color = {"info": COLOR_TEXT, "ok": COLOR_OK, "fail": COLOR_FAIL, "warn": COLOR_WARN, "dim": COLOR_DIM, "cyan": COLOR_CYAN}.get(kind, COLOR_TEXT)
+        html = (f'<span style="color:{COLOR_CYAN};">[{stamp}]</span> <span style="color:{color};">{_escape(message)}</span>')
         self.log.append(html)
         self.log.moveCursor(QTextCursor.MoveOperation.End)
 
@@ -1298,12 +1251,7 @@ class HotReloadPanel(QWidget):
             return
         cores = self.source.cores_dir()
         start = str(cores if cores.exists() else HERE)
-        path, _ = QFileDialog.getOpenFileName(
-            self,
-            "Pick a ZeroGBridge core DLL",
-            start,
-            "Core libraries (*.dll);;All files (*)",
-        )
+        path, _ = QFileDialog.getOpenFileName(self, "Pick a ZeroGBridge core DLL", start, "Core libraries (*.dll);;All files (*)")
         if path:
             self.dll_path.setText(path)
             self._log(f"Selected {Path(path).name} for upload.", "cyan")
@@ -1412,13 +1360,7 @@ class HotReloadPanel(QWidget):
                 self._log("Reload cancelled.", "dim")
                 return
 
-        self._run_sequence(
-            kind="reload",
-            target=version,
-            path=path,
-            fail=fail,
-            source=source,
-        )
+        self._run_sequence(kind="reload", target=version, path=path, fail=fail, source=source)
 
     def _start_rollback(self, version: str, confirm: bool) -> None:
         if self.state.busy:
@@ -1436,13 +1378,7 @@ class HotReloadPanel(QWidget):
             if not self._confirm("Confirm rollback", body, "Roll back"):
                 self._log("Rollback cancelled.", "dim")
                 return
-        self._run_sequence(
-            kind="rollback",
-            target=version,
-            path="",
-            fail=False,
-            source="rollback",
-        )
+        self._run_sequence(kind="rollback", target=version, path="", fail=False, source="rollback")
 
     def _run_sequence(self, kind: str, target: str, path: str, fail: bool, source: str) -> None:
         self._clear_timers()
@@ -1494,11 +1430,7 @@ class HotReloadPanel(QWidget):
             self.progress.setFormat(message[:80])
             self.footer.setText(message)
             self._log(message, log_kind)
-            if (
-                self.capture_mode
-                and not self._mid_captured
-                and is_mid
-            ):
+            if (self.capture_mode and not self._mid_captured and is_mid):
                 self._mid_captured = True
                 QTimer.singleShot(80, self._capture_mid)
 
@@ -1509,16 +1441,11 @@ class HotReloadPanel(QWidget):
         def finish() -> None:
             stamp = now_cst()
             if kind == "reload" and fail:
-                self.state.history.insert(
-                    0,
-                    HistoryEntry(target, stamp, "Failed", f"Rolled back to {current}"),
-                )
+                self.state.history.insert(0, HistoryEntry(target, stamp, "Failed", f"Rolled back to {current}"))
                 self.state.last_result = f"Failed — rolled back to {current}"
                 self.state.last_ok = False
                 # core_version stays on current
-                self.footer.setText(
-                    f"Reload of {target} failed. Running {current} again. Port {self.state.port} still open."
-                )
+                self.footer.setText(f"Reload of {target} failed. Running {current} again. Port {self.state.port} still open.")
             elif kind == "reload":
                 self.state.history.insert(0, HistoryEntry(target, stamp, "OK", "Current core"))
                 self.state.core_version = target
@@ -1527,10 +1454,7 @@ class HotReloadPanel(QWidget):
                 self.state.last_ok = True
                 self.footer.setText(f"Now running core {target}. Port {self.state.port} held by the loader.")
             else:
-                self.state.history.insert(
-                    0,
-                    HistoryEntry(target, stamp, "Rolled back", f"Restored from {current}"),
-                )
+                self.state.history.insert(0, HistoryEntry(target, stamp, "Rolled back", f"Restored from {current}"))
                 self.state.core_version = target
                 self.state.loaded_since = stamp
                 self.state.last_result = f"Rolled back — now running {target}"
@@ -1566,17 +1490,12 @@ class HotReloadPanel(QWidget):
 
 
 def _escape(text: str) -> str:
-    return (
-        text.replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-    )
+    return (text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
 
 
 class _FitScrollArea(QScrollArea):
-    """Fills the viewport, and only scrolls when the window is smaller than
-    the panel's minimum size (plain widgetResizable grows to sizeHint, which
-    adds a scrollbar even when everything would fit)."""
+    """Fills the viewport, and only scrolls when the window is smaller than the panel's minimum size (plain widgetResizable grows to sizeHint, which adds a
+    scrollbar even when everything would fit)."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -1612,8 +1531,7 @@ class HotReloadWindow(QWidget):
 
     capture_finished = pyqtSignal()
 
-    def __init__(self, capture_mode: bool = False, parent=None, source: PortalDataSource | None = None,
-                 profile_provider=None):
+    def __init__(self, capture_mode: bool = False, parent=None, source: PortalDataSource | None = None, profile_provider=None):
         super().__init__(parent)
         self.capture_mode = capture_mode
         self.source = source or SampleDataSource()
@@ -1701,9 +1619,7 @@ class HotReloadWindow(QWidget):
         self.btn_refresh.setEnabled(live)
         if live:
             st = self.loader.state
-            self.subtitle.setText(
-                f"LIVE — {self._live_source.server_label()} · bridge {st.port} · auto refresh 30 s"
-            )
+            self.subtitle.setText(f"LIVE — {self._live_source.server_label()} · bridge {st.port} · auto refresh 30 s")
             if self.isVisible():
                 self._refresh_timer.start()
         else:

@@ -1,9 +1,7 @@
 ## =====================================================================
 ## TEST: tests/test_loadouts.py
-## DESCRIPTION: Checks loadout templates on this PC: the three default names
-## stay present, custom item packs can be saved and loaded, bad names and rows
-## are rejected, and ADD TO TEMPLATE works on an existing custom pack. The
-## real data/ folder is never touched. No Qt and no network.
+## DESCRIPTION: Checks loadout templates on this PC: the three default names stay present, custom item packs can be saved and loaded, bad names and rows
+## are rejected, and ADD TO TEMPLATE works on an existing custom pack. The real data/ folder is never touched. No Qt and no network.
 ## Run from the app root:  .venv/bin/python -m pytest tests/test_loadouts.py -q
 ## =====================================================================
 
@@ -113,8 +111,6 @@ def test_broken_file_and_invalid_custom_names_are_ignored(templates_file):
     assert "BAD ROWS" not in templates
     assert templates["OK PACK"] == [{"id": 2, "name": "Y", "count": 1}]
     assert templates["EMPTY"] == []
-    assert loadouts.list_template_names(templates) == [
-        "STARTER", "EXPLORER", "BUILDER", "EMPTY", "OK PACK",
-    ]
+    assert loadouts.list_template_names(templates) == ["STARTER", "EXPLORER", "BUILDER", "EMPTY", "OK PACK"]
 
 # endregion

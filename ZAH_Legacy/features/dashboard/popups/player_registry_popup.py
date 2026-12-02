@@ -4,18 +4,14 @@
 # =====================================================================
 
 import os
-from PyQt6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QLabel, 
-    QTableWidget, QTableWidgetItem, QHeaderView, 
-    QPushButton, QLineEdit, QFrame
-)
+from PyQt6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QLabel, QTableWidget, QTableWidgetItem, QHeaderView, QPushButton, QLineEdit, QFrame
 from PyQt6.QtCore import Qt
 
 
 class PlayerRegistryPopup(QDialog):
     """
-    Modal dialog rendering the complete server player database with full schema details
-    including Role, Playtime, Bases, and Ships statistics from player_registry_cache.json.
+    Modal dialog rendering the complete server player database with full schema details including Role, Playtime, Bases, and Ships statistics from
+    player_registry_cache.json.
     """
 
     def __init__(self, telemetry_worker=None, player_manager=None, parent=None):

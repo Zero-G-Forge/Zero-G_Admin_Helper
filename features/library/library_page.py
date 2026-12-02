@@ -5,19 +5,17 @@
 ## the picked tile's details, GIVE ITEM and LOADOUT TEMPLATES on the right.
 ## The ITEMS and BP EDITOR nav entries both open this page, each starting on its own tab.
 ## ITEMS reads a game Content folder (ItemsConfig.ecf + Localization.csv) through load_items_from; read-only.
-## (Nov 22, 2026: on opening, ITEMS reads the downloaded server files through load_server_files, never the
-## local base game. Pictures come from the downloaded Images and Bundles/ItemIcons folders,
-## matched to the item Name, then to CustomIcon, as <name>.jpg or .png.)
+## (Nov 22, 2026: on opening, ITEMS reads the downloaded server files through load_server_files, never the local base game. Pictures come from the
+## downloaded Images and Bundles/ItemIcons folders, matched to the item Name, then to CustomIcon, as <name>.jpg or .png.)
 ## BLUEPRINTS reads .epb files from Prefabs in those same downloaded files (save copy first).
-## Both lists stay empty until a category button is clicked. A plain click shows only that
-## category. The FILTER button is the only way to pick more than one, through a checkbox menu.
+## Both lists stay empty until a category button is clicked. A plain click shows only that category. The FILTER button is the only way to pick more than
+## one, through a checkbox menu.
 ## GIVE ITEM changes a live player, so its button stays off until Ray OKs that step.
-## Wired (Nov 22, 2026): GIVE ITEM sends api:Request_Player_AddItem through the Safety Flow (admin and up), to
-## an online player from plys. ADD TO TEMPLATE saves the picked item and quantity on this PC (loadouts.py).
+## Wired (Nov 22, 2026): GIVE ITEM sends api:Request_Player_AddItem through the Safety Flow (admin and up), to an online player from plys. ADD TO TEMPLATE
+## saves the picked item and quantity on this PC (loadouts.py).
 ## The old ADD TO PENDING EDITS button is now labelled GIVE ITEM (there is no separate pending-edit queue).
-## BUILD ITEM TEMPLATE (Nov 23, 2026) opens a window with the same item grid as this page
-## (search, category buttons, FILTER, Choose a Category) to name and fill a pack. Packs are
-## saved on this PC next to STARTER, EXPLORER and BUILDER, including any custom names.
+## BUILD ITEM TEMPLATE (Nov 23, 2026) opens a window with the same item grid as this page (search, category buttons, FILTER, Choose a Category) to name and
+## fill a pack. Packs are saved on this PC next to STARTER, EXPLORER and BUILDER, including any custom names.
 ## ==========================================
 
 # region Imports
@@ -56,28 +54,16 @@ from features.server_files.local_files import (NO_FILES_TEXT, ITEMS_FILE, NAMES_
 LIBRARY_TABS = [("items", "ITEMS"), ("blueprints", "BLUEPRINTS")]
 
 ## Filter buttons under the search box, different for each tab.
-TAB_FILTERS = {
-    "items": ["WEAPONS", "ARMOR", "MEDICAL", "AMMO", "COMPONENTS", "ORES", "DEVICES", "FOOD"],
-    "blueprints": ["BA", "CV", "SV", "HV", "POI"],
-}
+TAB_FILTERS = {"items": ["WEAPONS", "ARMOR", "MEDICAL", "AMMO", "COMPONENTS", "ORES", "DEVICES", "FOOD"], "blueprints": ["BA", "CV", "SV", "HV", "POI"]}
 
 ## What the empty grid says on each tab when nothing is loaded.
-TAB_EMPTY_TEXT = {
-    "items": "No items loaded yet.",
-    "blueprints": "No blueprints loaded yet.",
-}
+TAB_EMPTY_TEXT = {"items": "No items loaded yet.", "blueprints": "No blueprints loaded yet."}
 
 ## Shown when files are loaded but no category is selected yet.
-PICK_CATEGORY_TEXT = {
-    "items": "Choose a Category",
-    "blueprints": "Choose a Category",
-}
+PICK_CATEGORY_TEXT = {"items": "Choose a Category", "blueprints": "Choose a Category"}
 
 ## Shown when the current category (and search text) matches nothing.
-NO_MATCH_TEXT = {
-    "items": "No items match.",
-    "blueprints": "No blueprints match.",
-}
+NO_MATCH_TEXT = {"items": "No items match.", "blueprints": "No blueprints match."}
 
 ## Tooltip for every button that isn't wired up yet.
 LATER_TIP = "Coming in a later step."
@@ -182,14 +168,11 @@ class LibraryPage(QWidget):
             tab_row.addWidget(btn_tab)
         library_layout.addLayout(tab_row)
 
-        ## Search box, category buttons, FILTER menu and the tile grid live in ItemBrowser,
-        ## shared with the BUILD ITEM TEMPLATE window. Typing in the search box still
-        ## narrows the grid straight away, and the filters are rebuilt by _on_tab_clicked.
+        ## Search box, category buttons, FILTER menu and the tile grid live in ItemBrowser, shared with the BUILD ITEM TEMPLATE window. Typing in the
+        ## search box still narrows the grid straight away, and the filters are rebuilt by _on_tab_clicked.
         self.item_browser = ItemBrowser(log_name="LibraryPage", parent=self)
         self.item_browser.set_empty_texts(
-            TAB_EMPTY_TEXT.get(self.active_tab, ""),
-            PICK_CATEGORY_TEXT.get(self.active_tab, ""),
-            NO_MATCH_TEXT.get(self.active_tab, ""),
+            TAB_EMPTY_TEXT.get(self.active_tab, ""), PICK_CATEGORY_TEXT.get(self.active_tab, ""), NO_MATCH_TEXT.get(self.active_tab, "")
         )
         self.item_browser.tile_picked.connect(self._on_tile_picked)
         self.item_browser.txt_search.textChanged.disconnect()
@@ -407,9 +390,7 @@ class LibraryPage(QWidget):
         loaded = self.blueprints if self.active_tab == "blueprints" else self.items
         self.item_browser._loaded = bool(loaded)
         self.item_browser.set_empty_texts(
-            TAB_EMPTY_TEXT.get(self.active_tab, ""),
-            PICK_CATEGORY_TEXT.get(self.active_tab, ""),
-            NO_MATCH_TEXT.get(self.active_tab, ""),
+            TAB_EMPTY_TEXT.get(self.active_tab, ""), PICK_CATEGORY_TEXT.get(self.active_tab, ""), NO_MATCH_TEXT.get(self.active_tab, "")
         )
         self.item_browser.apply_filters()
 

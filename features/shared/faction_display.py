@@ -1,19 +1,12 @@
 ## Shared helpers for faction tags and club ranks (Founder / Admin / Member).
-## Membership is always by factionId. The plys "faction" tag can be a leftover
-## name from an older mapping, so the live Request_Get_Factions list is the
+## Membership is always by factionId. The plys "faction" tag can be a leftover name from an older mapping, so the live Request_Get_Factions list is the
 ## source of the tag that is shown.
 
 # region Role and Tag
 
 
 ## Empyrion IPlayer.FactionRole / PlayerInfo.factionRole uses Founder for the club founder.
-ROLE_NAMES = {
-    "founder": "Founder",
-    "owner": "Founder",
-    "admin": "Admin",
-    "member": "Member",
-    "guest": "Guest",
-}
+ROLE_NAMES = {"founder": "Founder", "owner": "Founder", "admin": "Admin", "member": "Member", "guest": "Guest"}
 
 
 def format_faction_role(role):

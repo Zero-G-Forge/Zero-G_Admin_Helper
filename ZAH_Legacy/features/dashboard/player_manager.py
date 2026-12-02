@@ -10,10 +10,8 @@ from datetime import datetime, timedelta, timezone
 
 def normalize_faction(raw) -> str:
     """
-    Normalizes a faction tag to the ZeroGBridge format: "[ABC]", or "--" for none.
-    Older bridge builds and caches mixed "MEC", "[MEC]", "None" and "[---] Unaligned".
-    Faction 1 ("Hum", the default human group) is not a real faction and maps to "--"
-    (ZeroGBridge 1.2 showed it as "[Hum]").
+    Normalizes a faction tag to the ZeroGBridge format: "[ABC]", or "--" for none. Older bridge builds and caches mixed "MEC", "[MEC]", "None" and "[---]
+    Unaligned". Faction 1 ("Hum", the default human group) is not a real faction and maps to "--" (ZeroGBridge 1.2 showed it as "[Hum]").
     """
     if raw is None:
         return "--"
@@ -33,9 +31,8 @@ def normalize_faction(raw) -> str:
 
 class PlayerManager:
     """
-    Manages persistent local storage and real-time state synchronization
-    for all server players using data/player_registry_cache.json.
-    Standardized strictly on modern schemas (name, steamId, entityId).
+    Manages persistent local storage and real-time state synchronization for all server players using data/player_registry_cache.json. Standardized
+    strictly on modern schemas (name, steamId, entityId).
     """
 
     def __init__(self, storage_path: str = None):
@@ -57,8 +54,8 @@ class PlayerManager:
 
     def load_from_disk(self):
         """
-        Loads all existing player records from disk into memory, normalizing schema keys
-        and enforcing strict primary-key deduplication across Steam ID, Name, and Entity ID.
+        Loads all existing player records from disk into memory, normalizing schema keys and enforcing strict primary-key deduplication across Steam ID,
+        Name, and Entity ID.
         """
         print(f"[PlayerManager] -DEBUG- Loading full database from: {self.storage_path}")
         if os.path.exists(self.storage_path):
@@ -164,8 +161,7 @@ class PlayerManager:
 
     def update_from_live_stream(self, online_list: list):
         """
-        Updates connection state, ping, playfield, and timestamps from the 2-second live stream.
-        Uses timezone-aware UTC datetime formatting.
+        Updates connection state, ping, playfield, and timestamps from the 2-second live stream. Uses timezone-aware UTC datetime formatting.
         """
         if not isinstance(online_list, list):
             return
@@ -223,8 +219,8 @@ class PlayerManager:
 
     def update_from_roster_cache(self, roster: list):
         """
-        Non-destructively upserts incoming player cache data into the local registry dictionary.
-        Prevents duplicate entries across repeated plys query cycles and preserves historical attributes.
+        Non-destructively upserts incoming player cache data into the local registry dictionary. Prevents duplicate entries across repeated plys query
+        cycles and preserves historical attributes.
         """
         if not isinstance(roster, list):
             return
@@ -334,9 +330,8 @@ class PlayerManager:
 
     def reload_storage(self, storage_path: str):
         """
-        Points the registry at another cache file and reloads it from disk.
-        The cockpit calls this when the active ZeroGBridge server changes so
-        each server keeps its own roster.
+        Points the registry at another cache file and reloads it from disk. The cockpit calls this when the active ZeroGBridge server changes so each
+        server keeps its own roster.
         """
         self.storage_path = storage_path
         self._players = {}

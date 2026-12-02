@@ -4,13 +4,12 @@
 ## EditorActions is a mixin: a small class whose methods are added to a page class next to QWidget,
 ## e.g. class EcfEditorPage(EditorActions, QWidget). It expects the page to have btn_validate, btn_save,
 ## code_editor, txt_changes, lbl_backup, cmb_file, current_entry, original_text and server_folder.
-## SAVE only writes the edited copy on this PC (data/server_files/<scenario>/_edits/), with a timestamped
-## backup of the previous edited copy. The downloaded copy and the server are not changed by SAVE.
-## UPLOAD TO SERVER (and SAVE while LIVE MODE is on) sends the edited text with files:put after three
-## confirmations (upload_flow.py). Only users the role gate allows get the button; the bridge backs up the
-## server's old file first, and refuses when the server copy changed since it was downloaded.
-## DOWNLOAD FOLDER FROM SERVER (READ-ONLY) runs the same read-only download as Settings (Nov 22, 2026),
-## then refills the file list. Only one download runs at a time across ZAH, through download_manager.
+## SAVE only writes the edited copy on this PC (data/server_files/<scenario>/_edits/), with a timestamped backup of the previous edited copy. The
+## downloaded copy and the server are not changed by SAVE.
+## UPLOAD TO SERVER (and SAVE while LIVE MODE is on) sends the edited text with files:put after three confirmations (upload_flow.py). Only users the role
+## gate allows get the button; the bridge backs up the server's old file first, and refuses when the server copy changed since it was downloaded.
+## DOWNLOAD FOLDER FROM SERVER (READ-ONLY) runs the same read-only download as Settings (Nov 22, 2026), then refills the file list. Only one download runs
+## at a time across ZAH, through download_manager.
 ## ==========================================
 
 # region Imports
@@ -57,8 +56,8 @@ CREATE_WRITE_WORKER = ServerWriteWorker
 
 # region EditorActions Class
 
-## The type checker treats the mixin as a QWidget (so self.window(), self.showEvent and the QMessageBox parent
-## are known); when ZAH runs, the base is plain object, exactly as before.
+## The type checker treats the mixin as a QWidget (so self.window(), self.showEvent and the QMessageBox parent are known); when ZAH runs, the base is plain
+## object, exactly as before.
 if TYPE_CHECKING:
     EditorActionsBase = QWidget
 else:
@@ -203,8 +202,8 @@ class EditorActions(EditorActionsBase):
         self._refresh_download_button()
 
     def _after_file_opened(self):
-        """Called by the page right after it loaded the downloaded copy. Shows the edited copy instead when
-        there is one. Returns the text now in the editor."""
+        """Called by the page right after it loaded the downloaded copy. Shows the edited copy instead when there is one. Returns the text now in the
+        editor."""
         try:
             entry = self.current_entry
             if entry and self.server_folder and entry.get("root") and edit_store.has_edit(self.server_folder, entry):
@@ -375,8 +374,7 @@ class EditorActions(EditorActionsBase):
             self.btn_upload.setEnabled(False)
             self.btn_upload.setToolTip("Reading the online players.")
             from features.zgb_portal.live_client import run_async
-            run_async(upload_flow.fetch_players_for_upload, self._continue_upload,
-                      lambda kind, message: self._continue_upload(None))
+            run_async(upload_flow.fetch_players_for_upload, self._continue_upload, lambda kind, message: self._continue_upload(None))
         except Exception as e:
             print(f"[ERROR] EditorActions: Upload failed to start: {e}")
             self._refresh_edit_buttons()
@@ -439,8 +437,7 @@ class EditorActions(EditorActionsBase):
             self.upload_worker = None
             self._refresh_edit_buttons()
             if code == "changed_on_server":
-                message = ("The server's copy changed since it was downloaded, so nothing was replaced. "
-                           "Download the file again, then redo the edit.")
+                message = ("The server's copy changed since it was downloaded, so nothing was replaced. Download the file again, then redo the edit.")
             self.lbl_backup.setText("Upload failed     |     server unchanged")
             QMessageBox.warning(self, "Upload failed", message)
         except Exception as e:

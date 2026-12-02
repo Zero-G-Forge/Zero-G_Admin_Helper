@@ -1,9 +1,8 @@
 ## =====================================================================
 ## TEST: tests/test_local_files.py
-## DESCRIPTION: Checks that the Library, ECF Editor and PDA Editor read the DOWNLOADED server files
-## (data/server_files/<scenario>/), whatever the scenario is called, and show the empty-state text
-## when nothing is downloaded. Item pictures: Images then Bundles/ItemIcons, <ItemName> then CustomIcon,
-## .jpg then .png, else the drawn hex.
+## DESCRIPTION: Checks that the Library, ECF Editor and PDA Editor read the DOWNLOADED server files (data/server_files/<scenario>/), whatever the scenario
+## is called, and show the empty-state text when nothing is downloaded. Item pictures: Images then Bundles/ItemIcons, <ItemName> then CustomIcon, .jpg then
+## .png, else the drawn hex.
 ## Run from the app root:  QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest tests -q
 ## Everything happens in a temporary folder; the real data/ folder is never touched.
 ## =====================================================================
@@ -250,8 +249,7 @@ def test_library_uses_only_the_selected_scenario_and_blocks_ungiveable_ids(tmp_p
     ## Last download points at Default Multiplayer; Settings still says Ascension-Reborn.
     app_settings.save_app_setting("server_files_local_folder", default_folder)
     monkeypatch.setattr(server_settings, "get_active_profile", lambda: {"server_name": "Zero-G Forge Reborn"})
-    monkeypatch.setattr(download_settings, "load_server_download_settings",
-                        lambda name: {"scenario": "Ascension-Reborn"})
+    monkeypatch.setattr(download_settings, "load_server_download_settings", lambda name: {"scenario": "Ascension-Reborn"})
     folder = local_files.current_scenario_folder()
     assert os.path.abspath(folder) == os.path.abspath(chosen_folder)  # pyright: ignore[reportArgumentType, reportCallIssue]
     root, items_path = local_files.find_file(folder, local_files.ITEMS_FILE)

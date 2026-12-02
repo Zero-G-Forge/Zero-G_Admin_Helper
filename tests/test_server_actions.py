@@ -1,7 +1,7 @@
 ## =====================================================================
 ## TEST: tests/test_server_actions.py
-## The Safety Flow (preview, CONFIRM, countdown, Cancel), the fail-closed role table, the audit log,
-## and the Players page wiring. All sends go to a fake bridge in this file; no network is used.
+## The Safety Flow (preview, CONFIRM, countdown, Cancel), the fail-closed role table, the audit log, and the Players page wiring. All sends go to a fake
+## bridge in this file; no network is used.
 ## =====================================================================
 
 # region Imports
@@ -54,10 +54,7 @@ def test_default_delay_is_15_seconds():
 
 def test_major_actions_keep_confirm_and_minors_are_the_rest():
     majors = server_actions.MAJOR_ACTIONS
-    assert majors == {
-        "player_kick", "player_ban", "alert_ban", "playfield_wipe",
-        "playfield_unload", "playfield_restart", "structure_destroy",
-    }
+    assert majors == {"player_kick", "player_ban", "alert_ban", "playfield_wipe", "playfield_unload", "playfield_restart", "structure_destroy"}
     assert majors <= set(server_actions.ACTION_ROLES)
     minors = set(server_actions.ACTION_ROLES) - majors
     assert minors == {
@@ -116,8 +113,7 @@ def test_minor_action_sends_without_confirm_and_is_audited(qapp, monkeypatch, tm
     page = QWidget()
     host(page, "admin")
     results = []
-    server_actions.run_server_action(page, "give_item", "t", "api:Request_Player_AddItem",
-                                     lambda ok, reply: results.append(ok))
+    server_actions.run_server_action(page, "give_item", "t", "api:Request_Player_AddItem", lambda ok, reply: results.append(ok))
     settle(qapp)
     assert bridge.asked == []
     assert bridge.sent == ["api:Request_Player_AddItem"] and results == [True]
@@ -154,8 +150,7 @@ def test_command_list_stops_at_first_refusal(qapp, monkeypatch, tmp_path):
     page = QWidget()
     host(page, "admin")
     results = []
-    server_actions.run_server_action(page, "player_loadout", "t", ["api:good", "api:bad", "api:never"],
-                                     lambda ok, reply: results.append(ok))
+    server_actions.run_server_action(page, "player_loadout", "t", ["api:good", "api:bad", "api:never"], lambda ok, reply: results.append(ok))
     settle(qapp)
     assert bridge.sent == ["api:good", "api:bad"] and results == [False]
 
@@ -170,9 +165,8 @@ def test_reply_ok(reply, ok):
 
 
 def test_hud_message_with_no_game_answer_is_sent():
-    ## Request_InGameMessage_* is fire-and-forget: the game accepts the request and usually
-    ## sends no Event_Ok. That used to be reported as a timeout failure. Other requests keep
-    ## the strict timeout check.
+    ## Request_InGameMessage_* is fire-and-forget: the game accepts the request and usually sends no Event_Ok. That used to be reported as a timeout
+    ## failure. Other requests keep the strict timeout check.
     sent = {
         "type": "API_RESULT",
         "status": "ok",
@@ -198,8 +192,7 @@ def test_hud_message_with_no_game_answer_is_sent():
 PLAYERS = {"type": "PLAYER_CACHE", "player_list": [
     {"name": "Zed", "entityId": "2002", "status": "Offline", "faction": "AAA", "playfield": "Akua", "ping": 0, "steamId": "s2"},
     {"name": "Amy", "entityId": "1001", "status": "Online", "faction": "BBB", "playfield": "Omicron", "ping": 40, "steamId": "s1"}]}
-INFO = {"type": "API_RESULT", "status": "ok", "data": {"health": 50, "healthMax": 100, "oxygen": 10, "oxygenMax": 40,
-                                                        "food": 0, "foodMax": 0}}
+INFO = {"type": "API_RESULT", "status": "ok", "data": {"health": 50, "healthMax": 100, "oxygen": 10, "oxygenMax": 40, "food": 0, "foodMax": 0}}
 INVENTORY = {"type": "API_RESULT", "status": "ok", "data": {"playerId": 1001, "toolbelt": [{"id": 10, "count": 5, "slotIdx": 0}],
                                                              "bag": [{"id": 20, "count": 1, "slotIdx": 3}]}}
 
@@ -467,8 +460,7 @@ def test_dashboard_live_and_announce(qapp, monkeypatch, tmp_path):
         {"name": "Amy", "status": "Online", "faction": "BBB", "playfield": "Omicron", "ping": 40, "cheat": "Off", "cheater": "No"},
         {"name": "Bob", "status": "Online", "faction": "--", "playfield": "Akua", "ping": 9, "cheat": "On", "cheater": "No"},
         {"name": "Cid", "status": "Offline", "cheat": "Off", "cheater": "No"}]}
-    bridge = install(monkeypatch, tmp_path, {"plys": players,
-                                             "api:Request_Dedi_Stats": {"type": "API_RESULT", "status": "ok", "data": {"uptime": 90061}}})
+    bridge = install(monkeypatch, tmp_path, {"plys": players, "api:Request_Dedi_Stats": {"type": "API_RESULT", "status": "ok", "data": {"uptime": 90061}}})
     page = DashboardPage()
     host(page, "moderator")
     settle(qapp)
@@ -580,8 +572,7 @@ def test_factions_page_reads_lists_and_alliances(monkeypatch, tmp_path):
         {"entityId": "5", "name": "Alice", "factionId": 100, "role": "Owner", "status": "Online"},
         {"entityId": "6", "name": "Bob", "factionId": 100, "role": "Member", "status": "Offline"}]}
     alliances = {"type": "API_RESULT", "status": "ok", "data": {"alliances": [(100 << 16) | 101]}}
-    bridge = install(monkeypatch, tmp_path, {"api:Request_Get_Factions": factions, "plys": players,
-                                             "api:Request_AlliancesAll": alliances})
+    bridge = install(monkeypatch, tmp_path, {"api:Request_Get_Factions": factions, "plys": players, "api:Request_AlliancesAll": alliances})
     qapp = get_qapp()
     page = factions_page.create_page()
     cockpit = host(page, role="moderator")
@@ -627,8 +618,7 @@ def test_factions_members_use_faction_id_and_known_roles(monkeypatch, tmp_path):
         {"entityId": "61373", "name": "HammerBlow", "factionId": 1, "faction": "[MEC]", "status": "Offline"},
         {"entityId": "22153", "name": "E21L", "factionId": 100, "faction": "[MEC]", "role": "Member", "status": "Offline"}]}
     alliances = {"type": "API_RESULT", "status": "ok", "data": {"alliances": []}}
-    bridge = install(monkeypatch, tmp_path, {"api:Request_Get_Factions": factions, "plys": players,
-                                             "api:Request_AlliancesAll": alliances})
+    bridge = install(monkeypatch, tmp_path, {"api:Request_Get_Factions": factions, "plys": players, "api:Request_AlliancesAll": alliances})
     qapp = get_qapp()
     page = factions_page.create_page()
     host(page, role="moderator")
@@ -657,8 +647,7 @@ def test_factions_members_use_faction_id_and_known_roles(monkeypatch, tmp_path):
     if player_page.btn_list_filter.text() == "SHOW ALL PLAYERS":
         player_page.btn_list_filter.click()
         settle(qapp)
-    shown = {player_page.tbl_players.item(row, 0).text(): player_page.tbl_players.item(row, 2).text()
-             for row in range(player_page.tbl_players.rowCount())}
+    shown = {player_page.tbl_players.item(row, 0).text(): player_page.tbl_players.item(row, 2).text() for row in range(player_page.tbl_players.rowCount())}
     assert shown.get("Manta") == "[MEC]"
     assert shown.get("HammerBlow") == "--"
     assert shown.get("E21L") == "[SOF]"
@@ -679,8 +668,7 @@ def test_structures_page_filters_teleports_and_destroys(monkeypatch, tmp_path):
     players = {"type": "PLAYER_CACHE", "player_list": [
         {"entityId": "1001", "name": "Alice", "status": "Online", "playfield": "Omicron"},
         {"entityId": "--", "name": "Ghost", "status": "Offline"}]}
-    bridge = install(monkeypatch, tmp_path, {"gents": entities, "plys": players,
-                                             "api:Request_Entity": {"type": "API_RESULT", "status": "ok"}})
+    bridge = install(monkeypatch, tmp_path, {"gents": entities, "plys": players, "api:Request_Entity": {"type": "API_RESULT", "status": "ok"}})
     qapp = get_qapp()
     page = structures_page.create_page()
     cockpit = host(page, role="admin")
@@ -784,8 +772,7 @@ def test_alerts_page_queue_ack_and_ban(monkeypatch, tmp_path):
     players = {"type": "PLAYER_CACHE", "player_list": [
         {"entityId": "1001", "steamId": "s1", "name": "Alice", "cheat": "On", "cheater": "No", "status": "Online"},
         {"entityId": "1002", "steamId": "s2", "name": "Bob", "cheat": "Off", "cheater": "No", "status": "Online"}]}
-    bridge = install(monkeypatch, tmp_path, {"plys": players, "chat:recent": _chat_reply(),
-                                             "con:ban": {"type": "CONSOLE_RESULT", "status": "ok"}})
+    bridge = install(monkeypatch, tmp_path, {"plys": players, "chat:recent": _chat_reply(), "con:ban": {"type": "CONSOLE_RESULT", "status": "ok"}})
     qapp = get_qapp()
     page = alerts_page.create_page()
     cockpit = host(page, role="admin")
@@ -838,8 +825,7 @@ def test_backups_page_stays_locked_with_reasons():
 # region Multi-Server and Auto-Reconnect
 
 def _two_servers():
-    return [{"server_name": "Alpha", "input_ip": "127.0.0.1", "bridge_port": "1"},
-            {"server_name": "Beta", "input_ip": "127.0.0.2", "bridge_port": "2"}]
+    return [{"server_name": "Alpha", "input_ip": "127.0.0.1", "bridge_port": "1"}, {"server_name": "Beta", "input_ip": "127.0.0.2", "bridge_port": "2"}]
 
 
 def test_server_monitor_polls_each_saved_server(monkeypatch, tmp_path):

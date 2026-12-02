@@ -6,8 +6,7 @@
 ##   data/server_files/<scenario>/_edits/<root>/<path>        the edited copy (made by SAVE)
 ##   data/server_files/<scenario>/_backups/<root>/<path>.<yyyyMMdd-HHmmss>.bak   the edited copy before each SAVE
 ##   data/server_files/<scenario>/_edits/_bases.json          sha256 of the downloaded copy each edit started from
-## Nothing here deletes a file. Writes go to a .part file first and are swapped in with os.replace,
-## so a crash never leaves a half-written copy.
+## Nothing here deletes a file. Writes go to a .part file first and are swapped in with os.replace, so a crash never leaves a half-written copy.
 ## =====================================================================
 
 # region Imports
@@ -95,8 +94,8 @@ def text_to_bytes(text, newline):
 
 # region Saving
 
-## SAVE: writes the edited text to the edited copy. If an edited copy already exists, it is copied to
-## _backups first. Returns {"saved": path, "backup": path or None}. Raises OSError/ValueError on failure.
+## SAVE: writes the edited text to the edited copy. If an edited copy already exists, it is copied to _backups first. Returns {"saved": path, "backup":
+## path or None}. Raises OSError/ValueError on failure.
 def save_edit(folder, entry, text):
     target = edit_path(folder, entry)
     if target is None:
@@ -150,9 +149,8 @@ def base_sha256(folder, entry):
     return bases.get(entry_key(entry)) or file_sha256(entry["full"])
 
 
-## After a successful upload the server has the new text, so the downloaded copy is brought up to date
-## (its old version is backed up first), the base becomes the new hash, and the manifest entry is marked
-## so the next download fetches the file again. The edited copy stays as it is (never deleted).
+## After a successful upload the server has the new text, so the downloaded copy is brought up to date (its old version is backed up first), the base
+## becomes the new hash, and the manifest entry is marked so the next download fetches the file again. The edited copy stays as it is (never deleted).
 def record_upload(folder, entry, uploaded_bytes):
     backup_file(folder, entry, entry["full"])
     part = entry["full"] + ".part"
@@ -164,10 +162,8 @@ def record_upload(folder, entry, uploaded_bytes):
     manifest["files"][entry_key(entry)] = {"size": len(uploaded_bytes), "mtime": ""}
     save_manifest(folder, manifest)
 
-## Before an editor changes a downloaded file in place, this
-## remembers the server's version of it (its sha256), once.
-## UPLOAD later uses it as the base the server
-## must still match.
+## Before an editor changes a downloaded file in place, this remembers the server's version of it (its sha256), once.
+## UPLOAD later uses it as the base the server must still match.
 def remember_original(folder, entry):
     if entry_key(entry) not in _load_bases(folder):
         sha = file_sha256(entry["full"])

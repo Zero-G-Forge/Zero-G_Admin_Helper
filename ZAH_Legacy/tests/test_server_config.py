@@ -22,11 +22,7 @@ def _write(path, payload):
 
 def test_legacy_single_server_migrates_and_keeps_token(tmp_path):
     path = tmp_path / "server_config.json"
-    _write(path, {
-        "input_ip": "10.1.1.1",
-        "input_port": 30004,
-        "input_pass": "legacy-token-value",
-    })
+    _write(path, {"input_ip": "10.1.1.1", "input_port": 30004, "input_pass": "legacy-token-value"})
 
     active = get_active_profile(str(path))
     assert active["input_ip"] == "10.1.1.1"
@@ -46,12 +42,7 @@ def test_legacy_single_server_migrates_and_keeps_token(tmp_path):
 
 def test_missing_bridge_port_is_filled_and_game_port_stays(tmp_path):
     path = tmp_path / "server_config.json"
-    _write(path, {
-        "active_index": 0,
-        "servers": [
-            {"input_ip": "10.0.0.5", "input_port": "30004", "input_pass": "kept"},
-        ],
-    })
+    _write(path, {"active_index": 0, "servers": [{"input_ip": "10.0.0.5", "input_port": "30004", "input_pass": "kept"}]})
     active = get_active_profile(str(path))
     assert active["input_port"] == "30004"
     assert active["input_pass"] == "kept"
@@ -80,11 +71,7 @@ def test_new_format_is_not_rewritten_on_load(tmp_path):
 
 def test_add_server_profile_keeps_existing_profiles(tmp_path):
     path = tmp_path / "server_config.json"
-    _write(path, {
-        "input_ip": "10.0.0.1",
-        "input_port": "30500",
-        "input_pass": "keep-me",
-    })
+    _write(path, {"input_ip": "10.0.0.1", "input_port": "30500", "input_pass": "keep-me"})
 
     add_server_profile("10.0.0.2", "30501", "second-token", config_path=str(path))
     servers, active_index = list_server_profiles(str(path))
@@ -142,14 +129,8 @@ def test_registry_cache_files_stay_separate(tmp_path, monkeypatch):
     add_server_profile("10.0.0.2", "30500", "beta", config_path=str(path))
     (tmp_path / "player_registry_cache.json").write_text("[]", encoding="utf-8")
 
-    first = registry_cache_for(
-        {"input_ip": "10.0.0.1", "input_port": "30500"},
-        config_path=str(path),
-    )
-    second = registry_cache_for(
-        {"input_ip": "10.0.0.2", "input_port": "30500"},
-        config_path=str(path),
-    )
+    first = registry_cache_for({"input_ip": "10.0.0.1", "input_port": "30500"}, config_path=str(path))
+    second = registry_cache_for({"input_ip": "10.0.0.2", "input_port": "30500"}, config_path=str(path))
     assert os.path.basename(first) == "player_registry_cache.json"
     assert "10.0.0.2" in os.path.basename(second)
     assert first != second
@@ -159,11 +140,7 @@ def test_is_network_ready_uses_migrated_active_profile(tmp_path):
     bridge = MockBridge("ping-token").start()
     path = tmp_path / "server_config.json"
     try:
-        _write(path, {
-            "input_ip": "127.0.0.1",
-            "input_port": bridge.port,
-            "input_pass": "ping-token",
-        })
+        _write(path, {"input_ip": "127.0.0.1", "input_port": bridge.port, "input_pass": "ping-token"})
         assert is_network_ready(str(path), timeout=2.0) is True
         stored = json.loads(path.read_text(encoding="utf-8"))
         assert stored["servers"][0]["input_pass"] == "ping-token"

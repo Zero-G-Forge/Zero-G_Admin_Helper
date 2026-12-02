@@ -1,8 +1,7 @@
 ## =====================================================================
 ## MODULE: login_service/login_log.py
 ## DESCRIPTION: Failed login log for the login service.
-## Saved in ZAH-DB so it survives a ZAH-BOT restart. Without a database
-## (local testing) it is kept in memory and cleared on restart.
+## Saved in ZAH-DB so it survives a ZAH-BOT restart. Without a database (local testing) it is kept in memory and cleared on restart.
 ## Only the time, username, address and reason are saved, never the password.
 ## =====================================================================
 
@@ -79,24 +78,13 @@ def log_failed_login(username, source, reason):
 
         if _database_enabled():
             with _open_database() as connection:
-                connection.execute(
-                    "INSERT INTO failed_logins (username, source, reason) VALUES (%s, %s, %s)",
-                    (username, source, reason),
-                )
+                connection.execute("INSERT INTO failed_logins (username, source, reason) VALUES (%s, %s, %s)", (username, source, reason))
 
                 ## Delete entries older than KEEP_DAYS while the connection is open.
-                connection.execute(
-                    "DELETE FROM failed_logins WHERE failed_at < now() - make_interval(days => %s)",
-                    (KEEP_DAYS,),
-                )
+                connection.execute("DELETE FROM failed_logins WHERE failed_at < now() - make_interval(days => %s)", (KEEP_DAYS,))
 
         else:
-            local_failed_logins.append({
-                "failed_at": datetime.now(timezone.utc),
-                "username": username,
-                "source": source,
-                "reason": reason,
-            })
+            local_failed_logins.append({"failed_at": datetime.now(timezone.utc), "username": username, "source": source, "reason": reason})
 
         return True
 

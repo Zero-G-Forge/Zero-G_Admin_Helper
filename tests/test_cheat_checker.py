@@ -1,8 +1,7 @@
 ## =====================================================================
 ## TEST: tests/test_cheat_checker.py
-## Cheat checker settings: fail-closed defaults match the original Alerts behaviour,
-## matching options, thresholds, the role filter, SAVE / RESET / EXPORT, and the
-## guarantee that these settings never send a kick or a ban. The fake bridge is used;
+## Cheat checker settings: fail-closed defaults match the original Alerts behaviour, matching options, thresholds, the role filter, SAVE / RESET / EXPORT,
+## and the guarantee that these settings never send a kick or a ban. The fake bridge is used;
 ## no network is used.
 ## =====================================================================
 
@@ -130,10 +129,7 @@ def test_detect_toggles_and_severity(tmp_path, monkeypatch):
 
 def test_auto_ban_protection_is_off_by_default(tmp_path, monkeypatch):
     use_temp_settings(monkeypatch, tmp_path)
-    players = [
-        {"entityId": "1", "steamId": "s1", "name": "A", "cheat": "Off", "cheater": "No",
-         "auto_ban_protection": "Inactive"},
-    ]
+    players = [{"entityId": "1", "steamId": "s1", "name": "A", "cheat": "Off", "cheater": "No", "auto_ban_protection": "Inactive"}]
     alerts, _counts = ccs.build_configured_alerts(players, [])
     assert alerts == []
     settings = dict(ccs.DEFAULT_SETTINGS)
@@ -177,9 +173,7 @@ def test_min_role_hides_alerts_for_a_moderator(qapp, monkeypatch, tmp_path):
     values = dict(ccs.DEFAULT_SETTINGS)
     values["min_alert_role"] = "admin"
     assert ccs.save_cheat_checker_settings(values) is True
-    players = {"type": "PLAYER_CACHE", "player_list": [
-        {"entityId": "7", "name": "Z", "cheat": "On", "steamId": "s7"}
-    ]}
+    players = {"type": "PLAYER_CACHE", "player_list": [{"entityId": "7", "name": "Z", "cheat": "On", "steamId": "s7"}]}
     install(monkeypatch, tmp_path, {"plys": players, "chat:recent": {"type": "CHAT_LOG", "messages": []}})
     page = alerts_page.create_page()
     cockpit = host(page, role="moderator")
@@ -270,8 +264,7 @@ def test_poll_interval_is_read_from_settings(qapp, monkeypatch, tmp_path):
     values["poll_seconds"] = 40
     assert ccs.save_cheat_checker_settings(values) is True
     assert ccs.poll_interval_ms() == 40000
-    install(monkeypatch, tmp_path, {"plys": {"type": "PLAYER_CACHE", "player_list": []},
-                                    "chat:recent": {"type": "CHAT_LOG", "messages": []}})
+    install(monkeypatch, tmp_path, {"plys": {"type": "PLAYER_CACHE", "player_list": []}, "chat:recent": {"type": "CHAT_LOG", "messages": []}})
     page = alerts_page.create_page()
     cockpit = host(page, role="admin")
     settle(qapp)

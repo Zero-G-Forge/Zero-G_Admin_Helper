@@ -21,9 +21,7 @@ from features.paths import data_path
 
 ## The service's web address. ZAH_LOGIN_URL can override it for local tests,
 ## e.g. http://127.0.0.1:8765. The default is the ZAH-BOT HTTPS address.
-LOGIN_SERVICE_URL = os.environ.get(
-    "ZAH_LOGIN_URL", "https://90dqyqxomv.apps.bot-hosting.cloud"
-)
+LOGIN_SERVICE_URL = os.environ.get("ZAH_LOGIN_URL", "https://90dqyqxomv.apps.bot-hosting.cloud")
 
 ## How many seconds to wait for the service before giving up.
 LOGIN_TIMEOUT_SEC = 5
@@ -50,21 +48,16 @@ def check_online_login(username, password_text, remember=None):
         login_fields["remember"] = remember
     login_body = json.dumps(login_fields).encode("utf-8")
     login_request = urllib.request.Request(
-        LOGIN_SERVICE_URL.rstrip("/") + "/login",
-        data=login_body,
-        method="POST",
-        headers={"Content-Type": "application/json"},
+        LOGIN_SERVICE_URL.rstrip("/") + "/login", data=login_body, method="POST", headers={"Content-Type": "application/json"}
     )
     try:
         with urllib.request.urlopen(login_request, timeout=LOGIN_TIMEOUT_SEC) as reply:
             reply_data = json.loads(reply.read().decode("utf-8"))
         ## A 200 reply must hold both a role and a token, or it is not trusted.
-        if (isinstance(reply_data, dict) and reply_data.get("status") == "ok"
-                and reply_data.get("role") and reply_data.get("token")):
+        if (isinstance(reply_data, dict) and reply_data.get("status") == "ok" and reply_data.get("role") and reply_data.get("token")):
             print(f"[SUCCESS] OnlineLogin: Service accepted {username}")
             ## live_file_editing is True only when the service says exactly true (an older service sends nothing).
-            return "ok", {"role": reply_data["role"], "token": reply_data["token"],
-                          "live_file_editing": reply_data.get("live_file_editing") is True}
+            return "ok", {"role": reply_data["role"], "token": reply_data["token"], "live_file_editing": reply_data.get("live_file_editing") is True}
         print("[WARNING] OnlineLogin: Service sent an unexpected reply")
         return "denied", None
     except urllib.error.HTTPError as e:
@@ -90,21 +83,16 @@ def check_online_login(username, password_text, remember=None):
 def check_saved_session(session_token):
     session_body = json.dumps({"token": session_token}).encode("utf-8")
     session_request = urllib.request.Request(
-        LOGIN_SERVICE_URL.rstrip("/") + "/session",
-        data=session_body,
-        method="POST",
-        headers={"Content-Type": "application/json"},
+        LOGIN_SERVICE_URL.rstrip("/") + "/session", data=session_body, method="POST", headers={"Content-Type": "application/json"}
     )
     try:
         with urllib.request.urlopen(session_request, timeout=LOGIN_TIMEOUT_SEC) as reply:
             reply_data = json.loads(reply.read().decode("utf-8"))
 
         ## Like a login, a 200 reply must hold both a username and a role, or it is not trusted.
-        if (isinstance(reply_data, dict) and reply_data.get("status") == "ok"
-                and reply_data.get("username") and reply_data.get("role")):
+        if (isinstance(reply_data, dict) and reply_data.get("status") == "ok" and reply_data.get("username") and reply_data.get("role")):
             print(f"[SUCCESS] OnlineLogin: Saved login still good for {reply_data['username']}")
-            return "ok", {"username": reply_data["username"], "role": reply_data["role"],
-                          "live_file_editing": reply_data.get("live_file_editing") is True}
+            return "ok", {"username": reply_data["username"], "role": reply_data["role"], "live_file_editing": reply_data.get("live_file_editing") is True}
         print("[WARNING] OnlineLogin: Service sent an unexpected session reply")
         return "denied", None
     except urllib.error.HTTPError as e:
@@ -123,10 +111,7 @@ def check_saved_session(session_token):
 def end_online_session(session_token):
     logout_body = json.dumps({"token": session_token}).encode("utf-8")
     logout_request = urllib.request.Request(
-        LOGIN_SERVICE_URL.rstrip("/") + "/logout",
-        data=logout_body,
-        method="POST",
-        headers={"Content-Type": "application/json"},
+        LOGIN_SERVICE_URL.rstrip("/") + "/logout", data=logout_body, method="POST", headers={"Content-Type": "application/json"}
     )
     try:
         with urllib.request.urlopen(logout_request, timeout=LOGIN_TIMEOUT_SEC):
@@ -166,18 +151,14 @@ def fetch_failed_logins(session_token, limit=50, dev_key=None):
         fetch_fields["dev_key"] = dev_key
     fetch_body = json.dumps(fetch_fields).encode("utf-8")
     fetch_request = urllib.request.Request(
-        LOGIN_SERVICE_URL.rstrip("/") + "/failed_logins",
-        data=fetch_body,
-        method="POST",
-        headers={"Content-Type": "application/json"},
+        LOGIN_SERVICE_URL.rstrip("/") + "/failed_logins", data=fetch_body, method="POST", headers={"Content-Type": "application/json"}
     )
     try:
         with urllib.request.urlopen(fetch_request, timeout=LOGIN_TIMEOUT_SEC) as reply:
             reply_data = json.loads(reply.read().decode("utf-8"))
 
         ## A 200 reply must hold a real list, or it is not trusted.
-        if (isinstance(reply_data, dict) and reply_data.get("status") == "ok"
-                and isinstance(reply_data.get("entries"), list)):
+        if (isinstance(reply_data, dict) and reply_data.get("status") == "ok" and isinstance(reply_data.get("entries"), list)):
             print(f"[SUCCESS] OnlineLogin: Got {len(reply_data['entries'])} failed login entries")
             return "ok", reply_data["entries"]
         print("[WARNING] OnlineLogin: Service sent an unexpected failed login reply")
@@ -201,10 +182,7 @@ def _send_user_request(route, fields, session_token, dev_key):
     if dev_key:
         fields["dev_key"] = dev_key
     user_request = urllib.request.Request(
-        LOGIN_SERVICE_URL.rstrip("/") + route,
-        data=json.dumps(fields).encode("utf-8"),
-        method="POST",
-        headers={"Content-Type": "application/json"},
+        LOGIN_SERVICE_URL.rstrip("/") + route, data=json.dumps(fields).encode("utf-8"), method="POST", headers={"Content-Type": "application/json"}
     )
     try:
         with urllib.request.urlopen(user_request, timeout=LOGIN_TIMEOUT_SEC) as reply:
@@ -237,16 +215,14 @@ def fetch_users(session_token, dev_key=None):
 ## Adds a user or resets their password (with a password), or changes only the role (password left blank).
 ## server_name and server_address are the server this user belongs to. Blank means UNASSIGNED.
 def save_user(session_token, username, role, password="", dev_key=None, server_name="", server_address=""):
-    save_fields = {"username": username, "role": role, "password": password,
-                   "server_name": server_name, "server_address": server_address}
+    save_fields = {"username": username, "role": role, "password": password, "server_name": server_name, "server_address": server_address}
     save_result, reply_data = _send_user_request("/users/save", save_fields, session_token, dev_key)
     return save_result, (None if save_result == "ok" else reply_data)
 
 ## Turns Live file editing on or off for a user (owners and the developer only; the service checks).
 ## ("ok", None), ("denied", reason), or ("offline", None).
 def set_live_files(session_token, username, enabled, dev_key=None):
-    live_result, reply_data = _send_user_request("/users/live_files", {"username": username, "enabled": bool(enabled)},
-                                                 session_token, dev_key)
+    live_result, reply_data = _send_user_request("/users/live_files", {"username": username, "enabled": bool(enabled)}, session_token, dev_key)
     return live_result, (None if live_result == "ok" else reply_data)
 
 ## Removes a user.

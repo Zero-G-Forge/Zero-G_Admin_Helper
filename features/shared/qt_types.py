@@ -2,8 +2,7 @@
 ## ZERO-G ADMIN HELPER - QT TYPE HELPERS
 ## Small wrappers for Qt calls that the PyQt6 type stubs say "may return None" but that never do in ZAH,
 ## e.g. a table's horizontalHeader() or a scroll area's viewport(). Each one hands back the very same
-## object Qt gave; cast() only tells the type checker (Pylance) what it already is. Nothing here
-## changes how ZAH runs.
+## object Qt gave; cast() only tells the type checker (Pylance) what it already is. Nothing here changes how ZAH runs.
 ## ==========================================
 
 # region Imports

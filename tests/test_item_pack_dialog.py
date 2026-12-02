@@ -1,10 +1,8 @@
 ## =====================================================================
 ## TEST: tests/test_item_pack_dialog.py
-## DESCRIPTION: Offscreen checks for BUILD ITEM TEMPLATE: the Library button
-## stays off until items are loaded, the pack window reuses the Library item
-## grid (search, category buttons, FILTER, Choose a Category), only giveable
-## items are listed, SAVE writes a custom pack, and the Players page can give
-## that pack through the same player_loadout path. No real server is used.
+## DESCRIPTION: Offscreen checks for BUILD ITEM TEMPLATE: the Library button stays off until items are loaded, the pack window reuses the Library item grid
+## (search, category buttons, FILTER, Choose a Category), only giveable items are listed, SAVE writes a custom pack, and the Players page can give that
+## pack through the same player_loadout path. No real server is used.
 ## Run from the app root:  QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest tests/test_item_pack_dialog.py -q
 ## =====================================================================
 
@@ -53,9 +51,7 @@ SAMPLE_ITEMS = [
 def test_item_pack_dialog_grid_and_save(qapp, tmp_path, monkeypatch):
     monkeypatch.setattr(loadouts, "TEMPLATES_FILE", str(tmp_path / "templates.json"))
     dialog = ItemPackDialog(SAMPLE_ITEMS)
-    assert [btn.text() for btn in dialog.item_browser.filter_buttons] == [
-        "WEAPONS", "ARMOR", "MEDICAL", "AMMO", "COMPONENTS", "ORES", "DEVICES", "FOOD",
-    ]
+    assert [btn.text() for btn in dialog.item_browser.filter_buttons] == ["WEAPONS", "ARMOR", "MEDICAL", "AMMO", "COMPONENTS", "ORES", "DEVICES", "FOOD"]
     assert dialog.item_browser.btn_multi_filter is not None
     assert dialog.item_browser.btn_multi_filter.text() == "FILTER"
     assert visible_names(dialog.item_browser) == []
@@ -118,8 +114,7 @@ def test_library_uses_shared_item_browser_and_lists_custom_packs(qapp, tmp_path,
 
 def test_ungiveable_ids_are_left_out_of_the_pack_window(qapp, tmp_path, monkeypatch):
     from features.server_files.local_files import item_give_reason
-    core = {"id": "1402", "name": "AlienCookie", "display_name": "Alien Cookie",
-            "filter_group": "FOOD", "category": "Food", "stack_size": "10"}
+    core = {"id": "1402", "name": "AlienCookie", "display_name": "Alien Cookie", "filter_group": "FOOD", "category": "Food", "stack_size": "10"}
     block_index = {"1402": {"id": "1402", "name": "CoreNoCPU", "class": "Core", "force_max_count": ""}}
     assert item_give_reason(core, block_index)
     giveable = [item for item in SAMPLE_ITEMS + [core] if not item_give_reason(item, block_index)]
@@ -134,8 +129,7 @@ def test_players_give_pack_uses_the_same_loadout_path(qapp, monkeypatch, tmp_pat
     from features.shared import loadouts as loadouts_mod
     page, bridge = players_page(qapp, monkeypatch, tmp_path, "admin")
     assert not page.btn_give_pack.isEnabled()
-    loadouts_mod.save_pack("RAID KIT", [{"id": 201, "name": "Rifle", "count": 1},
-                                        {"id": 202, "name": "Ammo", "count": 20}])
+    loadouts_mod.save_pack("RAID KIT", [{"id": 201, "name": "Rifle", "count": 1}, {"id": 202, "name": "Ammo", "count": 20}])
     page._refresh_buttons()
     assert page.cmb_custom_pack.findData("RAID KIT") >= 0
     page.cmb_custom_pack.setCurrentIndex(page.cmb_custom_pack.findData("RAID KIT"))

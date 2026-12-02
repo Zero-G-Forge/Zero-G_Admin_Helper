@@ -19,8 +19,7 @@ import socket
 ## How many seconds to wait for the server before giving up (connect, login, replies).
 BRIDGE_LOGIN_TIMEOUT = 5.0
 
-## Every bridge command and reply is one line ending in these two characters
-## (carriage return + new line), as the bridge rules require.
+## Every bridge command and reply is one line ending in these two characters (carriage return + new line), as the bridge rules require.
 LINE_END = "\r\n"
 
 ## Routine connect and login-success lines print once per server per run.
@@ -143,8 +142,7 @@ def open_authenticated_socket(host, port, token, timeout=BRIDGE_LOGIN_TIMEOUT):
             return bridge_socket
 
         ## Anything else counts as a failed login: hang up and report the status.
-        print(f"[ERROR] BridgeConnection: Login refused on {host}:{port}, "
-              f"status: {reply_data.get('status', 'no reply')}")
+        print(f"[ERROR] BridgeConnection: Login refused on {host}:{port}, status: {reply_data.get('status', 'no reply')}")
         _logged_ok_servers.discard(_server_key(host, port))
         _note_connection_drop()
         close_bridge_socket(bridge_socket)

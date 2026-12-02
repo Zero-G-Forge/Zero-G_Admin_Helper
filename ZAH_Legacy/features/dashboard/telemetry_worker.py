@@ -1,6 +1,5 @@
 """
-Telemetry Worker Thread for Zero-G Admin Helper.
-Handles asynchronous TCP streaming on Port 30500 and emits structured PyQt6 signals.
+Telemetry Worker Thread for Zero-G Admin Helper. Handles asynchronous TCP streaming on Port 30500 and emits structured PyQt6 signals.
 """
 
 import socket
@@ -15,8 +14,7 @@ from features.network.server_config import get_active_profile
 
 class TelemetryWorker(QThread):
     """
-    Dedicated background worker thread that maintains a persistent TCP stream
-    connection to the ZeroGBridge mod on Port 30500.
+    Dedicated background worker thread that maintains a persistent TCP stream connection to the ZeroGBridge mod on Port 30500.
     """
 
     # Qt Signal Definitions
@@ -56,9 +54,7 @@ class TelemetryWorker(QThread):
                 # A socket handed in by a server switch is already authenticated.
                 if self._socket is None:
                     print(f"[TelemetryWorker] -INFO- Connecting to ZeroGBridge socket at {self.host}:{self.port}...")
-                    self._socket = open_authenticated_socket(
-                        self.host, int(self.port), self.password or "", timeout=5.0
-                    )
+                    self._socket = open_authenticated_socket(self.host, int(self.port), self.password or "", timeout=5.0)
                 else:
                     self._socket.settimeout(5.0)
                     print(f"[TelemetryWorker] -STATUS- Adopted open ZeroGBridge session at {self.host}:{self.port}.")
@@ -137,10 +133,7 @@ class TelemetryWorker(QThread):
                 # every entry it receives as Online, so only pass the online subset there;
                 # the full roster is applied via player_cache_received below.
                 player_roster = cache_data.get("player_list", []) or []
-                online_only = [
-                    p for p in player_roster
-                    if isinstance(p, dict) and str(p.get("status", "")).lower() == "online"
-                ]
+                online_only = [p for p in player_roster if isinstance(p, dict) and str(p.get("status", "")).lower() == "online"]
                 self.players_updated.emit(online_only)
             
             # Emit raw cache package for PlayerRegistryPopup and Admin Console

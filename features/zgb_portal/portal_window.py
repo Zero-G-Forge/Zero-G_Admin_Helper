@@ -2,13 +2,10 @@
 """
 ZeroGBridge Portal window opened from View > ZeroGBridge Portal.
 
-Wraps the Loader + Bridge view (hot_reload_panel.HotReloadWindow) in its own
-top-level window owned by the ZAH main window.
+Wraps the Loader + Bridge view (hot_reload_panel.HotReloadWindow) in its own top-level window owned by the ZAH main window.
 
-Default data source is Live: the server ZAH is connected to, read through
-ZeroGBridge (hot:status, plys) on short-lived worker-thread connections.
-Reload / rollback are only sent after a confirmation dialog. The
-'Data source' picker switches to Examples (Examples/ZGB_Portal).
+Default data source is Live: the server ZAH is connected to, read through ZeroGBridge (hot:status, plys) on short-lived worker-thread connections. Reload /
+rollback are only sent after a confirmation dialog. The 'Data source' picker switches to Examples (Examples/ZGB_Portal).
 """
 
 from PyQt6.QtCore import Qt

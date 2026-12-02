@@ -2,13 +2,10 @@
 """
 Saved ZeroGBridge server profiles in data/server_config.json.
 
-Older builds stored one server at the top level (input_ip, input_port,
-input_pass). input_port is the game server port (for example 30004).
-input_pass is the auth token the bridge handshake already uses.
-The file now keeps every server under "servers" and records the selected one
-in "active_index". bridge_port is the ZeroGBridge port and defaults to 30500.
-A file still in the old shape, or missing bridge_port, is rewritten the first
-time it is loaded. The auth token stays in input_pass and is never printed.
+Older builds stored one server at the top level (input_ip, input_port, input_pass). input_port is the game server port (for example 30004). input_pass is
+the auth token the bridge handshake already uses. The file now keeps every server under "servers" and records the selected one in "active_index".
+bridge_port is the ZeroGBridge port and defaults to 30500. A file still in the old shape, or missing bridge_port, is rewritten the first time it is loaded.
+The auth token stays in input_pass and is never printed.
 """
 
 import json
@@ -92,8 +89,7 @@ def _coerce_active_index(value, count):
 
 def switch_list_label(profile):
     """
-    Switch Servers row: '<server_name> - <ip>' or just '<ip>'.
-    Ports are intentionally left out of this label.
+    Switch Servers row: '<server_name> - <ip>' or just '<ip>'. Ports are intentionally left out of this label.
     """
     if not isinstance(profile, dict):
         return "unknown"
@@ -131,9 +127,8 @@ def same_server_endpoint(left, right):
 
 def load_server_store(config_path=None):
     """
-    Loads the profile list. A legacy single-server file is migrated in place
-    before the new shape is returned. A missing file yields an empty store
-    and is not created here.
+    Loads the profile list. A legacy single-server file is migrated in place before the new shape is returned. A missing file yields an empty store and is
+    not created here.
     """
     path = _resolve_config_path(config_path)
     if not os.path.exists(path):
@@ -180,10 +175,7 @@ def save_server_store(store, config_path=None):
     if folder:
         os.makedirs(folder, exist_ok=True)
 
-    body = {
-        "active_index": int(store.get("active_index", 0) or 0),
-        "servers": list(store.get("servers") or []),
-    }
+    body = {"active_index": int(store.get("active_index", 0) or 0), "servers": list(store.get("servers") or [])}
     formatted_json = json.dumps(body, indent=4)
     with open(path, "w", encoding="utf-8") as handle:
         handle.write(formatted_json + "\n")
@@ -191,8 +183,7 @@ def save_server_store(store, config_path=None):
 
 def get_active_profile(config_path=None):
     """
-    Returns the selected server as input_ip / input_port / input_pass / bridge_port.
-    An empty dict means there is nothing to connect to.
+    Returns the selected server as input_ip / input_port / input_pass / bridge_port. An empty dict means there is nothing to connect to.
     """
     store = load_server_store(config_path)
     servers = store.get("servers") or []
@@ -213,17 +204,12 @@ def list_server_profiles(config_path=None):
 
 def add_server_profile(ip, port, token, make_active=True, config_path=None):
     """
-    Inserts a server profile. port is the game port. The same host and game
-    port updates input_pass in place and leaves bridge_port alone. A new
-    profile gets bridge_port 30500. make_active selects it.
+    Inserts a server profile. port is the game port. The same host and game port updates input_pass in place and leaves bridge_port alone. A new profile
+    gets bridge_port 30500. make_active selects it.
     """
     store = load_server_store(config_path)
     servers = list(store.get("servers") or [])
-    incoming = _profile_from_mapping({
-        "input_ip": ip,
-        "input_port": port,
-        "input_pass": token,
-    })
+    incoming = _profile_from_mapping({"input_ip": ip, "input_port": port, "input_pass": token})
 
     found = None
     for index, server in enumerate(servers):
@@ -284,8 +270,7 @@ def registry_cache_for(profile, config_path=None):
     """
     Player-registry file for this server.
 
-    The original profile keeps data/player_registry_cache.json when that file
-    is already on disk. Every other server gets its own cache so a switch does
+    The original profile keeps data/player_registry_cache.json when that file is already on disk. Every other server gets its own cache so a switch does
     not mix rosters.
     """
     safe_ip = _filename_piece(profile.get("input_ip", ""))

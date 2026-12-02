@@ -1,8 +1,7 @@
 ## =====================================================================
 ## TEST: tests/test_blueprint_library.py
-## DESCRIPTION: Checks that blueprints are classified from the .epb type byte and the
-## file name, and that load_blueprints reads Prefabs under a downloaded scenario folder
-## (save copy first) or a stand-alone Prefabs folder. No Qt and no server.
+## DESCRIPTION: Checks that blueprints are classified from the .epb type byte and the file name, and that load_blueprints reads Prefabs under a downloaded
+## scenario folder (save copy first) or a stand-alone Prefabs folder. No Qt and no server.
 ## Run from the app root:  .venv/bin/python -m pytest tests/test_blueprint_library.py -q
 ## =====================================================================
 
@@ -14,8 +13,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from features.library.blueprint_library import (classify_blueprint, load_blueprints,
-                                                category_from_name, category_from_epb)
+from features.library.blueprint_library import classify_blueprint, load_blueprints, category_from_name, category_from_epb
 
 # endregion
 

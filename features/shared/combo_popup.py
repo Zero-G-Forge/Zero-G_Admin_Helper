@@ -1,18 +1,13 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - COMBO POPUP OUTLINE
-## Qt only applies QComboBox ::item stylesheet
-## rules when the popup uses a
-## QStyledItemDelegate. The built-in popup
-## does not, so the cyan box would never
-## appear. This installs that delegate on
-## every combo, including ones created later.
+## Qt only applies QComboBox ::item stylesheet rules when the popup uses a QStyledItemDelegate. The built-in popup does not, so the cyan box would never
+## appear. This installs that delegate on every combo, including ones created later.
 ## ==========================================
 
 # region Imports
 
 from PyQt6.QtCore import QEvent, QObject
-from PyQt6.QtWidgets import (
-    QApplication, QComboBox, QStyledItemDelegate)
+from PyQt6.QtWidgets import QApplication, QComboBox, QStyledItemDelegate
 
 # endregion
 
@@ -22,10 +17,7 @@ from PyQt6.QtWidgets import (
 class _ComboPopupFilter(QObject):
     def eventFilter(self, obj, event):
         is_combo = isinstance(obj, QComboBox)
-        polished = event.type() in (
-            QEvent.Type.Polish,
-            QEvent.Type.Show,
-        )
+        polished = event.type() in (QEvent.Type.Polish, QEvent.Type.Show)
         if is_combo and polished:
             _use_styled_delegate(obj)
         return False
@@ -38,8 +30,7 @@ def _use_styled_delegate(combo):
     delegate = view.itemDelegate()
     if isinstance(delegate, QStyledItemDelegate):
         return
-    view.setItemDelegate(
-        QStyledItemDelegate(view))
+    view.setItemDelegate(QStyledItemDelegate(view))
 
 
 def install_combo_popup_outline(app=None):

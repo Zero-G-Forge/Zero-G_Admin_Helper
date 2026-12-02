@@ -10,9 +10,7 @@ import math
 from features.paths import asset_path
 from PyQt6.QtWidgets import QWidget
 from PyQt6.QtCore import Qt, QTimer, QRectF, QPointF
-from PyQt6.QtGui import (
-    QPainter, QPixmap, QColor, QFont, QFontMetricsF, QPen, QPolygonF, QLinearGradient, QPainterPath
-)
+from PyQt6.QtGui import QPainter, QPixmap, QColor, QFont, QFontMetricsF, QPen, QPolygonF, QLinearGradient, QPainterPath
 
 # endregion
 
@@ -22,12 +20,7 @@ from PyQt6.QtGui import (
 PROGRESS_BAR_FOLDER = ("additional_assets", "progress_bar")
 
 ## Valid states and their accent colours (title, tag text, painted fallback)
-STATE_COLORS = {
-    "normal": "#33d6ff",
-    "warning": "#ff9a1f",
-    "complete": "#2ee66b",
-    "error": "#ff3355",
-}
+STATE_COLORS = {"normal": "#33d6ff", "warning": "#ff9a1f", "complete": "#2ee66b", "error": "#ff3355"}
 
 ## Painted fallback fill gradients (left colour, right colour) per state
 FALLBACK_FILL_COLORS = {
@@ -41,11 +34,9 @@ FALLBACK_FILL_COLORS = {
 
 # region Piece Layout
 
-## Where the fill track sits inside the frame image, as fractions of the frame
-## (measured from the reference frames: track starts about 4% in from each side,
-## 29% down from the top and ends 20% up from the bottom)
-## Kept for reference only: PIECE_LAYOUTS below now holds the exact pixel
-## positions from AHB-2's LAYOUT.md.
+## Where the fill track sits inside the frame image, as fractions of the frame (measured from the reference frames: track starts about 4% in from each
+## side, 29% down from the top and ends 20% up from the bottom)
+## Kept for reference only: PIECE_LAYOUTS below now holds the exact pixel positions from AHB-2's LAYOUT.md.
 TRACK_INSET_LEFT = 0.042
 TRACK_INSET_RIGHT = 0.042
 TRACK_INSET_TOP = 0.29
@@ -108,8 +99,7 @@ class ProgressBarWidget(QWidget):
     edge, and the percent is drawn in the tag. Any missing piece is painted
     with a simple stand-in, so the bar always works.
 
-    bar_size "main" uses progress_bar_<piece>.png,
-    bar_size "small" uses progress_bar_<piece>_small.png.
+    bar_size "main" uses progress_bar_<piece>.png, bar_size "small" uses progress_bar_<piece>_small.png.
     """
 
     # region Setup
@@ -136,8 +126,7 @@ class ProgressBarWidget(QWidget):
 
         try:
             self.load_pieces()
-            ## Shimmer timer: a soft light sweep over the filled part
-            ## (also drives the fill flicker and the ring pulse)
+            ## Shimmer timer: a soft light sweep over the filled part (also drives the fill flicker and the ring pulse)
             self.shimmer_timer = QTimer(self)
             self.shimmer_timer.timeout.connect(self._on_shimmer_tick)
             self.shimmer_timer.start(MOTION_TICK_MS)
@@ -255,8 +244,7 @@ class ProgressBarWidget(QWidget):
         ring_w, ring_h = spec["ring_size"]
         ring_rect = to_widget(lead_design_x - ring_w / 2.0, 0, ring_w, ring_h)
 
-        ## Tag stays centred over the fill end. It is only clamped when it
-        ## would stick out past the frame's far left or far right edge.
+        ## Tag stays centred over the fill end. It is only clamped when it would stick out past the frame's far left or far right edge.
         tag_w, tag_h = spec["tag_size"]
         tag_design_x = lead_design_x - tag_w / 2.0
         ## Keep the tag inside the widget at 0% and 100%
@@ -388,13 +376,11 @@ class ProgressBarWidget(QWidget):
             gradient.setColorAt(1.0, QColor(right_color))
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(gradient)
-            painter.drawRoundedRect(QRectF(track_rect.left(), track_rect.top() + 3,
-                                           edge_x - track_rect.left(), track_rect.height() - 6), 3, 3)
+            painter.drawRoundedRect(QRectF(track_rect.left(), track_rect.top() + 3, edge_x - track_rect.left(), track_rect.height() - 6), 3, 3)
         painter.setOpacity(1.0)
 
         ## Shimmer: a soft white band sweeping left to right across the fill
-        shine_rect = QRectF(track_rect.left(), track_rect.top() + track_rect.height() * 0.2,
-                            edge_x - track_rect.left(), track_rect.height() * 0.6)
+        shine_rect = QRectF(track_rect.left(), track_rect.top() + track_rect.height() * 0.2, edge_x - track_rect.left(), track_rect.height() * 0.6)
         painter.setClipRect(shine_rect)
         band_width = track_rect.width() * 0.12
         band_x = shine_rect.left() + (shine_rect.width() + band_width) * self.shimmer_offset - band_width

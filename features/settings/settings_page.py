@@ -1,13 +1,12 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - SETTINGS PAGE
 ## ZAH's own options. Each change is saved right away to data/app_settings.json.
-## SERVER FILES: pulls the server's editable files (ECF, PDA, item images, blueprints, save files) through ZeroGBridge,
-## and the LIVE MODE switch for editing files straight on the server. The download button works (read-only,
-## enabled only while the bridge is connected). Core 1.6.4: a scenario/save picker and file-type ticks
-## sit above the download button. They fail closed to the old behaviour when the core is older or catalog fails.
-## The download itself is owned by features.server_files.download_manager (Nov 23, 2026), so it keeps running
-## when the Settings page is closed and rebuilt on nav. showEvent reconnects the button, CANCEL, progress bar
-## and status line to the live or finished state, including LAST PULLED if the copy finished while away.
+## SERVER FILES: pulls the server's editable files (ECF, PDA, item images, blueprints, save files) through ZeroGBridge, and the LIVE MODE switch for
+## editing files straight on the server. The download button works (read-only, enabled only while the bridge is connected). Core 1.6.4: a scenario/save
+## picker and file-type ticks sit above the download button. They fail closed to the old behaviour when the core is older or catalog fails.
+## The download itself is owned by features.server_files.download_manager (Nov 23, 2026), so it keeps running when the Settings page is closed and rebuilt
+## on nav. showEvent reconnects the button, CANCEL, progress bar and status line to the live or finished state, including LAST PULLED if the copy finished
+## while away.
 ## ==========================================
 
 # region Imports
@@ -15,10 +14,7 @@
 from typing import Any
 
 from PyQt6.QtCore import Qt, QThread, pyqtSignal
-from PyQt6.QtWidgets import (
-    QWidget, QLabel, QCheckBox, QVBoxLayout, QHBoxLayout, QPushButton, QProgressBar,
-    QMessageBox, QComboBox,
-)
+from PyQt6.QtWidgets import QWidget, QLabel, QCheckBox, QVBoxLayout, QHBoxLayout, QPushButton, QProgressBar, QMessageBox, QComboBox
 
 from features.bridge.server_settings import get_active_profile
 from features.settings.app_settings import load_app_settings, save_app_setting
@@ -37,9 +33,8 @@ from features.server_files.file_store import format_last_pulled, now_iso
 
 # region Running Downloads
 
-## Download threads that are still running. The live list now lives in download_manager, because this
-## module is reload()ed each time Settings is opened, which would empty a list kept here. The name is
-## kept so older imports still resolve; it always reflects the manager's current workers.
+## Download threads that are still running. The live list now lives in download_manager, because this module is reload()ed each time Settings is opened,
+## which would empty a list kept here. The name is kept so older imports still resolve; it always reflects the manager's current workers.
 class _RunningDownloads:
     def __iter__(self):
         return iter(download_manager.running_workers())
@@ -104,8 +99,7 @@ def _catalog_fail_message(exc):
     code = getattr(exc, "code", None)
     kind = getattr(exc, "kind", None)
     if kind == "unsupported" or code == "unknown_command":
-        return ("This needs bridge core 1.6.4 or later. "
-                "The download will use the scenario and save named in the server config.")
+        return ("This needs bridge core 1.6.4 or later. The download will use the scenario and save named in the server config.")
     text = str(exc).strip() or "Could not list the server's scenarios and saves."
     return f"{text} The download will use the scenario and save named in the server config."
 
@@ -237,8 +231,8 @@ class SettingsPage(QWidget):
         self.lbl_catalog_status.setWordWrap(True)
         layout.addWidget(self.lbl_catalog_status)
 
-        ## Read-only: copies the active scenario's Configuration, PDA and Images folders plus the save files
-        ## down through ZeroGBridge. Greyed out unless the bridge is connected (see _refresh_download_state).
+        ## Read-only: copies the active scenario's Configuration, PDA and Images folders plus the save files down through ZeroGBridge. Greyed out unless
+        ## the bridge is connected (see _refresh_download_state).
         self.btn_download_files = QPushButton("DOWNLOAD SERVER FILES (READ-ONLY)")
         self.btn_download_files.setObjectName("DashActionButton")
         self.btn_download_files.setFixedHeight(36)
@@ -275,8 +269,8 @@ class SettingsPage(QWidget):
         layout.addWidget(self.lbl_download_status)
 
         ## LIVE MODE: the editors read and write the server's files directly instead of the local copies.
-        ## Never saved: always starts off, every time ZAH opens. Developer and owner only, unless an owner
-        ## gives an admin or moderator the "Live file editing" permission on the Users page.
+        ## Never saved: always starts off, every time ZAH opens. Developer and owner only, unless an owner gives an admin or moderator the "Live file
+        ## editing" permission on the Users page.
         self.chk_live_mode = QCheckBox("LIVE MODE: edit files directly on the server")
         self.chk_live_mode.setObjectName("SettingsCheckBox")
         self.chk_live_mode.setChecked(False)
@@ -393,8 +387,7 @@ class SettingsPage(QWidget):
             saved_folder = saved["server_files_local_folder"]
             self.lbl_files_folder.setText(f"LOCAL COPY:  {saved_folder or 'none yet'}")
             saved_pulled = saved["server_files_last_pulled"]
-            self.lbl_files_pulled.setText(
-                f"LAST PULLED:  {format_last_pulled(saved_pulled) if saved_pulled else 'never'}")
+            self.lbl_files_pulled.setText(f"LAST PULLED:  {format_last_pulled(saved_pulled) if saved_pulled else 'never'}")
             manager = download_manager.get_manager()
             if download_manager.is_running():
                 self.btn_download_files.setEnabled(False)
@@ -435,8 +428,8 @@ class SettingsPage(QWidget):
             print(f"[ERROR] SettingsPage: Failed to refresh the download button: {e}")
             self.btn_download_files.setEnabled(False)
 
-    ## Asks the connected server for its scenario and save folders. Fail closed when offline
-    ## or when the command is missing. Tests replace fetch_file_catalog so this never hits a live host.
+    ## Asks the connected server for its scenario and save folders. Fail closed when offline or when the command is missing. Tests replace
+    ## fetch_file_catalog so this never hits a live host.
     def _refresh_catalog(self):
         try:
             connected = getattr(self.window(), "bridge_connected", None) is True
@@ -482,13 +475,11 @@ class SettingsPage(QWidget):
             profile = get_active_profile()
             server_name = profile.get("server_name") if isinstance(profile, dict) else ""
             saved = load_server_download_settings(server_name)
-            ## The two lists are independent. Preference order: saved choice, detected origin,
-            ## the known live pair when those folders exist, then the names files:info reported.
+            ## The two lists are independent. Preference order: saved choice, detected origin, the known live pair when those folders exist, then the names
+            ## files:info reported.
             origin = reply.get("originScenario") if isinstance(reply.get("originScenario"), str) else ""
-            self._fill_combo(self.cmb_scenario, scenarios,
-                             saved.get("scenario"), origin, PREFERRED_SCENARIO, current.get("scenario"))
-            self._fill_combo(self.cmb_save, saves,
-                             saved.get("save"), PREFERRED_SAVE, current.get("save"))
+            self._fill_combo(self.cmb_scenario, scenarios, saved.get("scenario"), origin, PREFERRED_SCENARIO, current.get("scenario"))
+            self._fill_combo(self.cmb_save, saves, saved.get("save"), PREFERRED_SAVE, current.get("save"))
             types = types_from_saved(saved.get("types"))
             for key, box in self.chk_types.items():
                 box.blockSignals(True)
@@ -549,11 +540,7 @@ class SettingsPage(QWidget):
 
     def _current_selection(self):
         return selection_for_download(
-            self._active_server_name(),
-            self.picker_ready,
-            self.cmb_scenario.currentText(),
-            self.cmb_save.currentText(),
-            self._current_types(),
+            self._active_server_name(), self.picker_ready, self.cmb_scenario.currentText(), self.cmb_save.currentText(), self._current_types()
         )
 
     def _on_picker_changed(self, *args):
@@ -563,10 +550,7 @@ class SettingsPage(QWidget):
         if not self.picker_ready:
             return
         save_server_download_settings(
-            self._active_server_name(),
-            scenario=self.cmb_scenario.currentText(),
-            save=self.cmb_save.currentText(),
-            types=self._current_types(),
+            self._active_server_name(), scenario=self.cmb_scenario.currentText(), save=self.cmb_save.currentText(), types=self._current_types()
         )
 
     def _on_download_clicked_guard(self):
@@ -622,8 +606,7 @@ class SettingsPage(QWidget):
             pulled_at = now_iso()
             save_app_setting("server_files_last_pulled", pulled_at)
             self.lbl_files_pulled.setText(f"LAST PULLED:  {format_last_pulled(pulled_at)}")
-            self.lbl_download_status.setText(
-                f"Done. {summary.get('downloaded', 0)} new or changed, {summary.get('skipped', 0)} already up to date.")
+            self.lbl_download_status.setText(f"Done. {summary.get('downloaded', 0)} new or changed, {summary.get('skipped', 0)} already up to date.")
         else:
             self.lbl_download_status.setText(
                 f"Finished, but the server would not send {failed_count} file(s). LAST PULLED was not updated. "

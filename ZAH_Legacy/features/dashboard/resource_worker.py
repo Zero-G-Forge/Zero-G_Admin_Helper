@@ -8,8 +8,8 @@ from PyQt6.QtCore import QThread, pyqtSignal
 
 class ResourcePollingWorker(QThread):
     """
-    Dedicated background worker thread for monitoring workstation resource usage.
-    Emits periodic hardware usage metrics without blocking the primary UI thread.
+    Dedicated background worker thread for monitoring workstation resource usage. Emits periodic hardware usage metrics without blocking the primary UI
+    thread.
     """
     signal_resources_received = pyqtSignal(dict)
 
@@ -40,11 +40,7 @@ class ResourcePollingWorker(QThread):
                     cpu_usage = psutil.cpu_percent(interval=None)
                     ram_usage = psutil.virtual_memory().percent
 
-                resources = {
-                    "cpu": round(cpu_usage, 1),
-                    "ram": round(ram_usage, 1),
-                    "timestamp": time.strftime("%H:%M:%S")
-                }
+                resources = {"cpu": round(cpu_usage, 1), "ram": round(ram_usage, 1), "timestamp": time.strftime("%H:%M:%S")}
                 self.signal_resources_received.emit(resources)
 
             except Exception as err:

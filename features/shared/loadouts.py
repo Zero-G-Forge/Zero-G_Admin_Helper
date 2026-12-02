@@ -1,11 +1,9 @@
 ## =====================================================================
 ## MODULE: features/shared/loadouts.py
-## DESCRIPTION: Loadout templates (STARTER, EXPLORER, BUILDER, plus any custom
-## item packs built with BUILD ITEM TEMPLATE) kept on this PC in data/loadout_templates.json.
-## The Library's ADD TO TEMPLATE puts the picked item in a template; BUILD ITEM TEMPLATE
-## names a new pack and fills it from the Library item grid. The Players page gives a whole
-## template or custom pack to a player through the Safety Flow (one Request_Player_AddItem
-## per item). data/ is git-ignored.
+## DESCRIPTION: Loadout templates (STARTER, EXPLORER, BUILDER, plus any custom item packs built with BUILD ITEM TEMPLATE) kept on this PC in
+## data/loadout_templates.json.
+## The Library's ADD TO TEMPLATE puts the picked item in a template; BUILD ITEM TEMPLATE names a new pack and fills it from the Library item grid. The
+## Players page gives a whole template or custom pack to a player through the Safety Flow (one Request_Player_AddItem per item). data/ is git-ignored.
 ## =====================================================================
 
 # region Imports
@@ -38,8 +36,7 @@ MAX_PACK_NAME_LEN = 32
 def valid_rows(rows):
     if not isinstance(rows, list):
         return []
-    return [row for row in rows if isinstance(row, dict) and isinstance(row.get("id"), int)
-            and isinstance(row.get("count"), int) and row["count"] > 0]
+    return [row for row in rows if isinstance(row, dict) and isinstance(row.get("id"), int) and isinstance(row.get("count"), int) and row["count"] > 0]
 
 
 ## Trimmed, upper-cased pack name, or ValueError when it is empty or too long.
@@ -104,8 +101,7 @@ def save_pack(name, rows):
         raise ValueError("bad pack rows")
     stored = []
     for row in rows:
-        if not (isinstance(row, dict) and isinstance(row.get("id"), int)
-                and isinstance(row.get("count"), int) and row["count"] > 0):
+        if not (isinstance(row, dict) and isinstance(row.get("id"), int) and isinstance(row.get("count"), int) and row["count"] > 0):
             raise ValueError("bad pack rows")
         stored.append({"id": int(row["id"]), "name": str(row.get("name", "")), "count": int(row["count"])})
     templates = load_templates()

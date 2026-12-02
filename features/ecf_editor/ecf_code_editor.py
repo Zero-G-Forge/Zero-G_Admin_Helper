@@ -14,8 +14,7 @@ import re
 import difflib
 
 from PyQt6.QtCore import Qt, QRect, QSize
-from PyQt6.QtGui import (QColor, QFont, QFontDatabase, QPainter, QSyntaxHighlighter,
-                         QTextCharFormat, QTextFormat, QTextCursor, QPen)
+from PyQt6.QtGui import QColor, QFont, QFontDatabase, QPainter, QSyntaxHighlighter, QTextCharFormat, QTextFormat, QTextCursor, QPen
 from PyQt6.QtWidgets import QPlainTextEdit, QWidget, QTextEdit
 
 ## Qt calls that may return None, wrapped once.
@@ -167,10 +166,8 @@ class EcfCodeEditor(QPlainTextEdit):
         self.highlighter = (highlighter_class or EcfHighlighter)(self.document())
 
         ## Current-line box is on by default. The PDA
-        ## Editor turns it off. Edited-line boxes
-        ## compare against the last loaded or saved
-        ## text. Set these before the number strip
-        ## is built, in case a paint runs early.
+        ## Editor turns it off. Edited-line boxes compare against the last loaded or saved text. Set these before the number strip is built, in case a
+        ## paint runs early.
         self.show_line_outline = True
         self._baseline_lines = []
         self._edited_lines = set()
@@ -226,8 +223,7 @@ class EcfCodeEditor(QPlainTextEdit):
             while block.isValid() and top <= event.rect().bottom():
                 if block.isVisible() and bottom >= event.rect().top():
                     painter.setPen(EDITOR_LINE_NUMBER_CURRENT if block_number == current_line else EDITOR_LINE_NUMBER_TEXT)
-                    painter.drawText(0, top, self.line_number_area.width() - 8, line_height,
-                                     Qt.AlignmentFlag.AlignRight, str(block_number + 1))
+                    painter.drawText(0, top, self.line_number_area.width() - 8, line_height, Qt.AlignmentFlag.AlignRight, str(block_number + 1))
                 block = block.next()
                 top = bottom
                 bottom = top + round(self.blockBoundingRect(block).height())
@@ -281,8 +277,7 @@ class EcfCodeEditor(QPlainTextEdit):
         return []
 
     def paintEvent(self, event):
-        ## After the text is drawn, a 1px cyan box around
-        ## the cursor's line, the full width of the view.
+        ## After the text is drawn, a 1px cyan box around the cursor's line, the full width of the view.
         super().paintEvent(event)
         painter = QPainter(viewport_of(self))
         try:
@@ -292,27 +287,19 @@ class EcfCodeEditor(QPlainTextEdit):
             painter.end()
 
     def _paint_line_outlines(self, painter):
-        ## Dim cyan box on every edited line, plus
-        ## the bright box on the cursor's line when
-        ## this editor is set to show it.
+        ## Dim cyan box on every edited line, plus the bright box on the cursor's line when this editor is set to show it.
         current = self.textCursor().block()
         view_w = viewport_of(self).width()
         block = self.firstVisibleBlock()
         bottom = viewport_of(self).height()
         while block.isValid():
-            area = self.blockBoundingGeometry(
-                block)
-            area = area.translated(
-                self.contentOffset())
+            area = self.blockBoundingGeometry(block)
+            area = area.translated(self.contentOffset())
             if area.top() > bottom:
                 break
             is_current = block == current
-            is_edited = (
-                block.blockNumber()
-                in self._edited_lines)
-            show_current = (
-                is_current
-                and self.show_line_outline)
+            is_edited = (block.blockNumber() in self._edited_lines)
+            show_current = (is_current and self.show_line_outline)
             if show_current:
                 color = EDITOR_CURRENT_LINE_OUTLINE
             elif is_edited:
@@ -323,8 +310,7 @@ class EcfCodeEditor(QPlainTextEdit):
             area.setX(0)
             area.setWidth(view_w)
             painter.setPen(QPen(color, 1))
-            painter.drawRect(
-                area.adjusted(0, 0, -1, -1))
+            painter.drawRect(area.adjusted(0, 0, -1, -1))
             block = block.next()
 
     # endregion
@@ -338,9 +324,7 @@ class EcfCodeEditor(QPlainTextEdit):
         self.moveCursor(QTextCursor.MoveOperation.Start)
 
     def set_baseline(self, file_text):
-        ## Treat this text as the saved or loaded
-        ## copy. Outlines only appear on lines
-        ## that no longer match it.
+        ## Treat this text as the saved or loaded copy. Outlines only appear on lines that no longer match it.
         self._baseline_lines = file_text.splitlines()
         self._refresh_edited_lines()
 
@@ -348,8 +332,7 @@ class EcfCodeEditor(QPlainTextEdit):
         current = self.toPlainText().splitlines()
         baseline = self._baseline_lines
         dirty = set()
-        matcher = difflib.SequenceMatcher(
-            a=baseline, b=current, autojunk=False)
+        matcher = difflib.SequenceMatcher(a=baseline, b=current, autojunk=False)
         opcodes = matcher.get_opcodes()
         for tag, i1, i2, j1, j2 in opcodes:
             if tag in ("replace", "insert"):

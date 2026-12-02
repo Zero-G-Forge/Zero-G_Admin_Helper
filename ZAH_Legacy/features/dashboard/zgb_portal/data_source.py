@@ -352,13 +352,7 @@ def format_players(payload: dict, online_only: bool = False) -> str:
         status = str(p.get("status") or "")
         if online_only and status.lower() != "online":
             continue
-        rows.append([
-            str(p.get("name") or "?"),
-            status or "?",
-            str(p.get("faction") or ""),
-            str(p.get("playfield") or ""),
-            str(p.get("last_seen") or ""),
-        ])
+        rows.append([str(p.get("name") or "?"), status or "?", str(p.get("faction") or ""), str(p.get("playfield") or ""), str(p.get("last_seen") or "")])
     headers = ["Name", "Status", "Faction", "Playfield", "Last seen"]
     widths = [len(h) for h in headers]
     for r in rows:
@@ -366,8 +360,7 @@ def format_players(payload: dict, online_only: bool = False) -> str:
             widths[i] = max(widths[i], len(cell))
     fmt = lambda r: "  ".join(c.ljust(widths[i]) for i, c in enumerate(r))
     lines = [fmt(headers), "  ".join("-" * w for w in widths)] + [fmt(r) for r in rows]
-    return "{0} player(s) shown ({1} in cache)\n\n{2}".format(
-        len(rows), (payload or {}).get("players", len(rows)), "\n".join(lines))
+    return "{0} player(s) shown ({1} in cache)\n\n{2}".format(len(rows), (payload or {}).get("players", len(rows)), "\n".join(lines))
 
 
 def format_status(state: LoaderState) -> str:
@@ -385,10 +378,8 @@ def format_status(state: LoaderState) -> str:
 
 class LiveDataSource(PortalDataSource):
     """
-    Reads the ACTIVE ZAH server's bridge. profile_provider() returns the ZAH
-    profile dict (input_ip, input_pass, bridge_port, server_name); by default
-    the active entry in data/server_config.json. The token stays inside the
-    profile dict and the socket; it is never displayed or logged.
+    Reads the ACTIVE ZAH server's bridge. profile_provider() returns the ZAH profile dict (input_ip, input_pass, bridge_port, server_name); by default the
+    active entry in data/server_config.json. The token stays inside the profile dict and the socket; it is never displayed or logged.
     """
 
     label = "Live"

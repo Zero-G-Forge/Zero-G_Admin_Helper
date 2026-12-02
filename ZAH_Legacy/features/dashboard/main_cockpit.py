@@ -24,12 +24,7 @@ from features.dashboard.player_manager import PlayerManager
 from features.dashboard.telemetry_worker import TelemetryWorker
 from features.dashboard.popups.active_entities_popup import ActiveEntitiesPopup
 from features.dashboard.popups.player_registry_popup import PlayerRegistryPopup
-from features.network.connection import (
-    GAME_CHECK_TIMEOUT,
-    NetworkWizardOverlay,
-    check_game_server,
-    describe_game_check_failure,
-)
+from features.network.connection import GAME_CHECK_TIMEOUT, NetworkWizardOverlay, check_game_server, describe_game_check_failure
 from features.network.server_config import (
     add_server_profile,
     bridge_port_of,
@@ -47,8 +42,7 @@ from features.dashboard.zgb_portal import ZeroGBridgePortal
 
 class TelemetryWidget(QFrame):
     """
-    Standalone high-density sub-panel managing server health metrics.
-    Abstracted component for precision placement inside header controls.
+    Standalone high-density sub-panel managing server health metrics. Abstracted component for precision placement inside header controls.
     """
     
     def __init__(self, parent=None):
@@ -100,9 +94,8 @@ class TelemetryWidget(QFrame):
         self.telemetry_layout.addWidget(self.lbl_uptime, 3, 1, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft)
 
 class MainCockpit(QMainWindow):
-    """ 
-    Core Main Administration Cockpit Dashboard Shell.
-    Maintains clean layout scaffolding and centralized CSS lookups.
+    """
+    Core Main Administration Cockpit Dashboard Shell. Maintains clean layout scaffolding and centralized CSS lookups.
     """
     def __init__(self, config=None, parent=None):
         super().__init__(parent)
@@ -232,12 +225,7 @@ class MainCockpit(QMainWindow):
 
         self.feed_selector = QComboBox()
         self.feed_selector.setObjectName("FeedSelector")
-        self.feed_selector.addItems([
-            "Global Live Feed Chat", 
-            "Faction Live Feed Chat", 
-            "Admin Command Console", 
-            "Active System DEBUG Logs"
-        ])
+        self.feed_selector.addItems(["Global Live Feed Chat", "Faction Live Feed Chat", "Admin Command Console", "Active System DEBUG Logs"])
         self.left_column.addWidget(self.feed_selector)
 
         self.feed_stack = QStackedWidget()
@@ -455,8 +443,8 @@ class MainCockpit(QMainWindow):
 
     def _init_network_services(self):
         """
-        Instantiates background telemetry streaming worker and wires UI control triggers.
-        Dynamically extracts host IP and Port from the active server profile.
+        Instantiates background telemetry streaming worker and wires UI control triggers. Dynamically extracts host IP and Port from the active server
+        profile.
         """
         self._wire_command_inputs()
 
@@ -487,10 +475,8 @@ class MainCockpit(QMainWindow):
 
     def _resolve_server_target(self):
         """
-        Returns (ip, bridge_port, token) for the active profile.
-        input_port is the game port and is not used here.
-        The bridge auth token is input_pass, which is where ZAH already stores it.
-        The in-memory config wins. Otherwise the saved active profile is loaded.
+        Returns (ip, bridge_port, token) for the active profile. input_port is the game port and is not used here. The bridge auth token is input_pass,
+        which is where ZAH already stores it. The in-memory config wins. Otherwise the saved active profile is loaded.
         """
         source = {}
         if self.config and isinstance(self.config, dict) and self.config.get("input_ip"):
@@ -559,12 +545,7 @@ class MainCockpit(QMainWindow):
         """Starts a telemetry worker for the ZeroGBridge host:port. The thread connects and retries."""
         print(f"[DEBUG] MainCockpit: Initializing TelemetryWorker target: {host}:{port}")
         print(f"[STATUS] ZeroGBridge connecting to {host}:{port} in the background.")
-        worker = TelemetryWorker(
-            host=host,
-            port=port,
-            password=token,
-            connected_socket=connected_socket,
-        )
+        worker = TelemetryWorker(host=host, port=port, password=token, connected_socket=connected_socket)
         worker.metrics_updated.connect(self._on_metrics_received)
         worker.players_updated.connect(self._on_live_stream_received)
         worker.player_cache_received.connect(self._on_full_cache_received)
@@ -585,10 +566,8 @@ class MainCockpit(QMainWindow):
 
     def _switch_to_saved_profile(self, profile):
         """
-        Points the dashboard at a saved game server and starts the ZeroGBridge
-        worker in the background. The bridge handshake does not block this call.
-        If the mod is not listening, the worker keeps retrying and the status
-        label shows OFFLINE the same way the original server does.
+        Points the dashboard at a saved game server and starts the ZeroGBridge worker in the background. The bridge handshake does not block this call. If
+        the mod is not listening, the worker keeps retrying and the status label shows OFFLINE the same way the original server does.
         """
         ip = str(profile.get("input_ip", "")).strip()
         game_port = str(profile.get("input_port", "")).strip()
@@ -607,18 +586,11 @@ class MainCockpit(QMainWindow):
 
         print(f"[STATUS] Switching dashboard to game server {ip}:{game_port}.")
         print(f"[STATUS] Closing the current ZeroGBridge session. {ip}:{bridge_port} will connect in the background.")
-        self.system_logs_box.append(
-            f"[NETWORK] Switching to game server {ip}:{game_port}. ZeroGBridge {ip}:{bridge_port} connects in the background."
-        )
+        self.system_logs_box.append(f"[NETWORK] Switching to game server {ip}:{game_port}. ZeroGBridge {ip}:{bridge_port} connects in the background.")
         self._reset_metric_readouts()
         self._stop_telemetry_worker()
         set_active_server(ip, game_port)
-        self.config = {
-            "input_ip": ip,
-            "input_port": game_port,
-            "input_pass": token,
-            "bridge_port": bridge_text,
-        }
+        self.config = {"input_ip": ip, "input_port": game_port, "input_pass": token, "bridge_port": bridge_text}
         self._spawn_telemetry_worker(ip, bridge_port, token)
         self._refresh_after_server_switch(self.config)
         return True
@@ -661,11 +633,9 @@ class MainCockpit(QMainWindow):
 
     def _on_log_into_another_server(self):
         """
-        Opens the network wizard for another game server.
-        The wizard port is only a live TCP check. The profile is saved when that
-        check passes, or when the operator chooses Save this server anyway.
-        ZeroGBridge then connects to bridge_port in the background and does not
-        block the save or the dashboard.
+        Opens the network wizard for another game server. The wizard port is only a live TCP check. The profile is saved when that check passes, or when
+        the operator chooses Save this server anyway. ZeroGBridge then connects to bridge_port in the background and does not block the save or the
+        dashboard.
         """
         print("[UI EVENT] Log into another server requested.")
         wizard = NetworkWizardOverlay(self, persist_profile=False)
@@ -707,9 +677,7 @@ class MainCockpit(QMainWindow):
                 f"[STATUS] Saved game server {ip}:{port} after a failed live check. "
                 f"ZeroGBridge {ip}:{bridge_port_of(saved)} will keep trying in the background."
             )
-            self.system_logs_box.append(
-                f"[STATUS] Saved game server {ip}:{port}. ZeroGBridge {ip}:{bridge_port_of(saved)} will keep trying."
-            )
+            self.system_logs_box.append(f"[STATUS] Saved game server {ip}:{port}. ZeroGBridge {ip}:{bridge_port_of(saved)} will keep trying.")
             self._switch_to_saved_profile(saved)
             return
 
@@ -720,10 +688,7 @@ class MainCockpit(QMainWindow):
         bridge = bridge_port_of(saved)
         print(f"[STATUS] Saved game server {ip}:{port}. ZeroGBridge {ip}:{bridge} connects in the background.")
         self._switch_to_saved_profile(saved)
-        message = (
-            f"Game server {ip}:{port} is up. The profile was saved. "
-            f"ZeroGBridge will connect to {ip}:{bridge} in the background."
-        )
+        message = (f"Game server {ip}:{port} is up. The profile was saved. ZeroGBridge will connect to {ip}:{bridge} in the background.")
         print(f"[STATUS] {message}")
         self.system_logs_box.append(f"[STATUS] {message}")
         self._show_server_login_dialog(message)
@@ -747,8 +712,7 @@ class MainCockpit(QMainWindow):
 
     def _on_log_out(self):
         """
-        Closes the ZeroGBridge session and returns to the startup login flow.
-        Saved server profiles and auth tokens stay on disk.
+        Closes the ZeroGBridge session and returns to the startup login flow. Saved server profiles and auth tokens stay on disk.
         """
         print("[UI EVENT] Log Out of ZAH requested.")
         self._stop_telemetry_worker()
@@ -774,8 +738,7 @@ class MainCockpit(QMainWindow):
 
     def _return_to_start_screen(self):
         """
-        Hides the dashboard and runs the startup loader.
-        The loader opens the login window, then the network check.
+        Hides the dashboard and runs the startup loader. The loader opens the login window, then the network check.
         """
         print("[STATUS] Returning to the login screen.")
         self.hide()
@@ -813,8 +776,7 @@ class MainCockpit(QMainWindow):
 
     def _on_connection_status(self, is_connected: bool, message: str):
         """
-        Slot receiver handling connection state changes from TelemetryWorker.
-        Updates HUD status labels and logs network link events.
+        Slot receiver handling connection state changes from TelemetryWorker. Updates HUD status labels and logs network link events.
         """
         if is_connected:
             # Update HUD status label to ONLINE with neon cyan/green accent
@@ -835,8 +797,8 @@ class MainCockpit(QMainWindow):
 
     def _on_metrics_received(self, metric: dict):
         """
-        Slot receiver handling live engine telemetry updates emitted by TelemetryWorker.
-        Extracts performance metrics and updates the upper HUD telemetry panel.
+        Slot receiver handling live engine telemetry updates emitted by TelemetryWorker. Extracts performance metrics and updates the upper HUD telemetry
+        panel.
         """
         if not metric or not isinstance(metric, dict):
             return
@@ -908,8 +870,7 @@ class MainCockpit(QMainWindow):
 
     def _refresh_dashboard_table(self):
         """
-        Filters the local database for players active within the past 14 days
-        and repopulates the 5-column QTableWidget on the main cockpit.
+        Filters the local database for players active within the past 14 days and repopulates the 5-column QTableWidget on the main cockpit.
         """
         recent_players = self.player_manager.get_recent_players(days=14)
 
@@ -984,8 +945,7 @@ class MainCockpit(QMainWindow):
 
     def _handle_command_execution(self):
         """
-        Slot handler triggered by Return key or the Execute button.
-        Routes outbound admin console commands and broadcasts to TelemetryWorker.
+        Slot handler triggered by Return key or the Execute button. Routes outbound admin console commands and broadcasts to TelemetryWorker.
         """
         raw_command = self.cmd_input.text().strip()
         if not raw_command:
@@ -1024,11 +984,7 @@ class MainCockpit(QMainWindow):
             self.telemetry_worker.send_command("plys")
 
         try:
-            popup = PlayerRegistryPopup(
-                telemetry_worker=getattr(self, 'telemetry_worker', None),
-                player_manager=self.player_manager,
-                parent=self
-            )
+            popup = PlayerRegistryPopup(telemetry_worker=getattr(self, 'telemetry_worker', None), player_manager=self.player_manager, parent=self)
             popup.exec()
         except Exception as e:
             print(f"[ERROR] MainCockpit: Could not launch PlayerRegistryPopup: {e}")
@@ -1066,8 +1022,7 @@ class MainCockpit(QMainWindow):
 
     def closeEvent(self, event):
         """
-        Ensures background worker threads and socket listeners are terminated
-        before the window is destroyed.
+        Ensures background worker threads and socket listeners are terminated before the window is destroyed.
         """
         print("[INFO] MainCockpit: Shutting down background network threads...")
         self._stop_telemetry_worker()

@@ -1,8 +1,7 @@
 ## =====================================================================
 ## MODULE: login_service/session_store.py
 ## DESCRIPTION: "Keep me logged in" sessions for the login service.
-## Saved in ZAH-DB so they survive a ZAH-BOT restart. Without a database
-## (local testing) they are kept in memory and cleared on restart.
+## Saved in ZAH-DB so they survive a ZAH-BOT restart. Without a database (local testing) they are kept in memory and cleared on restart.
 ## Only a SHA-256 fingerprint of each token is stored, never the token itself.
 ## =====================================================================
 
@@ -22,13 +21,7 @@ from user_store import _database_enabled, _open_database, _db_get_user, _load_us
 
 ## The "Keep me logged in" choices, in seconds. None means Unlimited (no expiry).
 ## Anything not in this list is refused, so a client can't make up its own length.
-REMEMBER_CHOICES = {
-    "8h": 8 * 60 * 60,
-    "12h": 12 * 60 * 60,
-    "1d": 24 * 60 * 60,
-    "7d": 7 * 24 * 60 * 60,
-    "unlimited": None,
-}
+REMEMBER_CHOICES = {"8h": 8 * 60 * 60, "12h": 12 * 60 * 60, "1d": 24 * 60 * 60, "7d": 7 * 24 * 60 * 60, "unlimited": None}
 
 ## Test sessions when there is no database: {token_hash: {"username", "expires_at"}}.
 local_sessions = {}
@@ -38,8 +31,7 @@ local_sessions = {}
 
 # region Token Fingerprint
 
-## SHA-256 turns the token into a fingerprint. The same token always gives the same
-## fingerprint, but the fingerprint can't be turned back into the token.
+## SHA-256 turns the token into a fingerprint. The same token always gives the same fingerprint, but the fingerprint can't be turned back into the token.
 ## So even someone who reads the database can't sign in with what's stored there.
 
 def _token_hash(session_token):
@@ -50,8 +42,7 @@ def _token_hash(session_token):
 
 # region Database Table
 
-## Creates the sessions table once. "IF NOT EXISTS" makes it safe on every start,
-## and it never changes the users table.
+## Creates the sessions table once. "IF NOT EXISTS" makes it safe on every start, and it never changes the users table.
 ## expires_at is left empty (NULL) for Unlimited.
 ## ON DELETE CASCADE: if a user is deleted, their sessions are deleted with them.
 
@@ -106,10 +97,7 @@ def create_session(username, remember):
 
         if _database_enabled():
             with _open_database() as connection:
-                connection.execute(
-                    "INSERT INTO sessions (token_hash, username, expires_at) VALUES (%s, %s, %s)",
-                    (token_hash, username, expires_at),
-                )
+                connection.execute("INSERT INTO sessions (token_hash, username, expires_at) VALUES (%s, %s, %s)", (token_hash, username, expires_at))
 
         else:
             local_sessions[token_hash] = {"username": username, "expires_at": expires_at}

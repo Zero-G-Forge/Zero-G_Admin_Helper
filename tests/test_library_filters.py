@@ -1,10 +1,8 @@
 ## =====================================================================
 ## TEST: tests/test_library_filters.py
-## DESCRIPTION: Checks the shared Item & Blueprint Library filters: the grid stays empty
-## until a category button is clicked, a plain click shows only that category, and more
-## than one category can be chosen only through the FILTER checkbox menu. The search box
-## still narrows the current selection. Also checks that BLUEPRINTS loads .epb files and
-## has a POI button. Uses a temporary download folder; the real data/ folder is never touched.
+## DESCRIPTION: Checks the shared Item & Blueprint Library filters: the grid stays empty until a category button is clicked, a plain click shows only that
+## category, and more than one category can be chosen only through the FILTER checkbox menu. The search box still narrows the current selection. Also
+## checks that BLUEPRINTS loads .epb files and has a POI button. Uses a temporary download folder; the real data/ folder is never touched.
 ## Run from the app root:  QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest tests/test_library_filters.py -q
 ## =====================================================================
 
@@ -76,8 +74,7 @@ def build_library_download(tmp_path):
     folder = os.path.join(file_store.SERVER_FILES_DIR, "Ascension-Reborn")
     write(os.path.join(folder, "_manifest.json"), json.dumps({"files": {}, "scenario": "Ascension-Reborn"}))
     write(os.path.join(folder, "save", "Content", "Configuration", "ItemsConfig.ecf"), ITEMS_ECF)
-    write(os.path.join(folder, "scenario", "Content", "Extras", "Localization.csv"),
-          "KEY,English\nPulseRifle,Pulse Rifle\nIronOre,Iron Ore\n")
+    write(os.path.join(folder, "scenario", "Content", "Extras", "Localization.csv"), "KEY,English\nPulseRifle,Pulse Rifle\nIronOre,Iron Ore\n")
     write_epb(os.path.join(folder, "scenario", "Prefabs", "BA_Outpost.epb"), 2)
     write_epb(os.path.join(folder, "scenario", "Prefabs", "RCV_Freighter.epb"), 8)
     write_epb(os.path.join(folder, "scenario", "Prefabs", "Eden_SVO_Beacon1.epb"), 4)

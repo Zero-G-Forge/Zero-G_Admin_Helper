@@ -17,8 +17,7 @@ from features.paths import asset_path
 
 # region Feature Modules
 
-## Each feature import is guarded by try/except, so a missing module is logged
-## instead of stopping the program.
+## Each feature import is guarded by try/except, so a missing module is logged instead of stopping the program.
 
 ## Load the main window shell. Later steps will add the loader, login, and bridge.
 try:
@@ -50,9 +49,8 @@ except ImportError as e:
 
 def main():
     """
-    Primary application entry point.
-    Initializes the QApplication, applies the main window stylesheet,
-    shows the ApplicationLoader, and opens the MainCockpit shell.
+    Primary application entry point. Initializes the QApplication, applies the main window stylesheet, shows the ApplicationLoader, and opens the
+    MainCockpit shell.
     """
     print("[DEBUG] Initializing Zero-G Admin Helper (PyQt6 Mode)...")
 
@@ -63,8 +61,7 @@ def main():
         print(f"[ERROR] Failed to initialize QApplication: {e}")
         sys.exit(1)
 
-    ## Assets and data/ resolve from the app root (the folder that holds ZAH.py),
-    ## never from the current working directory.
+    ## Assets and data/ resolve from the app root (the folder that holds ZAH.py), never from the current working directory.
     icon_path = asset_path("branding", "ZG_AdminHelper.png")
     if os.path.exists(icon_path):
         app.setWindowIcon(QIcon(icon_path))
@@ -86,8 +83,7 @@ def main():
         print(f"[WARNING] Local asset missing at: {css_path}. Using default system styles.")
 
     ## So dropdown lists honour the cyan ::item box.
-    from features.shared.combo_popup import (
-        install_combo_popup_outline)
+    from features.shared.combo_popup import install_combo_popup_outline
     install_combo_popup_outline(app)
 
     ## Without the main window class there is nothing to open, so the program stops here.
@@ -95,9 +91,8 @@ def main():
         print("[ERROR] MainCockpit not found. Halting.")
         sys.exit(1)
 
-    ## PHASE 1: Loading screen. It builds the MainCockpit during its
-    ## "BUILDING MAIN WINDOW" stage. If the loader fails for any reason,
-    ## the error is logged and the main window still opens.
+    ## PHASE 1: Loading screen. It builds the MainCockpit during its "BUILDING MAIN WINDOW" stage. If the loader fails for any reason, the error is logged
+    ## and the main window still opens.
     main_cockpit = None
     loader_result = QDialog.DialogCode.Accepted
     ## Becomes True only after a real login (at the loader's 30% gate, or the backup below).

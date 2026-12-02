@@ -1,17 +1,15 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - PDA EDITOR PAGE
 ## Same layout as the ECF Editor (Ray, Nov 22, 2026):
-## a toolbar (file picker, DOWNLOAD FOLDER, VALIDATE, CHANGES PREVIEW, SAVE, UPLOAD) across the top,
-## VIEW / CODE tabs under it, and a backup line along the bottom.
+## a toolbar (file picker, DOWNLOAD FOLDER, VALIDATE, CHANGES PREVIEW, SAVE, UPLOAD) across the top, VIEW / CODE tabs under it, and a backup line along the
+## bottom.
 ## VIEW shows the chapter tree and field form; CODE shows the chapter list and the text editor.
 ## PDA files live on the server in Content/Scenarios/<scenario>/Extras/PDA (PDA.yaml plus its PDA.csv text).
 ## Download, edit, upload: edits only change the local copy until UPLOAD, which stays locked until Ray OKs that step.
-## (Nov 22, 2026: the file dropdown now lists the .yaml and .csv files in the downloaded PDA folders,
-## through load_server_files. With nothing downloaded it says how to download them.)
-## The MISSION EDITOR button opens a pop-up
-## that reuses the VIEW tree and form.
-## The file dropdown keeps the chosen file
-## name visible after you pick one.
+## (Nov 22, 2026: the file dropdown now lists the .yaml and .csv files in the downloaded PDA folders, through load_server_files. With nothing downloaded it
+## says how to download them.)
+## The MISSION EDITOR button opens a pop-up that reuses the VIEW tree and form.
+## The file dropdown keeps the chosen file name visible after you pick one.
 ## ==========================================
 
 # region Imports
@@ -93,8 +91,7 @@ class PdaEditorPage(EditorActions, QWidget):
         self.current_entry = None
         self.original_text = ""
 
-        ## The Mission Editor pop-up, created
-        ## the first time the button is used.
+        ## The Mission Editor pop-up, created the first time the button is used.
         self.mission_editor = None
 
         ## Fill the file dropdown from the downloaded server files (or say how to download them).
@@ -152,8 +149,7 @@ class PdaEditorPage(EditorActions, QWidget):
         self.btn_save = self._make_tool_button("SAVE (BACKUP FIRST)", "DashActionButton")
 
         ## Opens the Mission Editor pop-up.
-        ## It is greyed out until a PDA file
-        ## is open.
+        ## It is greyed out until a PDA file is open.
         self.btn_mission = self._make_tool_button("MISSION EDITOR", "DashActionButton")
         self.btn_mission.setToolTip("Open the Mission Editor window.")
         self.btn_mission.clicked.connect(self._open_mission_editor)
@@ -379,8 +375,7 @@ class PdaEditorPage(EditorActions, QWidget):
         self._fill_view(file_path)
         self.btn_mission.setEnabled(True)
 
-        ## Clear the placeholder so the
-        ## chosen file name stays visible.
+        ## Clear the placeholder so the chosen file name stays visible.
         self.cmb_file.setPlaceholderText("")
 
     # endregion
@@ -438,8 +433,7 @@ class PdaEditorPage(EditorActions, QWidget):
         return chapter_names
 
     def _fill_view(self, file_path):
-        """Load CSV names and YAML chapters into the VIEW tab.
-        If the picked file is not YAML, PDA.yaml in the same folder is used."""
+        """Load CSV names and YAML chapters into the VIEW tab. If the picked file is not YAML, PDA.yaml in the same folder is used."""
         folder = os.path.dirname(file_path)
         names = {}
         csv_path = os.path.join(folder, PDA_TEXT_FILE)
@@ -462,11 +456,8 @@ class PdaEditorPage(EditorActions, QWidget):
         self.pda_view.set_data(names, chapters)
 
     def _on_yaml_field_edited(self, path, field, value):
-        """Copy a VIEW edit into the CODE
-        tab YAML. CSV and other files are
-        left alone. Nothing is saved to
-        disk here; SAVE still uses the
-        existing local-edit path."""
+        """Copy a VIEW edit into the CODE tab YAML. CSV and other files are left alone. Nothing is saved to disk here; SAVE still uses the existing
+        local-edit path."""
         entry = self.current_entry or {}
         name = str(entry.get("path") or "")
         if not name.lower().endswith((".yaml", ".yml")):
@@ -477,9 +468,7 @@ class PdaEditorPage(EditorActions, QWidget):
             self.code_editor.setPlainText(new_text)
 
     def _select_pda_yaml(self):
-        """Open PDA.yaml in the editor if
-        it is not already the current file.
-        Returns False if it is not listed."""
+        """Open PDA.yaml in the editor if it is not already the current file. Returns False if it is not listed."""
         entry = self.current_entry or {}
         name = str(entry.get("path") or "")
         lowered = name.replace("\\", "/").lower()
@@ -504,8 +493,7 @@ class PdaEditorPage(EditorActions, QWidget):
         return False
 
     def _goto_editor_line(self, line_number):
-        """Put the cursor on that line and
-        scroll it near the top."""
+        """Put the cursor on that line and scroll it near the top."""
         document = not_none(self.code_editor.document())
         block = document.findBlockByNumber(line_number)
         if not block.isValid():
@@ -518,10 +506,7 @@ class PdaEditorPage(EditorActions, QWidget):
         self.code_editor.setFocus()
 
     def _on_yaml_key_clicked(self, path, field, key):
-        """Switch to the CODE tab, open
-        PDA.yaml, and put the cursor on
-        the line for that key. Nothing is
-        written to disk."""
+        """Switch to the CODE tab, open PDA.yaml, and put the cursor on the line for that key. Nothing is written to disk."""
         if not self._select_pda_yaml():
             return
         text = self.code_editor.toPlainText()
@@ -548,8 +533,7 @@ class PdaEditorPage(EditorActions, QWidget):
     # region Helpers
 
     def _scenario_name(self):
-        """Scenario or folder name for the
-        Mission Editor header."""
+        """Scenario or folder name for the Mission Editor header."""
         entry = self.current_entry or {}
         if entry.get("root") and self.server_folder:
             return os.path.basename(os.path.normpath(self.server_folder))
@@ -559,10 +543,7 @@ class PdaEditorPage(EditorActions, QWidget):
         return ""
 
     def _open_mission_editor(self):
-        """Open the Mission Editor pop-up
-        with the current VIEW data, or
-        bring it to the front if it is
-        already open."""
+        """Open the Mission Editor pop-up with the current VIEW data, or bring it to the front if it is already open."""
         names = self.pda_view.names
         chapters = self.pda_view.chapters
         scenario = self._scenario_name()
@@ -577,9 +558,7 @@ class PdaEditorPage(EditorActions, QWidget):
         self.mission_editor.activateWindow()
 
     def _on_mission_key_clicked(self, path, field, key):
-        """Jump to the key in the CODE tab
-        and raise the main window. The
-        Mission Editor stays open."""
+        """Jump to the key in the CODE tab and raise the main window. The Mission Editor stays open."""
         self._on_yaml_key_clicked(path, field, key)
         window = self.window()
         if window is not None:

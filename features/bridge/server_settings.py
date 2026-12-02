@@ -6,8 +6,7 @@
 
 # region Imports
 
-## json reads the settings file; data_path builds a safe path into the data/ folder
-## on both Linux and Windows.
+## json reads the settings file; data_path builds a safe path into the data/ folder on both Linux and Windows.
 import json
 import os
 from features.paths import data_path
@@ -29,14 +28,12 @@ DEFAULT_BRIDGE_PORT = "30500"
 
 # region Profile Loading
 
-## Reads data/server_config.json and returns the chosen server as a dictionary,
-## or None if the file is missing, unreadable, or has no servers saved.
+## Reads data/server_config.json and returns the chosen server as a dictionary, or None if the file is missing, unreadable, or has no servers saved.
 def get_active_profile():
     try:
         config_file = data_path(SERVER_CONFIG_FILE)
 
-        ## "with open(...)" opens the file and closes it again automatically,
-        ## even if reading fails part way through.
+        ## "with open(...)" opens the file and closes it again automatically, even if reading fails part way through.
         with open(config_file, "r", encoding="utf-8") as file_handle:
             server_store = json.load(file_handle)
 
@@ -46,8 +43,7 @@ def get_active_profile():
             print("[WARNING] ServerSettings: No saved servers in server_config.json")
             return None
 
-        ## active_index says which saved server is chosen. A bad or out-of-range
-        ## number falls back to the first server (index 0).
+        ## active_index says which saved server is chosen. A bad or out-of-range number falls back to the first server (index 0).
         active_index = server_store.get("active_index", 0)
         if not isinstance(active_index, int) or not 0 <= active_index < len(server_list):
             print(f"[WARNING] ServerSettings: active_index {active_index} invalid, using 0")
@@ -77,8 +73,8 @@ def get_active_profile():
 
 # region Active Server
 
-## Makes another saved server the active one. Only active_index changes; the rest of the file
-## (tokens included) is written back as it was, through a .part file so a crash cannot leave half a file.
+## Makes another saved server the active one. Only active_index changes; the rest of the file (tokens included) is written back as it was, through a .part
+## file so a crash cannot leave half a file.
 def set_active_index(server_index):
     try:
         config_file = data_path(SERVER_CONFIG_FILE)

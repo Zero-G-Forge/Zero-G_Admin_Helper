@@ -1,8 +1,7 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - SCHEDULER PAGE
 ## Layout follows .scratchpad/.conceptual/Concept_11-17/Scheduler.jpg:
-## TASKS on the left, CHAIN EDITOR (the steps of the picked task and its trigger) in the middle,
-## RUN HISTORY on the right.
+## TASKS on the left, CHAIN EDITOR (the steps of the picked task and its trigger) in the middle, RUN HISTORY on the right.
 ## Layout only for now: there are no scheduled tasks yet, so every panel shows "nothing yet".
 ## Scheduled tasks will run real server actions (restart, save, backup), so each one gets its own step with Ray's OK.
 ## ==========================================

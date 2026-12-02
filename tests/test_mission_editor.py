@@ -1,9 +1,6 @@
 ## ==========================================
 ## TEST: tests/test_mission_editor.py
-## DESCRIPTION: Checks the Mission Editor
-## pop-up: title, Creator default, PdaView
-## body, footer note, and Close. Field
-## edits and key clicks are forwarded.
+## DESCRIPTION: Checks the Mission Editor pop-up: title, Creator default, PdaView body, footer note, and Close. Field edits and key clicks are forwarded.
 ## Nothing is written to disk.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
@@ -41,9 +38,7 @@ def qapp():
     return QApplication.instance() or QApplication([])
 
 
-CHAPTERS = [
-    {"ChapterTitle": "pda_a", "Category": "FAQ"},
-]
+CHAPTERS = [{"ChapterTitle": "pda_a", "Category": "FAQ"}]
 NAMES = {"pda_a": "Alpha"}
 
 
@@ -64,8 +59,7 @@ def child_item(tree, cat_row, ch_row):
 
 
 def cell(form, row, col):
-    """The widget at that grid cell, a
-    QLabel or a QLineEdit."""
+    """The widget at that grid cell, a QLabel or a QLineEdit."""
     item = form.grid.itemAtPosition(row, col)
     assert item is not None
     widget = item.widget()

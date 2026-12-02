@@ -25,8 +25,7 @@ def _apply_zah_theme(widget, label):
 
 class ServerLoginDialog(QDialog):
     """
-    Result of File > Log into another server.
-    ask_to_save adds the "Save this server anyway?" question.
+    Result of File > Log into another server. ask_to_save adds the "Save this server anyway?" question.
     """
 
     def __init__(self, message, ask_to_save=False, parent=None):

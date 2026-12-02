@@ -1,8 +1,8 @@
 ## =====================================================================
 ## MODULE: features/login/offline_remember.py
 ## DESCRIPTION: "Keep me logged in" for the offline developer login (Ray only).
-## Saves a signed note in data/offline_session.json. The signature uses data/remember.key,
-## a random key made on this PC, so the note can't be edited or written by hand.
+## Saves a signed note in data/offline_session.json. The signature uses data/remember.key, a random key made on this PC, so the note can't be edited or
+## written by hand.
 ## =====================================================================
 
 # region Imports
@@ -26,13 +26,7 @@ REMEMBER_KEY_FILE = "remember.key"
 OWNER_LOGIN_FILE = "owner_login.json"
 
 ## The same choices as the online service. None means Unlimited.
-REMEMBER_SECONDS = {
-    "8h": 8 * 60 * 60,
-    "12h": 12 * 60 * 60,
-    "1d": 24 * 60 * 60,
-    "7d": 7 * 24 * 60 * 60,
-    "unlimited": None,
-}
+REMEMBER_SECONDS = {"8h": 8 * 60 * 60, "12h": 12 * 60 * 60, "1d": 24 * 60 * 60, "7d": 7 * 24 * 60 * 60, "unlimited": None}
 
 # endregion
 

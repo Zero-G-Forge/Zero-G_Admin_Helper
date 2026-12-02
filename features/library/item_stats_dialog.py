@@ -6,9 +6,8 @@
 ##   OTHER         every remaining stat
 ##   FILE DETAILS  mesh and sound paths and other file-only lines (folded shut)
 ## Values marked "(from Template)" come from the item's Ref parent, not its own block.
-## The window is split in half vertically. The top half is 50/50: a large full item picture
-## on the left (it grows with the window), and Name, FILE NAME, ID, CATEGORY and TEMPLATE
-## on the right. The bottom half is only the STAT / VALUE tree. Read-only.
+## The window is split in half vertically. The top half is 50/50: a large full item picture on the left (it grows with the window), and Name, FILE NAME,
+## ID, CATEGORY and TEMPLATE on the right. The bottom half is only the STAT / VALUE tree. Read-only.
 ## ==========================================
 
 # region Imports
@@ -16,8 +15,7 @@
 import re
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, QTreeWidget, QTreeWidgetItem,
-                             QHeaderView, QAbstractItemView, QSizePolicy, QWidget)
+from PyQt6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QLabel, QTreeWidget, QTreeWidgetItem, QHeaderView, QAbstractItemView, QSizePolicy, QWidget
 
 from features.dashboard.dashboard_page import make_card
 from features.library.item_tiles import make_fit_pixmap
@@ -136,8 +134,7 @@ class ItemStatsDialog(QDialog):
             mode_class = child["props"].get("Class", {}).get("value", "")
             mode_title = "MODE " + str(mode_number) + ("  -  " + mode_class if mode_class else "")
             self._add_section(mode_title, list(child["props"].items()), expanded=True, mark_inherited=False)
-        other_rows = [(key, prop) for key, prop in props.items()
-                      if key not in used_keys and key not in FILE_DETAIL_KEYS and not key.startswith("Sfx")]
+        other_rows = [(key, prop) for key, prop in props.items() if key not in used_keys and key not in FILE_DETAIL_KEYS and not key.startswith("Sfx")]
         used_keys.update(key for key, prop in other_rows)
         self._add_section("OTHER", other_rows, expanded=True)
         file_rows = [(key, prop) for key, prop in props.items() if key not in used_keys]

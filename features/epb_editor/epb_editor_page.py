@@ -2,10 +2,8 @@
 ## ZERO-G ADMIN HELPER - EPB EDITOR PAGE
 ## Editor for Empyrion blueprint files (.epb), opened from the EDITORS group in the nav column.
 ## Same layout idea as the ECF and PDA Editors (Ray, Nov 27, 2026):
-## a toolbar (file picker and buttons) across the top, BLUEPRINTS on the left,
-## BLUEPRINT DETAILS filling the rest, and a backup line along the bottom.
-## Starter page only for now: no .epb file is read yet, so every panel shows "nothing yet"
-## and every button stays off until its step is built.
+## a toolbar (file picker and buttons) across the top, BLUEPRINTS on the left, BLUEPRINT DETAILS filling the rest, and a backup line along the bottom.
+## Starter page only for now: no .epb file is read yet, so every panel shows "nothing yet" and every button stays off until its step is built.
 ## ==========================================
 
 # region Imports
@@ -29,19 +27,16 @@ from features.epb_editor.epb_core import (list_device_records, format_fields)
 ## Writes one field, always with a backup first.
 from features.epb_editor.epb_core import (set_field_value, TYPE_STRING, TYPE_FLOAT, TYPE_COLOR)
 
-## The downloaded server files on this PC
-## (never the local base game).
+## The downloaded server files on this PC (never the local base game).
 from features.server_files.local_files import (NO_FILES_TEXT, current_scenario_folder, list_files)
 
-## Edited-copy bookkeeping and the three upload questions,
-## shared with the ECF and PDA Editors.
+## Edited-copy bookkeeping and the three upload questions, shared with the ECF and PDA Editors.
 from features.server_files import edit_store, upload_flow
 
 ## The thread and the step that send a file to the server.
 from features.server_files.write_worker import (ServerWriteWorker, put_file, start_write_worker)
 
-## The Wipe playfields button: which playfields use the
-## uploaded prefabs, and the steps that wipe their POIs.
+## The Wipe playfields button: which playfields use the uploaded prefabs, and the steps that wipe their POIs.
 from features.epb_editor import wipe_flow, wipe_lookup
 
 ## The role check, Safety Flow and audit log the wipe uses.
@@ -61,16 +56,13 @@ LATER_TIP = "Coming in a later step."
 ## Builds the upload thread. A test can swap in a fake one.
 CREATE_WRITE_WORKER = ServerWriteWorker
 
-## The folder UPLOAD opens first, inside the downloaded
-## files (where the patched prefabs are kept).
+## The folder UPLOAD opens first, inside the downloaded files (where the patched prefabs are kept).
 PATCHED_FOLDER = "patched_prefabs"
 
 ## Bottom line text after an upload that did not go through.
 FAILED_TEXT = "Upload failed     |     server unchanged"
 
-## Marks a device row whose fields no longer
-## match the file as it was first opened (or
-## the oldest .bak_ copy next to it).
+## Marks a device row whose fields no longer match the file as it was first opened (or the oldest .bak_ copy next to it).
 EDITED_ROLE = int(Qt.ItemDataRole.UserRole) + 1
 EDITED_OUTLINE = QColor(51, 214, 255, 120)
 
@@ -88,8 +80,7 @@ def _oldest_epb_backup(path):
     try:
         for name in os.listdir(folder or "."):
             if name.startswith(prefix):
-                matches.append(
-                    os.path.join(folder, name))
+                matches.append(os.path.join(folder, name))
     except OSError:
         return None
     if not matches:
@@ -112,13 +103,11 @@ class EditedRowDelegate(QStyledItemDelegate):
         ## The delegate's parent is the table; isinstance lets the type checker see that.
         if isinstance(table, QTableWidget):
             rect.setLeft(0)
-            rect.setWidth(
-                viewport_of(table).width())
+            rect.setWidth(viewport_of(table).width())
         painter.save()
         painter.setPen(QPen(EDITED_OUTLINE, 1))
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.drawRect(
-            rect.adjusted(0, 0, -1, -1))
+        painter.drawRect(rect.adjusted(0, 0, -1, -1))
         painter.restore()
 
 # endregion
@@ -180,8 +169,7 @@ class EpbEditorPage(QWidget):
         toolbar_layout.addWidget(self.btn_validate)
         toolbar_layout.addWidget(self.btn_save)
 
-        ## Sends edited prefabs to the server
-        ## (see the Upload region).
+        ## Sends edited prefabs to the server (see the Upload region).
         self.btn_upload = self._make_tool_button("🔒  UPLOAD TO SERVER", "AlertBanButton")
         toolbar_layout.addWidget(self.btn_upload)
         page_grid.addWidget(toolbar_card, 0, 0, 1, 2)
@@ -232,8 +220,7 @@ class EpbEditorPage(QWidget):
         self.tbl_devices.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.tbl_devices.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.tbl_devices.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        self.tbl_devices.setItemDelegate(
-            EditedRowDelegate(self.tbl_devices))
+        self.tbl_devices.setItemDelegate(EditedRowDelegate(self.tbl_devices))
 
         ## Double-click a row to pick a field and type a new value.
         self.tbl_devices.cellDoubleClicked.connect(self._on_device_double_clicked)
@@ -327,17 +314,12 @@ class EpbEditorPage(QWidget):
             self.tbl_devices.setItem(row, 0, offset_item)
             self.tbl_devices.setItem(row, 1, kind_item)
             self.tbl_devices.setItem(row, 2, fields_item)
-            if self._row_is_edited(
-                path, row, records, fields_text):
-                offset_item.setData(
-                    EDITED_ROLE, True)
+            if self._row_is_edited(path, row, records, fields_text):
+                offset_item.setData(EDITED_ROLE, True)
 
     def _original_field_rows(self, path, records):
-        ## One fields string per row, from the first
-        ## look at this file, or from its oldest
-        ## backup if the file was already edited.
-        stored = getattr(
-            self, "_original_fields", None)
+        ## One fields string per row, from the first look at this file, or from its oldest backup if the file was already edited.
+        stored = getattr(self, "_original_fields", None)
         if stored is None:
             stored = {}
             self._original_fields = stored
@@ -345,19 +327,14 @@ class EpbEditorPage(QWidget):
             source = _oldest_epb_backup(path)
             if source:
                 try:
-                    records = list_device_records(
-                        source)
+                    records = list_device_records(source)
                 except Exception:
                     pass
-            stored[path] = [
-                format_fields(rec["fields"])
-                for rec in records]
+            stored[path] = [format_fields(rec["fields"]) for rec in records]
         return stored[path]
 
-    def _row_is_edited(self, path, row,
-                      records, fields_text):
-        original = self._original_field_rows(
-            path, records)
+    def _row_is_edited(self, path, row, records, fields_text):
+        original = self._original_field_rows(path, records)
         if row >= len(original):
             return True
         return fields_text != original[row]
@@ -423,8 +400,7 @@ class EpbEditorPage(QWidget):
     # region Editing
 
     def _can_edit(self, path):
-        ## Only files inside the downloaded server
-        ## folder, never the local base game.
+        ## Only files inside the downloaded server folder, never the local base game.
         folder = getattr(self, "server_folder", None)
         if not path or not folder:
             return False
@@ -432,8 +408,7 @@ class EpbEditorPage(QWidget):
         return os.path.realpath(path).startswith(root)
 
     def _entry_for(self, path):
-        ## Where a downloaded scenario file lives on the
-        ## server, e.g. root scenario, path Prefabs/Name.epb.
+        ## Where a downloaded scenario file lives on the server, e.g. root scenario, path Prefabs/Name.epb.
         ## None if the file is outside the scenario folder.
         folder = getattr(self, "server_folder", None)
         if not path or not folder:
@@ -522,14 +497,12 @@ class EpbEditorPage(QWidget):
     pending_wipe = None
 
     def showEvent(self, event):
-        ## Each time the page appears, UPLOAD follows the
-        ## latest bridge state and role.
+        ## Each time the page appears, UPLOAD follows the latest bridge state and role.
         super().showEvent(event)
         self._refresh_upload_button()
 
     def _upload_block_reason(self):
-        ## Why UPLOAD is off right now,
-        ## or "" when it may be used.
+        ## Why UPLOAD is off right now, or "" when it may be used.
         if not getattr(self, "server_folder", None):
             return "Download the server files first."
         if not upload_flow.user_can_write_server_files(self):
@@ -548,8 +521,7 @@ class EpbEditorPage(QWidget):
         self.btn_upload.setToolTip(reason)
 
     def _check_upload_file(self, path):
-        ## Returns (job, "") for a file worth sending,
-        ## or (None, the reason it was skipped).
+        ## Returns (job, "") for a file worth sending, or (None, the reason it was skipped).
         name = os.path.basename(path)
 
         ## The page only gets here with a server folder ("" keeps Pylance happy).
@@ -580,8 +552,7 @@ class EpbEditorPage(QWidget):
             self._refresh_upload_button()
 
     def _pick_and_confirm(self):
-        ## Gates, pick files, confirmation 1, then a
-        ## read-only player count for confirmation 2.
+        ## Gates, pick files, confirmation 1, then a read-only player count for confirmation 2.
         reason = self._upload_block_reason()
         if reason:
             QMessageBox.information(self, "Upload", reason)
@@ -624,8 +595,7 @@ class EpbEditorPage(QWidget):
             self._refresh_upload_button()
 
     def _confirm_and_send(self, players_payload):
-        ## Confirmation 2 (players), 3 (type the name),
-        ## then send.
+        ## Confirmation 2 (players), 3 (type the name), then send.
         self._refresh_upload_button()
         jobs = self.pending_jobs
         if not jobs:
@@ -645,8 +615,7 @@ class EpbEditorPage(QWidget):
             print("[INFO] EpbEditor: Cancelled at step 3.")
             return
 
-        ## Last line of defense: the gates are asked
-        ## again right before sending.
+        ## Last line of defense: the gates are asked again right before sending.
         if self._upload_block_reason():
             return
         worker = CREATE_WRITE_WORKER(lambda s, report: self._send_jobs(s, jobs, report))
@@ -658,8 +627,7 @@ class EpbEditorPage(QWidget):
         start_write_worker(worker)
 
     def _send_jobs(self, session, jobs, report):
-        ## Runs on the worker thread: one file at a time,
-        ## stops at the first problem.
+        ## Runs on the worker thread: one file at a time, stops at the first problem.
         done = []
         error = None
         for job in jobs:
@@ -675,9 +643,7 @@ class EpbEditorPage(QWidget):
         return {"done": done, "error": error}
 
     def _on_upload_done(self, result):
-        ## The server has the files: each downloaded copy
-        ## and its base follow it (the old copy is
-        ## backed up first).
+        ## The server has the files: each downloaded copy and its base follow it (the old copy is backed up first).
         try:
             self.upload_worker = None
             names = []
@@ -703,8 +669,7 @@ class EpbEditorPage(QWidget):
                     self.lbl_backup.setText(FAILED_TEXT)
                 self._show_upload_error(error[1], error[2], error[0])
 
-            ## The Wipe playfields button was clicked: start
-            ## it now, after any error popup is closed.
+            ## The Wipe playfields button was clicked: start it now, after any error popup is closed.
             if wipe_asked:
                 self._start_wipe(names)
 
@@ -719,8 +684,7 @@ class EpbEditorPage(QWidget):
         self._show_upload_error(code, message)
 
     def _show_upload_results(self, result):
-        ## One line per picked file: its status and the
-        ## server backup made for it.
+        ## One line per picked file: its status and the server backup made for it.
         lines = []
         sent = []
         for job, backup_path in result["done"]:
@@ -740,8 +704,7 @@ class EpbEditorPage(QWidget):
             else:
                 lines.append("UPLOAD NOT SENT   " + path)
 
-        ## The popup has a Wipe playfields button when at
-        ## least one file went up. True = it was clicked.
+        ## The popup has a Wipe playfields button when at least one file went up. True = it was clicked.
         text = "\n".join(lines)
         return wipe_flow.ask_results(self, text, bool(sent))
     
@@ -758,8 +721,7 @@ class EpbEditorPage(QWidget):
     # region Wipe Playfields
 
     def _start_wipe(self, names):
-        ## names: the uploaded prefab file names. Finds the
-        ## playfields that use them, then shows their list.
+        ## names: the uploaded prefab file names. Finds the playfields that use them, then shows their list.
         action = wipe_flow.WIPE_ACTION
         reason = server_actions.block_reason(self, action)
         if reason:
@@ -786,8 +748,7 @@ class EpbEditorPage(QWidget):
         live_client.run_async(read, self._continue_wipe, no_players)
 
     def _continue_wipe(self, players_payload):
-        ## Step 2 (players on those playfields), then the
-        ## Safety Flow and the send.
+        ## Step 2 (players on those playfields), then the Safety Flow and the send.
         try:
             picked = self.pending_wipe or []
             self.pending_wipe = None

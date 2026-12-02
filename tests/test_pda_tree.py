@@ -1,9 +1,6 @@
 ## ==========================================
 ## TEST: tests/test_pda_tree.py
-## DESCRIPTION: Checks that ChapterTree
-## groups chapters by Category, uses
-## in-game tab names and order, colours
-## titles, and adds a (Group) prefix.
+## DESCRIPTION: Checks that ChapterTree groups chapters by Category, uses in-game tab names and order, colours titles, and adds a (Group) prefix.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -24,16 +21,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import (
-    QApplication,
-    QLabel,
-)
+from PyQt6.QtWidgets import QApplication, QLabel
 
-from features.pda_editor.pda_tree import (
-    CATEGORY,
-    NODE,
-    ChapterTree,
-)
+from features.pda_editor.pda_tree import CATEGORY, NODE, ChapterTree
 
 # endregion
 
@@ -69,8 +59,7 @@ def title_label(tree, item):
 
 
 def plain_of(item):
-    """The filterable title stored on the
-    row."""
+    """The filterable title stored on the row."""
     return item.data(0, Qt.ItemDataRole.AccessibleTextRole)
 
 # endregion
@@ -79,19 +68,10 @@ def plain_of(item):
 # region Fill
 
 def test_fill_groups_by_category(qapp):
-    tree = ChapterTree({
-        "pda_a": "Alpha",
-        "pda_b": "Beta",
-        "pda_c": "Gamma",
-    })
-    tree.fill([
-        {"ChapterTitle": "pda_a",
-         "Category": "FAQ"},
-        {"ChapterTitle": "pda_b",
-         "Category": "FAQ"},
-        {"ChapterTitle": "pda_c",
-         "Category": "Tutorial"},
-    ])
+    tree = ChapterTree({"pda_a": "Alpha", "pda_b": "Beta", "pda_c": "Gamma"})
+    tree.fill(
+        [{"ChapterTitle": "pda_a", "Category": "FAQ"}, {"ChapterTitle": "pda_b", "Category": "FAQ"}, {"ChapterTitle": "pda_c", "Category": "Tutorial"}]
+    )
     assert tree.topLevelItemCount() == 2
     tut = tree.topLevelItem(0)
     faq = tree.topLevelItem(1)
@@ -106,13 +86,8 @@ def test_fill_groups_by_category(qapp):
 
 
 def test_title_uses_english_and_colours(qapp):
-    tree = ChapterTree({
-        "pda_a": "[c][ff0000]Alpha[-][/c]",
-    })
-    tree.fill([
-        {"ChapterTitle": "pda_a",
-         "Category": "FAQ"},
-    ])
+    tree = ChapterTree({"pda_a": "[c][ff0000]Alpha[-][/c]"})
+    tree.fill([{"ChapterTitle": "pda_a", "Category": "FAQ"}])
     item = child_item(tree, 0, 0)
     assert plain_of(item) == "Alpha"
     html = title_label(tree, item).text()
@@ -122,15 +97,8 @@ def test_title_uses_english_and_colours(qapp):
 
 
 def test_group_prefix_is_added(qapp):
-    tree = ChapterTree({
-        "pda_g": "[b]Ascension[/b]",
-        "pda_t": "[c][0088ff]Welcome[-][/c]",
-    })
-    tree.fill([
-        {"ChapterTitle": "pda_t",
-         "Category": "Tutorial",
-         "Group": "pda_g"},
-    ])
+    tree = ChapterTree({"pda_g": "[b]Ascension[/b]", "pda_t": "[c][0088ff]Welcome[-][/c]"})
+    tree.fill([{"ChapterTitle": "pda_t", "Category": "Tutorial", "Group": "pda_g"}])
     item = child_item(tree, 0, 0)
     assert plain_of(item) == "(Ascension) Welcome"
     html = title_label(tree, item).text()
@@ -140,20 +108,14 @@ def test_group_prefix_is_added(qapp):
 
 def test_missing_key_falls_back_to_id(qapp):
     tree = ChapterTree({})
-    tree.fill([
-        {"ChapterTitle": "pda_x",
-         "Category": "FAQ"},
-    ])
+    tree.fill([{"ChapterTitle": "pda_x", "Category": "FAQ"}])
     item = child_item(tree, 0, 0)
     assert plain_of(item) == "pda_x"
 
 
 def test_fill_clears_old_rows(qapp):
     tree = ChapterTree({"pda_a": "Alpha"})
-    tree.fill([
-        {"ChapterTitle": "pda_a",
-         "Category": "FAQ"},
-    ])
+    tree.fill([{"ChapterTitle": "pda_a", "Category": "FAQ"}])
     tree.fill([])
     assert tree.topLevelItemCount() == 0
 
@@ -162,13 +124,7 @@ def test_fill_clears_old_rows(qapp):
 
 # region Expand
 
-NAMES = {
-    "pda_c": "[c][ff0000]Chap[-][/c]",
-    "pda_t": "[c][00ff00]Task A[-][/c]",
-    "pda_u": "Task B",
-    "pda_a1": "[c][0088ff]Act 1[-][/c]",
-    "pda_a2": "Act 2",
-}
+NAMES = {"pda_c": "[c][ff0000]Chap[-][/c]", "pda_t": "[c][00ff00]Task A[-][/c]", "pda_u": "Task B", "pda_a1": "[c][0088ff]Act 1[-][/c]", "pda_a2": "Act 2"}
 
 CHAPTER = {
     "ChapterTitle": "pda_c",
@@ -187,9 +143,7 @@ CHAPTER = {
 
 
 def filled_chapter(qapp):
-    """A tree with one chapter that has
-    two tasks. The first task has two
-    actions."""
+    """A tree with one chapter that has two tasks. The first task has two actions."""
     tree = ChapterTree(NAMES)
     tree.fill([CHAPTER])
     return tree, child_item(tree, 0, 0)
@@ -217,8 +171,7 @@ def test_expand_chapter_adds_tasks(qapp):
     assert "color:#00ff00" in html
     assert task_a.data(0, NODE)["TaskTitle"] == "pda_t"
 
-    ## Task A has actions, so it keeps a
-    ## dummy child until it is expanded.
+    ## Task A has actions, so it keeps a dummy child until it is expanded.
     assert task_a.childCount() == 1
     assert plain_of(task_b) == "Task B"
     assert task_b.childCount() == 0
@@ -252,10 +205,7 @@ def test_expand_twice_does_not_duplicate(qapp):
 
 def test_chapter_without_tasks_has_no_dummy(qapp):
     tree = ChapterTree({"pda_c": "Chap"})
-    tree.fill([
-        {"ChapterTitle": "pda_c",
-         "Category": "FAQ"},
-    ])
+    tree.fill([{"ChapterTitle": "pda_c", "Category": "FAQ"}])
     ch = child_item(tree, 0, 0)
     assert ch.childCount() == 0
 
@@ -265,23 +215,15 @@ def test_chapter_without_tasks_has_no_dummy(qapp):
 # region Filter
 
 def filter_tree(qapp):
-    """Two categories and three chapters,
-    including one (Group) prefix."""
-    tree = ChapterTree({
-        "pda_g": "Ascension",
-        "pda_w": "Welcome",
-        "pda_a": "Alpha",
-        "pda_b": "Beta",
-    })
-    tree.fill([
-        {"ChapterTitle": "pda_w",
-         "Category": "Tutorial",
-         "Group": "pda_g"},
-        {"ChapterTitle": "pda_a",
-         "Category": "FAQ"},
-        {"ChapterTitle": "pda_b",
-         "Category": "FAQ"},
-    ])
+    """Two categories and three chapters, including one (Group) prefix."""
+    tree = ChapterTree({"pda_g": "Ascension", "pda_w": "Welcome", "pda_a": "Alpha", "pda_b": "Beta"})
+    tree.fill(
+        [
+            {"ChapterTitle": "pda_w", "Category": "Tutorial", "Group": "pda_g"},
+            {"ChapterTitle": "pda_a", "Category": "FAQ"},
+            {"ChapterTitle": "pda_b", "Category": "FAQ"},
+        ]
+    )
     return tree
 
 
@@ -348,12 +290,7 @@ def test_make_filter_box_is_wired(qapp):
 # region Category tabs
 
 def test_categories_use_in_game_names_and_order(qapp):
-    tree = ChapterTree({
-        "pda_a": "A",
-        "pda_b": "B",
-        "pda_c": "C",
-        "pda_d": "D",
-    })
+    tree = ChapterTree({"pda_a": "A", "pda_b": "B", "pda_c": "C", "pda_d": "D"})
     tree.fill([
         {"ChapterTitle": "pda_d", "Category": "JourneyBook"},
         {"ChapterTitle": "pda_b", "Category": "SoloMission"},
@@ -372,16 +309,10 @@ def test_categories_use_in_game_names_and_order(qapp):
 
 
 def test_unknown_category_keeps_raw_name_and_sorts_after(qapp):
-    tree = ChapterTree({
-        "pda_a": "A",
-        "pda_z": "Z",
-        "pda_m": "M",
-    })
-    tree.fill([
-        {"ChapterTitle": "pda_z", "Category": "Zebra"},
-        {"ChapterTitle": "pda_a", "Category": "FAQ"},
-        {"ChapterTitle": "pda_m", "Category": "AlphaMisc"},
-    ])
+    tree = ChapterTree({"pda_a": "A", "pda_z": "Z", "pda_m": "M"})
+    tree.fill(
+        [{"ChapterTitle": "pda_z", "Category": "Zebra"}, {"ChapterTitle": "pda_a", "Category": "FAQ"}, {"ChapterTitle": "pda_m", "Category": "AlphaMisc"}]
+    )
     assert tree.topLevelItemCount() == 3
     assert top_item(tree, 0).text(0) == "Empyriopedia"
     assert top_item(tree, 0).data(0, CATEGORY) == "FAQ"
@@ -393,10 +324,7 @@ def test_unknown_category_keeps_raw_name_and_sorts_after(qapp):
 
 def test_fill_opens_read_first(qapp):
     tree = ChapterTree({"pda_t": "T", "pda_a": "A"})
-    tree.fill([
-        {"ChapterTitle": "pda_t", "Category": "Tutorial"},
-        {"ChapterTitle": "pda_a", "Category": "FAQ"},
-    ])
+    tree.fill([{"ChapterTitle": "pda_t", "Category": "Tutorial"}, {"ChapterTitle": "pda_a", "Category": "FAQ"}])
     item = top_item(tree, 0)
     assert item.text(0) == "Read First"
     assert item.isExpanded()
@@ -406,9 +334,7 @@ def test_fill_opens_read_first(qapp):
 
 def test_fill_without_read_first_does_not_force_a_tab(qapp):
     tree = ChapterTree({"pda_a": "A"})
-    tree.fill([
-        {"ChapterTitle": "pda_a", "Category": "FAQ"},
-    ])
+    tree.fill([{"ChapterTitle": "pda_a", "Category": "FAQ"}])
     item = top_item(tree, 0)
     assert item.text(0) == "Empyriopedia"
     assert not item.isExpanded()

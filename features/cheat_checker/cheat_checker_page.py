@@ -1,11 +1,8 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - CHEAT CHECKER SETTINGS PAGE
-## Local settings that feed the Alerts & Anti-Cheat queue. SAVE writes
-## data/cheat_checker_settings.json. Watch words still live in
-## data/chat_watch_words.json (the same list the Chat page uses) and are
-## written when SAVE is pressed. Inventory jump, speed or position delta,
-## and uncommanded god mode stay off because the server does not send that
-## data. Nothing on this page sends a kick or a ban.
+## Local settings that feed the Alerts & Anti-Cheat queue. SAVE writes data/cheat_checker_settings.json. Watch words still live in
+## data/chat_watch_words.json (the same list the Chat page uses) and are written when SAVE is pressed. Inventory jump, speed or position delta, and
+## uncommanded god mode stay off because the server does not send that data. Nothing on this page sends a kick or a ban.
 ## ==========================================
 
 # region Imports
@@ -31,8 +28,7 @@ from features.shared.qt_types import layout_item_widget
 # region Helpers
 
 ACTION_LABELS = [("suggest", "Suggest only"), ("preview_ban", "Suggest PREVIEW BAN")]
-ROLE_LABELS = [("", "No extra filter"), ("moderator", "Moderator"),
-               ("admin", "Admin"), ("owner", "Owner"), ("developer", "Developer")]
+ROLE_LABELS = [("", "No extra filter"), ("moderator", "Moderator"), ("admin", "Admin"), ("owner", "Owner"), ("developer", "Developer")]
 
 DISABLED_DETECTIONS = (
     ("Inventory jump", "Not available: the server does not send inventory-jump data."),
@@ -144,22 +140,17 @@ class CheatCheckerPage(QWidget):
         self.chk_detect_cheat = QCheckBox("cheat  (On / Off)")
         self.chk_detect_cheat.setObjectName("SettingsCheckBox")
         self.cmb_cheat_severity = make_severity("Alert")
-        detect_layout.addWidget(labeled_row(
-            self.chk_detect_cheat, field_label("from plys"), self.cmb_cheat_severity, stretch_index=0
-        ))
+        detect_layout.addWidget(labeled_row(self.chk_detect_cheat, field_label("from plys"), self.cmb_cheat_severity, stretch_index=0))
         self.chk_detect_cheater = QCheckBox("cheater  (Yes / No)")
         self.chk_detect_cheater.setObjectName("SettingsCheckBox")
         self.cmb_cheater_severity = make_severity("Alert")
-        detect_layout.addWidget(labeled_row(
-            self.chk_detect_cheater, field_label("from plys"), self.cmb_cheater_severity, stretch_index=0
-        ))
+        detect_layout.addWidget(labeled_row(self.chk_detect_cheater, field_label("from plys"), self.cmb_cheater_severity, stretch_index=0))
         self.chk_detect_auto_ban = QCheckBox("auto_ban_protection  (alert when not Active)")
         self.chk_detect_auto_ban.setObjectName("SettingsCheckBox")
         self.cmb_auto_ban_severity = make_severity("Info")
-        detect_layout.addWidget(labeled_row(
-            self.chk_detect_auto_ban, field_label("plys field, off by default"),
-            self.cmb_auto_ban_severity, stretch_index=0
-        ))
+        detect_layout.addWidget(
+            labeled_row(self.chk_detect_auto_ban, field_label("plys field, off by default"), self.cmb_auto_ban_severity, stretch_index=0)
+        )
         for title, reason in DISABLED_DETECTIONS:
             box = QCheckBox(title)
             box.setObjectName("SettingsCheckBox")
@@ -235,14 +226,9 @@ class CheatCheckerPage(QWidget):
         ))
         self.spn_watch_hits = make_spin(1, 1, 20, " hits", 100)
         self.spn_watch_minutes = make_spin(10, 1, 120, " min", 100)
-        thresh_layout.addWidget(labeled_row(
-            field_label("Watch-word hits"), self.spn_watch_hits,
-            field_label("within"), self.spn_watch_minutes
-        ))
+        thresh_layout.addWidget(labeled_row(field_label("Watch-word hits"), self.spn_watch_hits, field_label("within"), self.spn_watch_minutes))
         self.spn_flag_polls = make_spin(1, 1, 20, " polls", 100)
-        thresh_layout.addWidget(labeled_row(
-            field_label("Cheat flag still on after"), self.spn_flag_polls
-        ))
+        thresh_layout.addWidget(labeled_row(field_label("Cheat flag still on after"), self.spn_flag_polls))
         mid_grid.addWidget(thresh_card, 0, 1)
         mid_grid.setColumnStretch(0, 1)
         mid_grid.setColumnStretch(1, 1)
@@ -266,10 +252,7 @@ class CheatCheckerPage(QWidget):
         auto_layout.addWidget(labeled_row(field_label("On Alert"), self.cmb_on_alert))
         safety = QFrame()
         safety.setObjectName("SafetyNoteBox")
-        safety.setStyleSheet(
-            "QFrame#SafetyNoteBox { background-color: rgba(60, 40, 8, 180); "
-            "border: 1px solid #f5a623; border-radius: 6px; }"
-        )
+        safety.setStyleSheet("QFrame#SafetyNoteBox { background-color: rgba(60, 40, 8, 180); border: 1px solid #f5a623; border-radius: 6px; }")
         safety_layout = QVBoxLayout(safety)
         safety_layout.setContentsMargins(12, 8, 12, 8)
         safety_label = QLabel(
@@ -474,17 +457,14 @@ class CheatCheckerPage(QWidget):
 
             ## Watch words are left as they are: they are a list the admin built, not a default of this page.
             self.lbl_status.setText(
-                "Restored the default cheat-checker settings (Alerts behaves as it did before this page). "
-                "The watch-word list was not cleared."
+                "Restored the default cheat-checker settings (Alerts behaves as it did before this page). The watch-word list was not cleared."
             )
         except Exception as e:
             print(f"[ERROR] CheatCheckerPage: Reset failed: {e}")
 
     def _on_export(self):
         try:
-            path, _filter = QFileDialog.getSaveFileName(
-                self, "Export cheat checker settings", "cheat_checker_settings.json", "JSON files (*.json)"
-            )
+            path, _filter = QFileDialog.getSaveFileName(self, "Export cheat checker settings", "cheat_checker_settings.json", "JSON files (*.json)")
             if not path:
                 return
             if export_cheat_checker_settings(path, self._watch_rows_from_widgets()):

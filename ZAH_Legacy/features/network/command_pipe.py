@@ -11,8 +11,7 @@ from PyQt6.QtCore import QThread, pyqtSignal
 
 class CommandPipe(QThread):
     """
-    Dedicated worker thread managing serialized outbound command dispatch
-    with mandatory GTX Gaming line termination and delay calibrations.
+    Dedicated worker thread managing serialized outbound command dispatch with mandatory GTX Gaming line termination and delay calibrations.
     """
 
     command_dispatched = pyqtSignal(str)

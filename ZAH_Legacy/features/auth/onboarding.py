@@ -24,9 +24,7 @@ class AccountOnboardingWizard(QDialog):
         # Dynamic Project Root Asset Path Traversal
         current_dir = os.path.dirname(os.path.abspath(__file__))
         project_root = os.path.abspath(os.path.join(current_dir, "../../"))
-        bg_path = os.path.join(
-            project_root, "assets/backgrounds/account_creation_wizard_2.png"
-        )
+        bg_path = os.path.join(project_root, "assets/backgrounds/account_creation_wizard_2.png")
 
         print(f"[DEBUG PATH] Searching for artwork at {bg_path}")
 

@@ -1,17 +1,14 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - LIBRARY ITEM BROWSER
-## The search box, category buttons, FILTER checkbox menu, "Choose a Category"
-## empty state, and picture tile grid used by the Library page and by the
-## BUILD ITEM TEMPLATE window. The grid stays empty until a category is
-## clicked. A plain click shows only that category. The FILTER button is the
-## only way to pick more than one, through a checkbox menu.
+## The search box, category buttons, FILTER checkbox menu, "Choose a Category" empty state, and picture tile grid used by the Library page and by the BUILD
+## ITEM TEMPLATE window. The grid stays empty until a category is clicked. A plain click shows only that category. The FILTER button is the only way to
+## pick more than one, through a checkbox menu.
 ## ==========================================
 
 # region Imports
 
 from PyQt6.QtCore import Qt, QPoint, pyqtSignal
-from PyQt6.QtWidgets import (QWidget, QFrame, QLabel, QVBoxLayout, QHBoxLayout,
-                             QPushButton, QButtonGroup, QLineEdit, QMenu, QSizePolicy)
+from PyQt6.QtWidgets import QWidget, QFrame, QLabel, QVBoxLayout, QHBoxLayout, QPushButton, QButtonGroup, QLineEdit, QMenu, QSizePolicy
 
 from features.library.item_tiles import TileFlowArea
 
@@ -100,8 +97,7 @@ class ItemBrowser(QWidget):
             self.filter_group.removeButton(btn_old)
             self.filter_row.removeWidget(btn_old)
 
-            ## Hide and unparent now; deleteLater alone leaves the old buttons visible
-            ## in their last position until the event loop runs.
+            ## Hide and unparent now; deleteLater alone leaves the old buttons visible in their last position until the event loop runs.
             btn_old.hide()
             btn_old.setParent(None)
             btn_old.deleteLater()

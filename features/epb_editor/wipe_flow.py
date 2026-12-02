@@ -1,14 +1,12 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - WIPE FLOW
 ## The steps behind the Wipe playfields button on the EPB
-## Editor page. Only a POI wipe is ever sent, never "all"
-## or "player" (those remove player bases and ships).
+## Editor page. Only a POI wipe is ever sent, never "all" or "player" (those remove player bases and ships).
 ##   1. Pick the playfields (ticks).
 ##   2. Online players on those playfields: warning.
 ##   3. Safety Flow: type CONFIRM, then a countdown.
 ##   4. Send in the background, one result per playfield.
-## The ask_* functions are module-level so a test can
-## answer them without clicking.
+## The ask_* functions are module-level so a test can answer them without clicking.
 ## ==========================================
 
 # region Imports
@@ -43,8 +41,7 @@ GAP_SEC = 0.5
 # region Command
 
 ## One console line, e.g.  con:wipe 'Akua Lo' poi
-## A name with spaces goes in single quotes, the same way
-## the bridge sends say 'text'.
+## A name with spaces goes in single quotes, the same way the bridge sends say 'text'.
 def wipe_command(name):
     clean = name.replace('"', "").replace("'", "").strip()
     if " " in clean:
@@ -56,9 +53,7 @@ def wipe_command(name):
 
 # region Players
 
-## {playfield name: [online player names]} for the picked
-## playfields only. None when the plys reply cannot be
-## read (the caller stops: fail closed).
+## {playfield name: [online player names]} for the picked playfields only. None when the plys reply cannot be read (the caller stops: fail closed).
 def online_on_playfields(players_payload, names):
     rows = None
     if isinstance(players_payload, dict):
@@ -85,9 +80,7 @@ def online_on_playfields(players_payload, names):
 
 # region Results Popup
 
-## The upload results popup. True only when the Wipe
-## playfields button was clicked. The button only exists
-## when at least one file went up.
+## The upload results popup. True only when the Wipe playfields button was clicked. The button only exists when at least one file went up.
 def ask_results(parent, text, can_wipe):
     icon = QMessageBox.Icon.Information
     title = "Upload results"
@@ -108,9 +101,8 @@ def ask_results(parent, text, can_wipe):
 
 # region Pick Playfields
 
-## Step 1: the playfields that use the uploaded prefabs,
-## each with a tick (all off at first). Returns the ticked
-## names, or [] when cancelled or nothing is ticked.
+## Step 1: the playfields that use the uploaded prefabs, each with a tick (all off at first). Returns the ticked names, or [] when cancelled or nothing is
+## ticked.
 def ask_playfields(parent, rows, missing):
     if not rows:
         text = "No playfield uses these prefabs."
@@ -180,8 +172,7 @@ def ask_wipe_players(parent, found):
 
 # region Sending
 
-## Runs on the background thread: one command per
-## playfield. A refusal on one does not stop the rest.
+## Runs on the background thread: one command per playfield. A refusal on one does not stop the rest.
 ## Returns [(playfield name, reply)].
 def send_all(names):
     results = []
@@ -218,8 +209,7 @@ def audit_results(widget, results):
 
 # region Start
 
-## Steps 3 and 4. Role and bridge are checked before and
-## after the Safety Flow. on_done gets the results list.
+## Steps 3 and 4. Role and bridge are checked before and after the Safety Flow. on_done gets the results list.
 ## Returns False when it stopped before sending.
 def start_wipes(widget, names, on_done):
     key = WIPE_ACTION

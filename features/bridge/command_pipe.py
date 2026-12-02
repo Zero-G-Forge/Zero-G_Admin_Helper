@@ -1,8 +1,7 @@
 ## =====================================================================
 ## MODULE: features/bridge/command_pipe.py
 ## DESCRIPTION: Background thread (QThread) that owns the ZeroGBridge connection.
-## Commands wait in a queue and go out one at a time, about 0.5 s apart,
-## so the window stays responsive and the bridge is never flooded.
+## Commands wait in a queue and go out one at a time, about 0.5 s apart, so the window stays responsive and the bridge is never flooded.
 ## =====================================================================
 
 # region Imports
@@ -14,11 +13,7 @@ import queue
 from PyQt6.QtCore import QThread, pyqtSignal
 
 ## The helpers built in Lesson 5 do the actual network work.
-from features.bridge.bridge_connection import (
-    close_bridge_socket,
-    open_authenticated_socket,
-    send_bridge_command,
-)
+from features.bridge.bridge_connection import close_bridge_socket, open_authenticated_socket, send_bridge_command
 from features.bridge.server_settings import get_active_profile
 
 # endregion
@@ -112,9 +107,7 @@ class CommandPipe(QThread):
 
             ## Step 2: connect and log in. The port is stored as text, so int() turns it into a number.
             self.bridge_socket = open_authenticated_socket(
-                server_profile.get("input_ip", ""),
-                int(server_profile.get("bridge_port", 30500)),
-                server_profile.get("input_pass", ""),
+                server_profile.get("input_ip", ""), int(server_profile.get("bridge_port", 30500)), server_profile.get("input_pass", "")
             )
             if self.bridge_socket is None:
                 self.connection_changed.emit(self.server_name, False)

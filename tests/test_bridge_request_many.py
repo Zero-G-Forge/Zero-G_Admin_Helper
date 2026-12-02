@@ -1,6 +1,5 @@
 ## =====================================================================
-## TESTS: tests/test_bridge_request_many.py
-## bridge_request_many (several commands over ONE authenticated session), read_bridge_many, send_many.
+## TESTS: tests/test_bridge_request_many.py bridge_request_many (several commands over ONE authenticated session), read_bridge_many, send_many.
 ## A tiny local fake bridge on 127.0.0.1 stands in for ZeroGBridge, so nothing can reach a real server.
 ## =====================================================================
 
@@ -200,8 +199,7 @@ def test_server_monitor_one_bad_read_keeps_the_others(monkeypatch):
     from features.multi_server import server_monitor
     status = {"core": {"version": {"release": "1.6.15"}}, "loader": {"release": "1.5.1"}}
     stats = {"type": "API_RESULT", "status": "ok", "data": {"fps": 30}}
-    monkeypatch.setattr(server_monitor, "MANY_FUNCTION",
-                        lambda profile: [status, live_client.PortalBridgeError("timeout", "slow"), stats])
+    monkeypatch.setattr(server_monitor, "MANY_FUNCTION", lambda profile: [status, live_client.PortalBridgeError("timeout", "slow"), stats])
     result = server_monitor.poll_server({"server_name": "Alpha", "input_ip": "127.0.0.1", "bridge_port": "1"})
     assert result["online"] and result["players_online"] is None and result["fps"] == 30
 

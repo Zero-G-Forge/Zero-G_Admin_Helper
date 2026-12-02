@@ -1,10 +1,8 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - BUILD ITEM TEMPLATE WINDOW
-## Opened by BUILD ITEM TEMPLATE on the Library page. Names a pack, then adds
-## giveable items from the same tile grid the Library uses (search, category
-## buttons, FILTER, and the Choose a Category empty state). Quantity and ADD
-## put the picked tile into the pack table. SAVE writes data/loadout_templates.json
-## on this PC only. Nothing is sent to a server.
+## Opened by BUILD ITEM TEMPLATE on the Library page. Names a pack, then adds giveable items from the same tile grid the Library uses (search, category
+## buttons, FILTER, and the Choose a Category empty state). Quantity and ADD put the picked tile into the pack table. SAVE writes
+## data/loadout_templates.json on this PC only. Nothing is sent to a server.
 ## ==========================================
 
 # region Imports
@@ -81,11 +79,7 @@ class ItemPackDialog(QDialog):
 
         ## Same search, category buttons, FILTER menu, and picture tile grid as the Library.
         self.item_browser = ItemBrowser(log_name="ItemPackDialog", parent=self)
-        self.item_browser.set_empty_texts(
-            "No items loaded yet.",
-            "Choose a Category",
-            "No items match.",
-        )
+        self.item_browser.set_empty_texts("No items loaded yet.", "Choose a Category", "No items match.")
         self.item_browser.rebuild_filters(FILTER_ORDER)
         self.item_browser.tile_picked.connect(self._on_tile_picked)
         self.item_browser.set_items(items)

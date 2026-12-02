@@ -9,19 +9,8 @@ from PyQt6.QtWidgets import QApplication
 
 from features.dashboard.zgb_portal import ZeroGBridgePortal
 from features.dashboard.zgb_portal import hot_reload_panel
-from features.dashboard.zgb_portal.data_source import (
-    LiveDataSource,
-    SampleDataSource,
-    format_players,
-    parse_status,
-)
-from features.dashboard.zgb_portal.live_client import (
-    PortalBridgeError,
-    fetch_players,
-    fetch_status,
-    send_reload,
-    wait_for_tasks,
-)
+from features.dashboard.zgb_portal.data_source import LiveDataSource, SampleDataSource, format_players, parse_status
+from features.dashboard.zgb_portal.live_client import PortalBridgeError, fetch_players, fetch_status, send_reload, wait_for_tasks
 from tests.fake_zgb_hot_bridge import FakeHotBridge
 
 
@@ -153,8 +142,7 @@ def test_live_reload_needs_confirmation(qapp, bridge, monkeypatch):
 
 def test_portal_offline_and_auth_failed_states(qapp, bridge):
     del qapp
-    dead = {"input_ip": "127.0.0.1", "bridge_port": str(_closed_port()), "input_pass": "x",
-            "server_name": "Dead"}
+    dead = {"input_ip": "127.0.0.1", "bridge_port": str(_closed_port()), "input_pass": "x", "server_name": "Dead"}
     portal = ZeroGBridgePortal(profile_provider=lambda: dead)
     try:
         portal.show()

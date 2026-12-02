@@ -2,8 +2,7 @@
 """
 Local stand-in for the ZeroGBridge TCP listener.
 
-Speaks the same first steps the C# bridge does: auth:<token> then one JSON
-line per command (plys, gents, METRIC, alert). It binds 127.0.0.1 on an
+Speaks the same first steps the C# bridge does: auth:<token> then one JSON line per command (plys, gents, METRIC, alert). It binds 127.0.0.1 on an
 ephemeral port so tests never touch a live game server.
 """
 
@@ -158,25 +157,13 @@ class MockBridge:
                                 authed = True
                                 record["authed"] = True
                                 print("[MockBridge] -STATUS- Client authenticated.")
-                                self._send(conn, {
-                                    "type": "AUTH",
-                                    "status": "Authenticated",
-                                    "message": "Access Granted",
-                                })
+                                self._send(conn, {"type": "AUTH", "status": "Authenticated", "message": "Access Granted"})
                             else:
                                 print("[MockBridge] -WARN- Client authentication denied.")
-                                self._send(conn, {
-                                    "type": "AUTH",
-                                    "status": "Denied",
-                                    "message": "Invalid Credentials",
-                                })
+                                self._send(conn, {"type": "AUTH", "status": "Denied", "message": "Invalid Credentials"})
                                 return
                         else:
-                            self._send(conn, {
-                                "type": "AUTH",
-                                "status": "Required",
-                                "message": "Authentication Required. Submit auth:<password>",
-                            })
+                            self._send(conn, {"type": "AUTH", "status": "Required", "message": "Authentication Required. Submit auth:<password>"})
                             return
                     else:
                         record["commands"].append(text)
@@ -191,28 +178,11 @@ class MockBridge:
     def _reply_command(self, conn, text):
         lower = text.lower()
         if lower == "plys":
-            self._send(conn, {
-                "type": "PLAYER_CACHE",
-                "status": "Synced",
-                "players": 0,
-                "player_list": [],
-            })
+            self._send(conn, {"type": "PLAYER_CACHE", "status": "Synced", "players": 0, "player_list": []})
         elif lower == "gents":
-            self._send(conn, {
-                "type": "ENTITY_LIST",
-                "status": "Synced",
-                "entities": [],
-            })
+            self._send(conn, {"type": "ENTITY_LIST", "status": "Synced", "entities": []})
         elif lower == "metric":
-            self._send(conn, {
-                "type": "METRIC",
-                "cpu": 0,
-                "ram": "0%",
-                "fps": 0,
-                "heap": "0MB",
-                "players": 0,
-                "uptime": "00h:00m",
-            })
+            self._send(conn, {"type": "METRIC", "cpu": 0, "ram": "0%", "fps": 0, "heap": "0MB", "players": 0, "uptime": "00h:00m"})
         elif lower.startswith("alert:"):
             self._send(conn, {"type": "ALERT_ACK", "status": "sent"})
         else:

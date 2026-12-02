@@ -1,17 +1,15 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - ALERTS & ANTI-CHEAT PAGE
 ## Layout follows .scratchpad/.conceptual/Concept_11-17/Alerts_Anti-cheat.jpg:
-## ALERT QUEUE on the left, the picked alert's details and EVIDENCE TIMELINE in the middle,
-## COMMAND PREVIEW with the PREVIEW BAN button on the right.
+## ALERT QUEUE on the left, the picked alert's details and EVIDENCE TIMELINE in the middle, COMMAND PREVIEW with the PREVIEW BAN button on the right.
 ## Layout only for now: there is no alert data source yet, so every panel shows "nothing yet".
 ## PREVIEW BAN stays greyed out; a ban is a real server action and gets its own step with Ray's OK.
-## Wired (Nov 22, 2026): the queue is built here from two read-only sources: the plys cheat flags (CRITICAL) and
-## chat watch-word hits from chat:recent (WARNING). ACK hides an alert on this PC. PREVIEW BAN fills COMMAND
+## Wired (Nov 22, 2026): the queue is built here from two read-only sources: the plys cheat flags (CRITICAL) and chat watch-word hits from chat:recent
+## (WARNING). ACK hides an alert on this PC. PREVIEW BAN fills COMMAND
 ## PREVIEW with con:ban and sends it only through the Safety Flow (admin and up).
 ## Cheat checker settings (Nov 22, 2026): the queue also reads data/cheat_checker_settings.json.
-## With no saved file the behaviour above is unchanged. Detection toggles, matching, thresholds,
-## the refresh interval, a role filter and a local log apply only after they are saved. Kicks and
-## bans still go only through the Safety Flow; nothing is sent automatically.
+## With no saved file the behaviour above is unchanged. Detection toggles, matching, thresholds, the refresh interval, a role filter and a local log apply
+## only after they are saved. Kicks and bans still go only through the Safety Flow; nothing is sent automatically.
 ## ==========================================
 
 # region Imports
@@ -52,12 +50,9 @@ ACKNOWLEDGED = set()
 
 
 ## Builds the alert list from plys flags and chat watch-word hits.
-## With no saved cheat-checker settings this is still one CRITICAL per flagged player
-## and one WARNING per chat hit, newest hits first.
+## With no saved cheat-checker settings this is still one CRITICAL per flagged player and one WARNING per chat hit, newest hits first.
 def build_alerts(players, hits, flag_poll_counts=None, settings=None):
-    alerts, _counts = build_configured_alerts(
-        players, hits, settings=settings, flag_poll_counts=flag_poll_counts
-    )
+    alerts, _counts = build_configured_alerts(players, hits, settings=settings, flag_poll_counts=flag_poll_counts)
     return alerts
 
 # endregion
@@ -268,9 +263,7 @@ class AlertsPage(QWidget):
                 self.show_detail()
                 return
             hits = chat_store.find_hits(**watch_match_kwargs(settings))
-            built, self.flag_poll_counts = build_configured_alerts(
-                self.players, hits, settings=settings, flag_poll_counts=self.flag_poll_counts
-            )
+            built, self.flag_poll_counts = build_configured_alerts(self.players, hits, settings=settings, flag_poll_counts=self.flag_poll_counts)
             self.alerts = [alert for alert in built if alert["key"] not in ACKNOWLEDGED]
             for alert in self.alerts:
                 append_alert_log(alert)

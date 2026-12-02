@@ -1,26 +1,23 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - PLAYERS PAGE
 ## Layout follows .scratchpad/.conceptual/Concept_11-17/Players.jpg:
-## PLAYER LIST on the left, PLAYER DETAIL and INVENTORY in the middle,
-## LOADOUT TEMPLATES and ACTIONS on the right (LOADOUT TEMPLATES lines up with
-## PLAYER DETAIL, ACTIONS with INVENTORY). Nov 23, 2026: PLAYER DETAIL is sized
-## to its content so INVENTORY can be taller.
+## PLAYER LIST on the left, PLAYER DETAIL and INVENTORY in the middle, LOADOUT TEMPLATES and ACTIONS on the right (LOADOUT TEMPLATES lines up with PLAYER
+## DETAIL, ACTIONS with INVENTORY). Nov 23, 2026: PLAYER DETAIL is sized to its content so INVENTORY can be taller.
 ## Layout only for now: there is no player data source on this page yet, so everything shows "--" or "nothing yet".
 ## Every action button stays greyed out; each one changes something on the server and gets its own step with Ray's OK.
-## Wired (Nov 22, 2026): the list comes from plys, the detail from api:Request_Player_Info, the inventory from
-## api:Request_Player_GetInventory (all read-only, refreshed every 15 s while the page is open).
+## Wired (Nov 22, 2026): the list comes from plys, the detail from api:Request_Player_Info, the inventory from api:Request_Player_GetInventory (all
+## read-only, refreshed every 15 s while the page is open).
 ## Ping for ONLINE players is filled from Request_Player_Info (PlayerInfo.ping), in ms; OFFLINE players show "--".
-## The list defaults to online players only. SHOW ALL PLAYERS lists everyone in the plys cache
-## (all players registered on the server); SHOW ONLINE ONLY returns to the default. Offline ping is "--".
-## Clicking a PLAYER LIST column header sorts that column A-Z, then Z-A; in-game GameMaster/Admin
-## (PlayerInfo.permission >= 3) stay at the top in both views. The sort, the filter, and the selection
-## are kept across refreshes.
+## The list defaults to online players only. SHOW ALL PLAYERS lists everyone in the plys cache (all players registered on the server); SHOW ONLINE ONLY
+## returns to the default. Offline ping is "--".
+## Clicking a PLAYER LIST column header sorts that column A-Z, then Z-A; in-game GameMaster/Admin (PlayerInfo.permission >= 3) stay at the top in both
+## views. The sort, the filter, and the selection are kept across refreshes.
 ## FACTION tags are taken from Request_Get_Factions by factionId, so a leftover plys tag is not shown.
-## MESSAGE (api:Request_InGameMessage_SinglePlayer), WARP (api:Request_Entity_Teleport / Request_Entity_ChangePlayfield), KICK (con:kick),
-## BAN (con:ban), SAVE & APPLY (api:Request_Player_SetInventory) and the loadouts (api:Request_Player_AddItem)
-## go through the ZAH Safety Flow in features/shared/server_actions.py. GOD MODE stays off (see GOD_MODE_TIP).
-## GIVE PACK (Nov 23, 2026) hands a custom item pack, built with BUILD ITEM TEMPLATE, to the picked player
-## through the same player_loadout path as STARTER, EXPLORER and BUILDER.
+## MESSAGE (api:Request_InGameMessage_SinglePlayer), WARP (api:Request_Entity_Teleport / Request_Entity_ChangePlayfield), KICK (con:kick), BAN (con:ban),
+## SAVE & APPLY (api:Request_Player_SetInventory) and the loadouts (api:Request_Player_AddItem) go through the ZAH Safety Flow in
+## features/shared/server_actions.py. GOD MODE stays off (see GOD_MODE_TIP).
+## GIVE PACK (Nov 23, 2026) hands a custom item pack, built with BUILD ITEM TEMPLATE, to the picked player through the same player_loadout path as STARTER,
+## EXPLORER and BUILDER.
 ## ==========================================
 
 # region Imports
@@ -57,11 +54,7 @@ STAFF_PERMISSION = 3
 NUMERIC_COLUMNS = {"PING"}
 
 ## Stat bars in PLAYER DETAIL: (label text, CSS object name that sets the bar colour).
-STAT_BARS = [
-    ("HEALTH", "PlayerHealthBar"),
-    ("OXYGEN", "PlayerOxygenBar"),
-    ("FOOD", "PlayerFoodBar"),
-]
+STAT_BARS = [("HEALTH", "PlayerHealthBar"), ("OXYGEN", "PlayerOxygenBar"), ("FOOD", "PlayerFoodBar")]
 
 ## ACTIONS buttons in mockup order: (title, small line under it, CSS object name for the colour).
 ## Cyan for everyday actions, amber for KICK, red for BAN.
@@ -384,8 +377,7 @@ class PlayersPage(QWidget):
         page_grid.setColumnStretch(2, 3)
 
         ## PLAYER DETAIL and LOADOUT TEMPLATES on top fit their content.
-        ## INVENTORY and ACTIONS below take the leftover height, so the two rows
-        ## line up across the middle and right columns.
+        ## INVENTORY and ACTIONS below take the leftover height, so the two rows line up across the middle and right columns.
         page_grid.setRowStretch(0, 0)
         page_grid.setRowStretch(1, 1)
 
@@ -585,15 +577,13 @@ class PlayersPage(QWidget):
         picked_id = (self.selected_player or {}).get("entityId")
         merged = [self._apply_faction_fields(self._merge_live_info(row)) for row in rows if isinstance(row, dict)]
         self.players = merged
-        shown = sort_player_rows(visible_player_rows(merged, self._show_all_players),
-                                 self._sort_column, self._sort_descending)
+        shown = sort_player_rows(visible_player_rows(merged, self._show_all_players), self._sort_column, self._sort_descending)
         self._shown_players = shown
         self.tbl_players.blockSignals(True)
         self.tbl_players.setRowCount(len(shown))
         picked_row = -1
         for row_number, player in enumerate(shown):
-            cells = [player.get("name", "--"), player.get("status", "--"), player.get("faction", "--"),
-                     player.get("playfield", "--"), format_ping(player)]
+            cells = [player.get("name", "--"), player.get("status", "--"), player.get("faction", "--"), player.get("playfield", "--"), format_ping(player)]
             for column, cell in enumerate(cells):
                 self.tbl_players.setItem(row_number, column, QTableWidgetItem(str(cell)))
             if picked_id is not None and str(player.get("entityId")) == str(picked_id):
@@ -653,8 +643,7 @@ class PlayersPage(QWidget):
             info = reply.get("data") if isinstance(reply, dict) and reply.get("status") == "ok" else None
             if not isinstance(info, dict):
                 return
-            for bar_text, value_key, max_key in (("HEALTH", "health", "healthMax"), ("OXYGEN", "oxygen", "oxygenMax"),
-                                                 ("FOOD", "food", "foodMax")):
+            for bar_text, value_key, max_key in (("HEALTH", "health", "healthMax"), ("OXYGEN", "oxygen", "oxygenMax"), ("FOOD", "food", "foodMax")):
                 value, most = float(info.get(value_key) or 0), float(info.get(max_key) or 0)
                 self.stat_bars[bar_text].setValue(int(100 * value / most) if most > 0 else 0)
                 self.stat_bars[bar_text].setToolTip(f"{value:g} / {most:g}")
@@ -734,8 +723,7 @@ class PlayersPage(QWidget):
                 if not reason and not templates.get(template_name):
                     reason = "This template is empty. Add items on the Library page (ADD TO TEMPLATE)."
                 btn_template.setEnabled(reason == "")
-                btn_template.setToolTip(reason or ", ".join(f"{row['count']}x {row.get('name', row['id'])}"
-                                                            for row in templates[template_name]))
+                btn_template.setToolTip(reason or ", ".join(f"{row['count']}x {row.get('name', row['id'])}" for row in templates[template_name]))
             custom_names = [name for name in list_template_names(templates) if name not in TEMPLATE_NAMES]
             picked_pack = self.cmb_custom_pack.currentData()
             self.cmb_custom_pack.blockSignals(True)
@@ -756,8 +744,7 @@ class PlayersPage(QWidget):
                     pack_reason = "This pack is empty. Add items on the Library page (BUILD ITEM TEMPLATE)."
             self.btn_give_pack.setEnabled(pack_reason == "")
             if pack_name and not pack_reason:
-                self.btn_give_pack.setToolTip(", ".join(f"{row['count']}x {row.get('name', row['id'])}"
-                                                         for row in templates[pack_name]))
+                self.btn_give_pack.setToolTip(", ".join(f"{row['count']}x {row.get('name', row['id'])}" for row in templates[pack_name]))
             else:
                 self.btn_give_pack.setToolTip(pack_reason)
         except Exception as e:
@@ -855,8 +842,7 @@ class PlayersPage(QWidget):
             if not rows:
                 return
             entity_id = self._entity_id()
-            commands = [f'api:Request_Player_AddItem {{"id":{entity_id},"item":{{"id":{row["id"]},"count":{row["count"]}}}}}'
-                        for row in rows]
+            commands = [f'api:Request_Player_AddItem {{"id":{entity_id},"item":{{"id":{row["id"]},"count":{row["count"]}}}}}' for row in rows]
             server_actions.run_server_action(self, "player_loadout", f"Give the {template_name} loadout", commands,
                                              self._after_action(f"Loadout {template_name}"),
                                              explanation=f"Adds {len(rows)} item stack(s) to {self._player_label()}.")

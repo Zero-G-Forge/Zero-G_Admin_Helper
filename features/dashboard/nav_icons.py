@@ -353,8 +353,8 @@ def _draw_icon_pixmap(page_key, color):
 
 def build_nav_icon(page_key):
     """
-    Returns a QIcon for a nav button: grey when idle, cyan when selected (checked).
-    Returns an empty QIcon if drawing fails, so the button still shows its text.
+    Returns a QIcon for a nav button: grey when idle, cyan when selected (checked). Returns an empty QIcon if drawing fails, so the button still shows its
+    text.
     """
     try:
         icon = QIcon()
@@ -370,8 +370,7 @@ def build_nav_icon(page_key):
 
 def build_logo_pixmap(size=44):
     """
-    Draws the round header logo: an outer cyan ring, a dashed middle ring and a centre dot.
-    Returns an empty QPixmap if drawing fails.
+    Draws the round header logo: an outer cyan ring, a dashed middle ring and a centre dot. Returns an empty QPixmap if drawing fails.
     """
     try:
         ## Drawn 4 times larger, then scaled down, so the curved edges come out smooth.
@@ -405,11 +404,7 @@ def build_logo_pixmap(size=44):
             painter.drawEllipse(QRectF(full / 2 - dot / 2, full / 2 - dot / 2, dot, dot))
         finally:
             painter.end()
-        return pixmap.scaled(
-            size, size,
-            Qt.AspectRatioMode.KeepAspectRatio,
-            Qt.TransformationMode.SmoothTransformation,
-        )
+        return pixmap.scaled(size, size, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
     except Exception as e:
         print(f"[ERROR] NavIcons: Failed to draw header logo: {e}")
         return QPixmap()

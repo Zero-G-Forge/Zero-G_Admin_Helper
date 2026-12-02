@@ -1,13 +1,11 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - MOD MANAGER PAGE
 ## Layout follows the Mod Manager mock-up (Ray, Nov 29, 2026):
-## a toolbar (target picker, RELOAD ALL, OPEN PLUGINS FOLDER, STAGE UPDATE) across the top,
-## MY MODS (HOT-RELOAD) for Ray's own mods, OTHER MODS (LOAD AT STARTUP) for every other mod,
-## and a status line along the bottom.
-## The ZeroG hot-reload mod loader does not exist yet, so MY MODS stays empty and every button that
-## would reload, stop, start or stage a mod is turned off with the reason in its tooltip.
-## OTHER MODS only reads a Mods folder that is already on this PC (read-only). This page never talks to
-## the bridge, the network or the server.
+## a toolbar (target picker, RELOAD ALL, OPEN PLUGINS FOLDER, STAGE UPDATE) across the top, MY MODS (HOT-RELOAD) for Ray's own mods, OTHER MODS (LOAD AT
+## STARTUP) for every other mod, and a status line along the bottom.
+## The ZeroG hot-reload mod loader does not exist yet, so MY MODS stays empty and every button that would reload, stop, start or stage a mod is turned off
+## with the reason in its tooltip.
+## OTHER MODS only reads a Mods folder that is already on this PC (read-only). This page never talks to the bridge, the network or the server.
 ## ==========================================
 
 # region Imports
@@ -59,11 +57,7 @@ STATUS_TEXT = "Loader: not installed     |     Pending restart changes: 0     | 
 LOCAL_MODS_SETTING = "local_mods_folder"
 
 ## Where a Mods folder could sit inside the downloaded server files, relative to the scenario folder.
-DOWNLOADED_MODS_FOLDERS = (
-    ("mods",),
-    ("save", "Content", "Mods"),
-    ("scenario", "Content", "Mods"),
-)
+DOWNLOADED_MODS_FOLDERS = (("mods",), ("save", "Content", "Mods"), ("scenario", "Content", "Mods"))
 
 # endregion
 
@@ -182,8 +176,7 @@ class ModManagerPage(QWidget):
             self.tbl_other_mods.setRowCount(0)
             mod_names = []
             if self.local_mods_folder:
-                mod_names = sorted(name for name in os.listdir(self.local_mods_folder)
-                                   if os.path.isdir(os.path.join(self.local_mods_folder, name)))
+                mod_names = sorted(name for name in os.listdir(self.local_mods_folder) if os.path.isdir(os.path.join(self.local_mods_folder, name)))
             for mod_name in mod_names:
                 self._add_other_mod_row(mod_name, self._read_mod_version(os.path.join(self.local_mods_folder, mod_name)))
 

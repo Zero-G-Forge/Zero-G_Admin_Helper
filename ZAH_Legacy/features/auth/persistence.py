@@ -65,8 +65,7 @@ def load_secure_data(file_path):
 
 def is_session_valid(expiry_days=365):
     """
-    Checks if a valid session token exists and hasn't expired.
-    Returns True if session is valid, False otherwise.
+    Checks if a valid session token exists and hasn't expired. Returns True if session is valid, False otherwise.
     """
     if not os.path.exists(SESSION_FILE):
         return False
@@ -98,8 +97,7 @@ def check_for_persistent_user():
 
 def clear_login_session():
     """
-    Drops the saved admin login so the startup screen asks for credentials again.
-    ZeroGBridge server profiles and their tokens are not removed.
+    Drops the saved admin login so the startup screen asks for credentials again. ZeroGBridge server profiles and their tokens are not removed.
     """
     if os.path.exists(SESSION_FILE):
         try:
@@ -131,10 +129,7 @@ def clear_login_session():
 def save_session(username):
     """Saves a new session token to disk."""
     ensure_data_dir()
-    data = {
-        "username": username,
-        "timestamp": datetime.now().isoformat()
-    }
+    data = {"username": username, "timestamp": datetime.now().isoformat()}
     with open(SESSION_FILE, 'w') as f:
         json.dump(data, f)
     print(f"[SUCCESS] Session saved for {username}")

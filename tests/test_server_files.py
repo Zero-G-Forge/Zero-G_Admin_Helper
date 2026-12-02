@@ -8,8 +8,8 @@
 ##   - the Settings page button states, offscreen
 ##   - the download keeps running after Settings is closed and rebuilt, and CANCEL still works
 ## Run from the app root:  QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest tests -q
-## Nothing here touches data/ or any real server: settings and downloads go to a temporary folder,
-## and the "server" is a local process with a made-up test token.
+## Nothing here touches data/ or any real server: settings and downloads go to a temporary folder, and the "server" is a local process with a made-up test
+## token.
 ## =====================================================================
 
 # region Imports
@@ -769,11 +769,9 @@ def test_catalog_and_named_download_against_real_core(tmp_path, qapp):
         assert catalog["current"]["save"] == "TestSave"
         assert catalog["originScenario"] == "Ascension-Reborn"
 
-        first = run_worker(profile, {
-            "scenario": "Ascension-Reborn",
-            "save": "TestSave",
-            "types": {"ecf": True, "yaml": False, "csv": False, "images": False},
-        })
+        first = run_worker(
+            profile, {"scenario": "Ascension-Reborn", "save": "TestSave", "types": {"ecf": True, "yaml": False, "csv": False, "images": False}}
+        )
         assert first["failed"] is None, first["failed"]
         summary = first["ok"]
         assert summary["scenario"] == "Ascension-Reborn"
@@ -783,11 +781,9 @@ def test_catalog_and_named_download_against_real_core(tmp_path, qapp):
         assert not any(name.endswith(".jpg") for _, _, names in os.walk(folder) for name in names)
         assert not os.path.exists(os.path.join(folder, "scenario", "gameoptions.yaml"))
 
-        second = run_worker(profile, {
-            "scenario": "Stranded at Nemesis (Survival Challenge)",
-            "save": "TestSave",
-            "types": dict(download_settings.DEFAULT_TYPES),
-        })
+        second = run_worker(
+            profile, {"scenario": "Stranded at Nemesis (Survival Challenge)", "save": "TestSave", "types": dict(download_settings.DEFAULT_TYPES)}
+        )
         assert second["failed"] is None, second["failed"]
         nest = file_store.scenario_folder("Stranded at Nemesis (Survival Challenge)")
         assert second["ok"]["folder"] == nest

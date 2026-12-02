@@ -1,7 +1,6 @@
 ## ==========================================
 ## TEST: tests/test_pda_view.py
-## DESCRIPTION: Checks that PdaView puts the filter box and chapter tree on the
-## left of a splitter, the field form on the right, and fills the form when a
+## DESCRIPTION: Checks that PdaView puts the filter box and chapter tree on the left of a splitter, the field form on the right, and fills the form when a
 ## chapter is selected.
 ## A typed field is sent out with its YAML path.
 ## Clicking a key box is sent out with its YAML path and the key.
@@ -24,14 +23,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from PyQt6.QtWidgets import (
-    QApplication,
-    QComboBox,
-    QLabel,
-    QLineEdit,
-    QSpinBox,
-    QSplitter,
-)
+from PyQt6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QSpinBox, QSplitter
 
 from features.pda_editor.pda_form import NodeForm
 from features.pda_editor.pda_view import PdaView
@@ -50,11 +42,7 @@ def qapp():
 def sample_view():
     """Two FAQ chapters, one already named."""
     return PdaView(
-        {"pda_a": "Alpha", "pda_b": "Beta"},
-        [
-            {"ChapterTitle": "pda_a", "Category": "FAQ", "PlayerLevel": 3},
-            {"ChapterTitle": "pda_b", "Category": "FAQ"},
-        ],
+        {"pda_a": "Alpha", "pda_b": "Beta"}, [{"ChapterTitle": "pda_a", "Category": "FAQ", "PlayerLevel": 3}, {"ChapterTitle": "pda_b", "Category": "FAQ"}]
     )
 
 
@@ -75,8 +63,7 @@ def child_item(tree, cat_row, ch_row):
 
 
 def cell(form, row, col):
-    """The widget at that grid cell, a
-    QLabel or a QLineEdit."""
+    """The widget at that grid cell, a QLabel or a QLineEdit."""
     item = form.grid.itemAtPosition(row, col)
     assert item is not None
     widget = item.widget()
@@ -169,10 +156,7 @@ def test_set_data_reloads_the_tree_and_clears_the_form(qapp):
     view = sample_view()
     view.tree.setCurrentItem(child_item(view.tree, 0, 0))
     assert view.form.row == 3
-    view.set_data(
-        {"pda_c": "Gamma"},
-        [{"ChapterTitle": "pda_c", "Category": "Tutorial"}],
-    )
+    view.set_data({"pda_c": "Gamma"}, [{"ChapterTitle": "pda_c", "Category": "Tutorial"}])
     assert view.form.row == 0
     assert view.tree.topLevelItemCount() == 1
     assert top_item(view.tree, 0).text(0) == "Read First"
@@ -184,13 +168,7 @@ def test_set_data_reloads_the_tree_and_clears_the_form(qapp):
 
 def test_set_data_opens_read_first(qapp):
     view = PdaView()
-    view.set_data(
-        {"pda_t": "T", "pda_a": "A"},
-        [
-            {"ChapterTitle": "pda_t", "Category": "Tutorial"},
-            {"ChapterTitle": "pda_a", "Category": "FAQ"},
-        ],
-    )
+    view.set_data({"pda_t": "T", "pda_a": "A"}, [{"ChapterTitle": "pda_t", "Category": "Tutorial"}, {"ChapterTitle": "pda_a", "Category": "FAQ"}])
     item = top_item(view.tree, 0)
     assert item.text(0) == "Read First"
     assert item.isExpanded()
@@ -204,45 +182,19 @@ def test_set_data_opens_read_first(qapp):
 # region YAML path
 
 def test_editing_emits_the_chapter_path(qapp):
-    view = PdaView(
-        {"pda_a": "Alpha"},
-        [
-            {
-                "ChapterTitle": "pda_a",
-                "Category": "FAQ",
-            },
-        ],
-    )
+    view = PdaView({"pda_a": "Alpha"}, [{"ChapterTitle": "pda_a", "Category": "FAQ"}])
     seen = []
     view.yaml_field_edited.connect(lambda path, field, value: seen.append((path, field, value)))
     view.tree.setCurrentItem(child_item(view.tree, 0, 0))
     cat = field_row(view.form, "Category")
     box = combo(view.form, cat, 1)
     box.setCurrentText("Tutorial")
-    assert seen == [
-        (
-            [("ChapterTitle", "pda_a")],
-            "Category",
-            "Tutorial",
-        )
-    ]
+    assert seen == [([("ChapterTitle", "pda_a")], "Category", "Tutorial")]
 
 
 def test_editing_a_task_emits_the_task_path(qapp):
     view = PdaView(
-        {"pda_a": "Alpha", "pda_t": "Task"},
-        [
-            {
-                "ChapterTitle": "pda_a",
-                "Category": "FAQ",
-                "Tasks": [
-                    {
-                        "TaskTitle": "pda_t",
-                        "PictureFile": "t.jpg",
-                    },
-                ],
-            },
-        ],
+        {"pda_a": "Alpha", "pda_t": "Task"}, [{"ChapterTitle": "pda_a", "Category": "FAQ", "Tasks": [{"TaskTitle": "pda_t", "PictureFile": "t.jpg"}]}]
     )
     seen = []
     view.yaml_field_edited.connect(lambda path, field, value: seen.append((path, field, value)))
@@ -256,28 +208,11 @@ def test_editing_a_task_emits_the_task_path(qapp):
     assert isinstance(box, QLineEdit)
     box.setText("new.jpg")
     box.editingFinished.emit()
-    assert seen == [
-        (
-            [
-                ("ChapterTitle", "pda_a"),
-                ("TaskTitle", "pda_t"),
-            ],
-            "PictureFile",
-            "new.jpg",
-        )
-    ]
+    assert seen == [([("ChapterTitle", "pda_a"), ("TaskTitle", "pda_t")], "PictureFile", "new.jpg")]
 
 
 def test_clicking_a_key_emits_the_chapter_path(qapp):
-    view = PdaView(
-        {"pda_a": "Alpha"},
-        [
-            {
-                "ChapterTitle": "pda_a",
-                "Category": "FAQ",
-            },
-        ],
-    )
+    view = PdaView({"pda_a": "Alpha"}, [{"ChapterTitle": "pda_a", "Category": "FAQ"}])
     seen = []
     view.yaml_key_clicked.connect(lambda path, field, key: seen.append((path, field, key)))
     view.tree.setCurrentItem(child_item(view.tree, 0, 0))
@@ -285,30 +220,12 @@ def test_clicking_a_key_emits_the_chapter_path(qapp):
     box = cell(view.form, title, 2)
     assert isinstance(box, ClickableLabel)
     box.clicked.emit()
-    assert seen == [
-        (
-            [("ChapterTitle", "pda_a")],
-            "ChapterTitle",
-            "pda_a",
-        )
-    ]
+    assert seen == [([("ChapterTitle", "pda_a")], "ChapterTitle", "pda_a")]
 
 
 def test_clicking_a_task_key_emits_the_task_path(qapp):
     view = PdaView(
-        {"pda_a": "Alpha", "pda_t": "Task"},
-        [
-            {
-                "ChapterTitle": "pda_a",
-                "Category": "FAQ",
-                "Tasks": [
-                    {
-                        "TaskTitle": "pda_t",
-                        "PictureFile": "t.jpg",
-                    },
-                ],
-            },
-        ],
+        {"pda_a": "Alpha", "pda_t": "Task"}, [{"ChapterTitle": "pda_a", "Category": "FAQ", "Tasks": [{"TaskTitle": "pda_t", "PictureFile": "t.jpg"}]}]
     )
     seen = []
     view.yaml_key_clicked.connect(lambda path, field, key: seen.append((path, field, key)))
@@ -321,15 +238,6 @@ def test_clicking_a_task_key_emits_the_task_path(qapp):
     box = cell(view.form, row, 2)
     assert isinstance(box, ClickableLabel)
     box.clicked.emit()
-    assert seen == [
-        (
-            [
-                ("ChapterTitle", "pda_a"),
-                ("TaskTitle", "pda_t"),
-            ],
-            "TaskTitle",
-            "pda_t",
-        )
-    ]
+    assert seen == [([("ChapterTitle", "pda_a"), ("TaskTitle", "pda_t")], "TaskTitle", "pda_t")]
 
 # endregion

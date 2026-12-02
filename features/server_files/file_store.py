@@ -1,7 +1,6 @@
 ## =====================================================================
 ## MODULE: features/server_files/file_store.py
-## DESCRIPTION: Where the downloaded server files live on this PC, and the checks that keep every
-## write inside that folder. Layout, mirroring the server:
+## DESCRIPTION: Where the downloaded server files live on this PC, and the checks that keep every write inside that folder. Layout, mirroring the server:
 ##   data/server_files/<scenario name>/scenario/<path on the server>
 ##   data/server_files/<scenario name>/save/<path on the server>
 ##   data/server_files/<scenario name>/_manifest.json   (what was pulled, used to skip unchanged files)
@@ -58,8 +57,7 @@ def scenario_folder(scenario_name):
 
 ## Returns the full local path for a server-relative path, or None when the path is unsafe.
 ## The server is trusted, but a bug or a hostile server must still never write outside the download folder:
-## so absolute paths, drive letters, "..", empty parts and odd characters are refused, and the final path
-## must be inside base_folder.
+## so absolute paths, drive letters, "..", empty parts and odd characters are refused, and the final path must be inside base_folder.
 def local_target_path(base_folder, relative_path):
     if not isinstance(relative_path, str) or not relative_path or len(relative_path) > 260:
         return None

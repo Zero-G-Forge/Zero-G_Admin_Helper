@@ -1,13 +1,13 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - STRUCTURES PAGE
 ## Layout follows .scratchpad/.conceptual/Concept_11-17/Structures.jpg:
-## STRUCTURES table with ALL / BA / CV / SV / HV filters on the left, a structure count bar under it,
-## STRUCTURE DETAIL with TELEPORT TO, SET FACTION and DESTROY on the right.
+## STRUCTURES table with ALL / BA / CV / SV / HV filters on the left, a structure count bar under it, STRUCTURE DETAIL with TELEPORT TO, SET FACTION and
+## DESTROY on the right.
 ## Layout only for now: there is no structure data source yet, so everything shows "--" or "nothing yet".
 ## All three detail buttons stay greyed out; each one changes the server and gets its own step with Ray's OK.
 ## Wired (Nov 22, 2026): the table comes from the read-only gents list (every 30 s while open), filtered here.
-## TELEPORT TO moves a picked online player next to the structure (api:Request_Entity_Teleport or
-## api:Request_Entity_ChangePlayfield); DESTROY sends api:Request_Entity_Destroy. Both go through the Safety Flow.
+## TELEPORT TO moves a picked online player next to the structure (api:Request_Entity_Teleport or api:Request_Entity_ChangePlayfield); DESTROY sends
+## api:Request_Entity_Destroy. Both go through the Safety Flow.
 ## SET FACTION stays off (see SET_FACTION_TIP).
 ## ==========================================
 
@@ -32,19 +32,14 @@ from features.shared.qt_types import horizontal_header, vertical_header
 
 # region Constants
 
-## Type filters in mockup order: ALL, then the Empyrion structure types
-## (BA = base, CV = capital vessel, SV = small vessel, HV = hover vessel).
+## Type filters in mockup order: ALL, then the Empyrion structure types (BA = base, CV = capital vessel, SV = small vessel, HV = hover vessel).
 STRUCTURE_FILTERS = ["ALL", "BA", "CV", "SV", "HV"]
 
 ## Columns of the STRUCTURES table, as in the mockup.
 STRUCTURE_COLUMNS = ["TYPE", "NAME", "OWNER", "FACTION", "BLOCKS", "PLAYFIELD", "STATUS"]
 
 ## Detail buttons: (text, CSS object name). DESTROY is red.
-STRUCTURE_ACTIONS = [
-    ("TELEPORT TO", "DashActionButton"),
-    ("SET FACTION", "DashActionButton"),
-    ("DESTROY", "ChatWarnButton"),
-]
+STRUCTURE_ACTIONS = [("TELEPORT TO", "DashActionButton"), ("SET FACTION", "DashActionButton"), ("DESTROY", "ChatWarnButton")]
 
 ## Why SET FACTION stays off.
 SET_FACTION_TIP = "Not possible from the server: the mod API has no request to change a structure's faction."
@@ -171,8 +166,7 @@ class StructuresPage(QWidget):
         self.lbl_structure_owner = QLabel("OWNER:  --")
         self.lbl_structure_blocks = QLabel("BLOCKS:  --")
         self.lbl_structure_devices = QLabel("DEVICES:  --")
-        for lbl_info in (self.lbl_structure_id, self.lbl_structure_owner,
-                         self.lbl_structure_blocks, self.lbl_structure_devices):
+        for lbl_info in (self.lbl_structure_id, self.lbl_structure_owner, self.lbl_structure_blocks, self.lbl_structure_devices):
             lbl_info.setObjectName("PlayerInfoLabel")
             detail_layout.addWidget(lbl_info)
         detail_layout.addStretch()

@@ -1,16 +1,8 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - PDA FIELD CHOICES
-## Fixed lists for PDA form fields that
-## only have a few options. The lists
-## follow the eWPDA guide. NodeForm uses
-## a dropdown when the field name is in
-## FIELD_CHOICES. If the current value
-## is not in the list, it is added so
-## nothing is lost. Integer fields, such
-## as PlayerLevel, use a spin box.
-## If the YAML value is not an int, the
-## form keeps a type-in box so nothing
-## is lost. No files are written.
+## Fixed lists for PDA form fields that only have a few options. The lists follow the eWPDA guide. NodeForm uses a dropdown when the field name is in
+## FIELD_CHOICES. If the current value is not in the list, it is added so nothing is lost. Integer fields, such as PlayerLevel, use a spin box.
+## If the YAML value is not an int, the form keeps a type-in box so nothing is lost. No files are written.
 ## ==========================================
 
 # region Lists
@@ -18,61 +10,27 @@
 
 ## When a chapter can be started.
 ## eWPDA guide pages 17 and 19.
-ACTIVATABLE = (
-    "Never",
-    "Always",
-    "ByLevel",
-    "WhenRewarded",
-    "ByReputation",
-    "ByCredits",
-)
+ACTIVATABLE = ("Never", "Always", "ByLevel", "WhenRewarded", "ByReputation", "ByCredits")
 
-## When a chapter can be seen. Same as
-## Activatable, plus WhenChecked and
-## WhileCompleted. eWPDA pages 17, 19.
-VISIBILITY = ACTIVATABLE + (
-    "WhenChecked",
-    "WhileCompleted",
-)
+## When a chapter can be seen. Same as Activatable, plus WhenChecked and WhileCompleted. eWPDA pages 17, 19.
+VISIBILITY = ACTIVATABLE + ("WhenChecked", "WhileCompleted")
 
-## In-game category tab keys, same as
-## CATEGORY_TABS in pda_tree.py.
-## eWPDA page 12 also lists four more
-## names that are outdated or unused
-## here, so they are left out.
-CATEGORY = (
-    "Tutorial",
-    "SoloMission",
-    "FAQ",
-    "JourneyBook",
-)
+## In-game category tab keys, same as CATEGORY_TABS in pda_tree.py.
+## eWPDA page 12 also lists four more names that are outdated or unused here, so they are left out.
+CATEGORY = ("Tutorial", "SoloMission", "FAQ", "JourneyBook")
 
 ## ChapterActivation start-message mode.
 ## eWPDA guide page 19.
-ACTIVATION_MESSAGE_TYPE = (
-    "None",
-    "Info",
-    "MessageBox",
-    "Auto",
-)
+ACTIVATION_MESSAGE_TYPE = ("None", "Info", "MessageBox", "Auto")
 
-## NeedOne or NeedAll, used by Required
-## and NamesRequired on a Check.
+## NeedOne or NeedAll, used by Required and NamesRequired on a Check.
 ## eWPDA guide pages 26 and 35.
-NEED_ONE_OR_ALL = (
-    "NeedOne",
-    "NeedAll",
-)
+NEED_ONE_OR_ALL = ("NeedOne", "NeedAll")
 
 ## Yes/no fields in PDA.yaml.
-YES_NO = (
-    "true",
-    "false",
-)
+YES_NO = ("true", "false")
 
-## Yes/no field names from the eWPDA
-## chapter, task, and action forms,
-## plus a few ChapterActivation flags.
+## Yes/no field names from the eWPDA chapter, task, and action forms, plus a few ChapterActivation flags.
 YES_NO_FIELDS = (
     "NoSkip",
     "HideTasks",
@@ -93,59 +51,45 @@ YES_NO_FIELDS = (
 # region Numbers
 
 ## Integer fields that get a spin box.
-## The pair is (low, high). If the current
-## value is outside that range, the range
-## grows so nothing is lost.
-## Fields usually hidden inside skipped
-## blocks are still listed, ready for later.
+## The pair is (low, high). If the current value is outside that range, the range grows so nothing is lost.
+## Fields usually hidden inside skipped blocks are still listed, ready for later.
 
 ## eWPDA page 17: number, default 1.
-## No max is given. This scenario goes
-## to 25; 100 leaves room to spare.
+## No max is given. This scenario goes to 25; 100 leaves room to spare.
 PLAYER_LEVEL_RANGE = (1, 100)
 
 ## eWPDA page 17: number, default 0.
-## No max is given. Credits can be in
-## the millions, so the high end is large.
+## No max is given. Credits can be in the millions, so the high end is large.
 PLAYER_CREDITS_RANGE = (0, 999999999)
 
 ## eWPDA pages 17 and 19: default 0.
-## The reputation table goes to 30000
-## (Honored).
+## The reputation table goes to 30000 (Honored).
 REPUTATION_LEVEL_RANGE = (0, 30000)
 
 ## eWPDA page 21: 0-99999, default 0.
 ## Also seen on a few chapters.
 START_DELAY_RANGE = (0, 99999)
 
-## eWPDA page 26: a count, or the
-## WaitAction countdown. No max given.
+## eWPDA page 26: a count, or the WaitAction countdown. No max given.
 ## This scenario goes to 250000.
 AMOUNT_RANGE = (0, 999999)
 
-## eWPDA page 26: DialogOption (0 is
-## ESC) or a PlayerLevelUp level.
+## eWPDA page 26: DialogOption (0 is ESC) or a PlayerLevelUp level.
 VALUE_RANGE = (0, 99999)
 
 ## eWPDA page 26: meters to the target.
-## No range given. This scenario goes
-## to 2500.
+## No range given. This scenario goes to 2500.
 TRIGGER_DISTANCE_RANGE = (0, 99999)
 
-## eWPDA pages 26 and 35: -1 means the
-## waypoint is always visible. This
-## scenario goes to 100000.
+## eWPDA pages 26 and 35: -1 means the waypoint is always visible. This scenario goes to 100000.
 GUIDING_DISTANCE_RANGE = (-1, 100000)
 
 ## eWPDA page 20, usually inside
-## RepeatConditions, which the form
-## still skips.
+## RepeatConditions, which the form still skips.
 NUM_REPEATS_RANGE = (0, 9999)
 DELAY_RANGE = (0, 99999)
 
-## eWPDA page 22, usually inside Rewards,
-## which the form still skips. Meta for
-## Tokens is 1-9999.
+## eWPDA page 22, usually inside Rewards, which the form still skips. Meta for Tokens is 1-9999.
 COUNT_RANGE = (0, 999999)
 META_RANGE = (1, 9999)
 
@@ -185,8 +129,7 @@ for _name in YES_NO_FIELDS:
 
 
 def choice_text(value):
-    """A combo item string. Bools become
-    true or false, to match PDA.yaml."""
+    """A combo item string. Bools become true or false, to match PDA.yaml."""
     if value is True:
         return "true"
     if value is False:
@@ -195,8 +138,7 @@ def choice_text(value):
 
 
 def int_value(value):
-    """A whole number for a spin box, or
-    None if the YAML value is not an int."""
+    """A whole number for a spin box, or None if the YAML value is not an int."""
     if isinstance(value, bool):
         return None
     if isinstance(value, int):
@@ -205,10 +147,7 @@ def int_value(value):
 
 
 def spin_range(field, value):
-    """The low and high for a spin box.
-    If the current int is outside the
-    usual range, the range grows so
-    nothing is lost."""
+    """The low and high for a spin box. If the current int is outside the usual range, the range grows so nothing is lost."""
     low, high = NUMBER_FIELDS[field]
     if value < low:
         low = value

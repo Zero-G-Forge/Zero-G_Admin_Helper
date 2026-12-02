@@ -1,9 +1,8 @@
 ## =====================================================================
 ## MODULE: features/server_files/download_settings.py
-## DESCRIPTION: Remembers, per server, which scenario and save the Settings download
-## should pull, and which file types to include. Local only (data/download_settings.json).
-## Fail closed: a missing or bad file, or a bad name, falls back to the server-reported pair
-## and to every allowed type. Nothing here talks to the server.
+## DESCRIPTION: Remembers, per server, which scenario and save the Settings download should pull, and which file types to include. Local only
+## (data/download_settings.json).
+## Fail closed: a missing or bad file, or a bad name, falls back to the server-reported pair and to every allowed type. Nothing here talks to the server.
 ## =====================================================================
 
 # region Imports
@@ -17,25 +16,17 @@ from typing import TypeGuard
 
 # region Constants
 
-DOWNLOAD_SETTINGS_FILE = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-    "data", "download_settings.json")
+DOWNLOAD_SETTINGS_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "data", "download_settings.json")
 
 ## File-type groups the picker can include or skip. "yaml" covers both .yaml and .yml.
 ## "blueprints" is the Prefabs .epb files (core 1.6.6 or later).
 FILE_TYPE_KEYS = ("ecf", "yaml", "csv", "images", "blueprints")
-FILE_TYPE_EXTENSIONS = {
-    "ecf": (".ecf",),
-    "yaml": (".yaml", ".yml"),
-    "csv": (".csv",),
-    "images": (".jpg", ".jpeg", ".png"),
-    "blueprints": (".epb",),
-}
+FILE_TYPE_EXTENSIONS = {"ecf": (".ecf",), "yaml": (".yaml", ".yml"), "csv": (".csv",), "images": (".jpg", ".jpeg", ".png"), "blueprints": (".epb",)}
 
 DEFAULT_TYPES = {key: True for key in FILE_TYPE_KEYS}
 
-## Used only when they appear in the server's catalog list, and only when there is no
-## saved choice and no detected origin. The two pickers stay independent.
+## Used only when they appear in the server's catalog list, and only when there is no saved choice and no detected origin. The two pickers stay
+## independent.
 PREFERRED_SCENARIO = "Ascension-Reborn"
 PREFERRED_SAVE = "Zero-G Server - Season 4"
 
@@ -44,8 +35,8 @@ PREFERRED_SAVE = "Zero-G Server - Season 4"
 
 # region Name and Type Checks
 
-## Same rules as the bridge's IsPlainFolderName: no separators, no ".." or ".", no control
-## characters, no Windows reserved punctuation. Spaces inside the name are allowed.
+## Same rules as the bridge's IsPlainFolderName: no separators, no ".." or ".", no control characters, no Windows reserved punctuation. Spaces inside the
+## name are allowed.
 def is_plain_folder_name(name) -> TypeGuard[str]:
     if not isinstance(name, str):
         return False
@@ -59,8 +50,7 @@ def is_plain_folder_name(name) -> TypeGuard[str]:
     return True
 
 
-## Extensions to download for a types dictionary. Missing keys default to on, so a
-## newly added type is not silently skipped. Unknown keys are ignored.
+## Extensions to download for a types dictionary. Missing keys default to on, so a newly added type is not silently skipped. Unknown keys are ignored.
 def allowed_extensions(types):
     chosen = set()
     source = types if isinstance(types, dict) else {}
@@ -84,8 +74,8 @@ def types_from_saved(types):
 
 
 
-## First name that is actually in the catalog list. Used by the Settings combos so a
-## saved choice, a detected origin, and the preferred defaults are all optional.
+## First name that is actually in the catalog list. Used by the Settings combos so a saved choice, a detected origin, and the preferred defaults are all
+## optional.
 def first_available_name(names, *preferences):
     catalog = list(names) if names else []
     for value in preferences:
@@ -163,8 +153,8 @@ def save_server_download_settings(server_name, scenario=None, save=None, types=N
         return False
 
 
-## Selection handed to the download worker. None means "use the server-reported pair
-## and every file type" (the old behaviour, and the fail-closed fallback).
+## Selection handed to the download worker. None means "use the server-reported pair and every file type" (the old behaviour, and the fail-closed
+## fallback).
 def selection_for_download(server_name, picker_ready, scenario, save, types):
     if not picker_ready:
         return None
@@ -173,11 +163,6 @@ def selection_for_download(server_name, picker_ready, scenario, save, types):
     chosen_types = types_from_saved(types)
     if not any(chosen_types.values()):
         return None
-    return {
-        "server_name": server_name if isinstance(server_name, str) else "",
-        "scenario": scenario.strip(),
-        "save": save.strip(),
-        "types": chosen_types,
-    }
+    return {"server_name": server_name if isinstance(server_name, str) else "", "scenario": scenario.strip(), "save": save.strip(), "types": chosen_types}
 
 # endregion

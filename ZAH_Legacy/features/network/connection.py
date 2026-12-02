@@ -28,8 +28,7 @@ def describe_game_check_failure(ip, port, err):
 
 def check_game_server(ip, port, timeout=GAME_CHECK_TIMEOUT):
     """
-    Live check that the game port accepts TCP. This does not speak to ZeroGBridge
-    and does not send auth:<token>. Returns (True, None) or (False, error).
+    Live check that the game port accepts TCP. This does not speak to ZeroGBridge and does not send auth:<token>. Returns (True, None) or (False, error).
     """
     label = f"{ip}:{port}"
     print(f"[STATUS] Checking game server {label} is up (timeout {timeout:.0f}s)...")
@@ -45,10 +44,8 @@ def check_game_server(ip, port, timeout=GAME_CHECK_TIMEOUT):
 
 def is_network_ready(config_path=None, timeout=GAME_CHECK_TIMEOUT):
     """
-    Performs a diagnostic ping of the game port to verify the server is up.
-    Returns True if that port accepts TCP, False otherwise.
-    Reads the active profile, including a server_config.json that was just
-    migrated from the single-server format. This does not open ZeroGBridge.
+    Performs a diagnostic ping of the game port to verify the server is up. Returns True if that port accepts TCP, False otherwise. Reads the active
+    profile, including a server_config.json that was just migrated from the single-server format. This does not open ZeroGBridge.
     """
     try:
         config = get_active_profile(config_path)
@@ -231,11 +228,7 @@ class NetworkWizardOverlay(QDialog):
         # File > Log into another server leaves this False and saves after the
         # cockpit shows the result dialog.
         if self.persist_profile:
-            add_server_profile(
-                config_data["input_ip"],
-                config_data["input_port"],
-                config_data["input_pass"],
-            )
+            add_server_profile(config_data["input_ip"], config_data["input_port"], config_data["input_pass"])
             print("[SUCCESS] Network configuration saved as a server profile.")
         else:
             print("[STATUS] Wizard handed the server to the cockpit. It is not saved yet.")

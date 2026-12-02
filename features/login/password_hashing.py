@@ -1,7 +1,6 @@
 ## =====================================================================
 ## MODULE: features/login/password_hashing.py
-## DESCRIPTION: Turns a password into a salted scrypt hash, and checks a
-## typed password against a saved hash. The real password is never stored.
+## DESCRIPTION: Turns a password into a salted scrypt hash, and checks a typed password against a saved hash. The real password is never stored.
 ## =====================================================================
 
 # region Imports
@@ -36,10 +35,7 @@ def hash_password(password_text):
         return None
     try:
         salt = secrets.token_bytes(SALT_BYTES)
-        password_hash = hashlib.scrypt(
-            password_text.encode("utf-8"), salt=salt,
-            n=SCRYPT_N, r=SCRYPT_R, p=SCRYPT_P,
-        )
+        password_hash = hashlib.scrypt(password_text.encode("utf-8"), salt=salt, n=SCRYPT_N, r=SCRYPT_R, p=SCRYPT_P)
         ## .hex() turns raw bytes into readable letters and numbers for the JSON file.
         return salt.hex(), password_hash.hex()
     except Exception as e:
@@ -52,10 +48,7 @@ def check_password(password_text, salt_hex, hash_hex):
     if not password_text or not salt_hex or not hash_hex:
         return False
     try:
-        test_hash = hashlib.scrypt(
-            password_text.encode("utf-8"), salt=bytes.fromhex(salt_hex),
-            n=SCRYPT_N, r=SCRYPT_R, p=SCRYPT_P,
-        )
+        test_hash = hashlib.scrypt(password_text.encode("utf-8"), salt=bytes.fromhex(salt_hex), n=SCRYPT_N, r=SCRYPT_R, p=SCRYPT_P)
         return hmac.compare_digest(test_hash.hex(), hash_hex)
     except Exception as e:
         print(f"[ERROR] PasswordHashing: Could not check password: {e}")

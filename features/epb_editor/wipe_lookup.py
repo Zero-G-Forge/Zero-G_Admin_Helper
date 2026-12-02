@@ -1,7 +1,6 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - WIPE LOOKUP
-## Finds which playfields place a blueprint (prefab), so
-## the wipe button only offers the playfields that matter.
+## Finds which playfields place a blueprint (prefab), so the wipe button only offers the playfields that matter.
 ## Read-only: it only reads the downloaded server files.
 ## ==========================================
 
@@ -63,8 +62,7 @@ def read_group_users(scenario_folder):
 # region Prefab Group
 
 ## The group name stored inside a blueprint, or None.
-## It is the known group name found first in the header,
-## written as one length byte and then the text.
+## It is the known group name found first in the header, written as one length byte and then the text.
 def read_group_of_prefab(path, known_groups):
     try:
         with open(path, "rb") as handle:
@@ -89,8 +87,7 @@ def read_group_of_prefab(path, known_groups):
 # region Sector Names
 
 ## {template: [playfield names]} from Sectors.yaml.
-## The game's playfield name is the sector name, not the
-## template folder name.
+## The game's playfield name is the sector name, not the template folder name.
 def read_sector_playfields(scenario_folder):
     names = {}
     path = os.path.join(scenario_folder, "Sectors", "Sectors.yaml")

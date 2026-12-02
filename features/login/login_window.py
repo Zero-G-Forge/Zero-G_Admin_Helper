@@ -6,9 +6,7 @@
 
 # region Imports
 
-from PyQt6.QtWidgets import (
-    QDialog, QVBoxLayout, QLabel, QLineEdit, QPushButton, QHBoxLayout, QApplication, QCheckBox, QComboBox
-)
+from PyQt6.QtWidgets import QDialog, QVBoxLayout, QLabel, QLineEdit, QPushButton, QHBoxLayout, QApplication, QCheckBox, QComboBox
 from PyQt6.QtCore import Qt
 from features.login.owner_login import check_owner_login
 from features.login.online_login import check_online_login

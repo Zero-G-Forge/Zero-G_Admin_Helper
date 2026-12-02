@@ -1,6 +1,5 @@
 """
-Telemetry Parser Engine for Zero-G Admin Helper.
-Ingests, validates, and transforms JSON stream packets received from ZeroGBridge.
+Telemetry Parser Engine for Zero-G Admin Helper. Ingests, validates, and transforms JSON stream packets received from ZeroGBridge.
 """
 
 import json
@@ -15,9 +14,8 @@ class TelemetryParser:
     @staticmethod
     def parse_raw_line(line: str) -> Optional[Dict[str, Any]]:
         """
-        Parses a raw line string into a structured dictionary.
-        Returns None if the line is empty or malformed. A leading UTF-8 BOM is still
-        ignored defensively (older bridge builds emitted one on the first packet).
+        Parses a raw line string into a structured dictionary. Returns None if the line is empty or malformed. A leading UTF-8 BOM is still ignored
+        defensively (older bridge builds emitted one on the first packet).
         """
         if not line or not line.strip():
             return None
@@ -36,8 +34,7 @@ class TelemetryParser:
     @classmethod
     def extract_metric(cls, data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         """
-        Extracts and normalizes live server metrics from a METRIC packet.
-        Parses cpu, ram, fps, heap, players, and uptime with defensive fallbacks.
+        Extracts and normalizes live server metrics from a METRIC packet. Parses cpu, ram, fps, heap, players, and uptime with defensive fallbacks.
         """
         if data.get("type") != "METRIC":
             return None

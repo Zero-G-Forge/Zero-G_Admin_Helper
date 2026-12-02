@@ -1,12 +1,11 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - CHAT PAGE
 ## Layout follows .scratchpad/.conceptual/Concept_11-17/Chat.jpg:
-## chat tabs (GLOBAL / FACTION / PRIVATE / DISCORD) over the message list and a REPLY AS SERVER box on the left,
-## WATCH WORDS and RECENT HITS on the right.
+## chat tabs (GLOBAL / FACTION / PRIVATE / DISCORD) over the message list and a REPLY AS SERVER box on the left, WATCH WORDS and RECENT HITS on the right.
 ## Layout only for now: there is no chat data source yet, so the lists show "nothing yet".
 ## SEND, WARN and MUTE stay greyed out; each one talks to the server and gets its own step with Ray's OK.
-## Wired (Nov 22, 2026): messages from the bridge's read-only chat:recent (core 1.6.3), polled every 5 s while open,
-## with names from plys. SEND (con:say / api:Request_InGameMessage_Faction / _SinglePlayer) and WARN go through the Safety Flow.
+## Wired (Nov 22, 2026): messages from the bridge's read-only chat:recent (core 1.6.3), polled every 5 s while open, with names from plys. SEND (con:say /
+## api:Request_InGameMessage_Faction / _SinglePlayer) and WARN go through the Safety Flow.
 ## WATCH WORDS are saved on this PC (chat_store.py). DISCORD and MUTE stay off (see DISCORD_TIP and MUTE_TIP).
 ## ==========================================
 
@@ -34,12 +33,7 @@ from features.shared.qt_types import layout_item_widget
 # region Constants
 
 ## Chat tabs in mockup order: (tab key, tab text). Message counts get added once there is data.
-CHAT_TABS = [
-    ("global", "GLOBAL"),
-    ("faction", "FACTION"),
-    ("private", "PRIVATE"),
-    ("discord", "DISCORD"),
-]
+CHAT_TABS = [("global", "GLOBAL"), ("faction", "FACTION"), ("private", "PRIVATE"), ("discord", "DISCORD")]
 
 ## Why DISCORD and MUTE stay off.
 DISCORD_TIP = "Not connected: ZAH has no Discord bot or webhook set up yet."

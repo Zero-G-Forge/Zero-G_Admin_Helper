@@ -19,13 +19,12 @@ from features.paths import DATA_DIR
 ## data/ is git-ignored, so these settings stay on this PC only.
 APP_SETTINGS_FILE = os.path.join(DATA_DIR, "app_settings.json")
 
-## The safe starting values. bridge_auto_connect is False so ZAH never
-## contacts the server unless the owner turns it on.
+## The safe starting values. bridge_auto_connect is False so ZAH never contacts the server unless the owner turns it on.
 DEFAULT_SETTINGS = {
     "bridge_auto_connect": False,
 
-    ## SERVER FILES (Settings page): when the last download finished (ISO text with time zone, "" = never)
-    ## and the local folder it went to ("" = none yet). Written by the download button.
+    ## SERVER FILES (Settings page): when the last download finished (ISO text with time zone, "" = never) and the local folder it went to ("" = none yet).
+    ## Written by the download button.
     "server_files_last_pulled": "",
     "server_files_local_folder": "",
 }
@@ -35,8 +34,7 @@ DEFAULT_SETTINGS = {
 
 # region Load & Save
 
-## Returns every setting as a dictionary. Missing keys get their default value,
-## so an old file from an earlier version still works.
+## Returns every setting as a dictionary. Missing keys get their default value, so an old file from an earlier version still works.
 def load_app_settings():
     settings = dict(DEFAULT_SETTINGS)
     try:

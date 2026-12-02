@@ -60,20 +60,12 @@ ACTION_ROLES = {
     "alert_ban": "admin",
 }
 
-## Major live changes keep CONFIRM and the 15 second delay. Everything else in ACTION_ROLES
-## runs at once after the role check, and is still written to the audit log.
+## Major live changes keep CONFIRM and the 15 second delay. Everything else in ACTION_ROLES runs at once after the role check, and is still written to the
+## audit log.
 ## Kick, ban, wipe, stopping or restarting a playfield, and destroying a structure.
-## LIVE MODE file uploads (files:put), core upload/reload, and mod install/remove keep their
-## own confirmation (upload_flow and the portal) and are not sent through this table yet.
-MAJOR_ACTIONS = {
-    "player_kick",
-    "player_ban",
-    "alert_ban",
-    "playfield_wipe",
-    "playfield_unload",
-    "playfield_restart",
-    "structure_destroy",
-}
+## LIVE MODE file uploads (files:put), core upload/reload, and mod install/remove keep their own confirmation (upload_flow and the portal) and are not sent
+## through this table yet.
+MAJOR_ACTIONS = {"player_kick", "player_ban", "alert_ban", "playfield_wipe", "playfield_unload", "playfield_restart", "structure_destroy"}
 
 ## Reply statuses that mean the bridge did what was asked.
 OK_STATUSES = {"ok", "sent", "success", "acknowledged", "synced", "loading", "queued"}
@@ -145,8 +137,8 @@ def _live_send_many(requests, profile=None):
     return bridge_request_many(profile or get_active_profile(), requests)
 
 
-## Several commands in one session. When SEND_FUNCTION has been replaced (tests), each command goes
-## through it one at a time, so those stand-ins keep working and no test can reach the live server.
+## Several commands in one session. When SEND_FUNCTION has been replaced (tests), each command goes through it one at a time, so those stand-ins keep
+## working and no test can reach the live server.
 def send_many(requests, profile=None):
     if SEND_FUNCTION is not _live_send:
         results = []
@@ -161,8 +153,8 @@ def send_many(requests, profile=None):
 
 ## One Eleon request line, e.g. api:Request_InGameMessage_AllPlayers {"msg": "Hi"}.
 ## json.dumps keeps quotes and backslashes in the text safe.
-## Messages use these real requests, not the old msg: / msgfaction: / broadcast: / destroystruct: shorthands,
-## which only write a log line on the server and send nothing.
+## Messages use these real requests, not the old msg: / msgfaction: / broadcast: / destroystruct: shorthands, which only write a log line on the server and
+## send nothing.
 def api_command(request_name, params):
     return f"api:{request_name} {json.dumps(params)}"
 
@@ -371,8 +363,8 @@ def ask_safety_flow(parent, title, command_preview, explanation=""):
 
 def run_server_action(widget, action_key, title, command, on_done=None, explanation="", want_types=WRITE_REPLY_TYPES,
                       profile=None, preview=None, gap_sec=0.5, profiles=None):
-    """Role check, Safety Flow for a major action, send in the background, audit line, then on_done(ok, reply_or_message).
-    Returns False when it stopped before sending (no role, no bridge, cancelled)."""
+    """Role check, Safety Flow for a major action, send in the background, audit line, then on_done(ok, reply_or_message). Returns False when it stopped
+    before sending (no role, no bridge, cancelled)."""
     try:
         if not command:
             return False

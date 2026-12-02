@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Bridge tab of the ZeroGBridge Portal: API catalog + IronPython editor.
 
-Viewer only, fake data. Nothing here talks to a live server.
-Example scripts use IronPython 3.4 syntax (no f-strings).
+Viewer only, fake data. Nothing here talks to a live server. Example scripts use IronPython 3.4 syntax (no f-strings).
 """
 
 from __future__ import annotations
@@ -31,13 +30,7 @@ LIVE_PUSH_TIP = (
 )
 
 from PyQt6.QtCore import Qt, QRegularExpression
-from PyQt6.QtGui import (
-    QColor,
-    QFont,
-    QSyntaxHighlighter,
-    QTextCharFormat,
-    QTextCursor,
-)
+from PyQt6.QtGui import QColor, QFont, QSyntaxHighlighter, QTextCharFormat, QTextCursor
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -87,11 +80,7 @@ class PythonHighlighter(QSyntaxHighlighter):
         "pass print raise return try while with yield True False None"
     ).split()
 
-    BUILTINS = (
-        "bridge log abs all any bool dict enumerate float int len "
-        "list print range str sum tuple type hasattr getattr "
-        "min max sorted zip"
-    ).split()
+    BUILTINS = ("bridge log abs all any bool dict enumerate float int len list print range str sum tuple type hasattr getattr min max sorted zip").split()
 
     def __init__(self, document):
         super().__init__(document)
@@ -190,10 +179,7 @@ PLAYERS_ALL = [
 
 def _run_list_players(v: dict) -> str:
     rows = [r for r in PLAYERS_ALL if (r[1] == "Online" if v.get("online_only") else True)]
-    body = "{0} player(s) on Zero-G Reborn (GTX)\n\n{1}".format(
-        len(rows),
-        _table(["Name", "Status", "Faction", "Playfield", "Playtime"], rows),
-    )
+    body = "{0} player(s) on Zero-G Reborn (GTX)\n\n{1}".format(len(rows), _table(["Name", "Status", "Faction", "Playfield", "Playtime"], rows))
     return _ok("bridge.players.list(online_only={0})".format(v.get("online_only")), body)
 
 
@@ -239,18 +225,14 @@ def _run_credits(v: dict) -> str:
     name = v.get("name") or "Rhea"
     amount = v.get("amount") or 500
     return _ok(
-        "bridge.players.set_credits({0!r}, {1})".format(name, amount),
-        "Credits for {0} set to {1:,}. Previous balance 18,450.".format(name, int(amount)),
+        "bridge.players.set_credits({0!r}, {1})".format(name, amount), "Credits for {0} set to {1:,}. Previous balance 18,450.".format(name, int(amount))
     )
 
 
 def _run_message_player(v: dict) -> str:
     name = v.get("name") or "KaiVoss"
     text = v.get("message") or "Please meet us at the station."
-    return _ok(
-        "bridge.players.message({0!r}, {1!r})".format(name, text),
-        "Private message queued for {0}:\n  {1}".format(name, text),
-    )
+    return _ok("bridge.players.message({0!r}, {1!r})".format(name, text), "Private message queued for {0}:\n  {1}".format(name, text))
 
 
 def _run_list_factions(v: dict) -> str:
@@ -261,10 +243,9 @@ def _run_list_factions(v: dict) -> str:
     ]
     if v.get("origin") == "private only":
         rows = [r for r in rows if "private" in r[2]]
-    body = (
-        "{0} faction(s) after NPC filter (origin 0/1 with a real player; "
-        "Zirax and other origin 2+ dropped).\n\n{1}"
-    ).format(len(rows), _table(["Id", "Name", "Origin", "Members", "Leader"], rows))
+    body = ("{0} faction(s) after NPC filter (origin 0/1 with a real player; Zirax and other origin 2+ dropped).\n\n{1}").format(
+        len(rows), _table(["Id", "Name", "Origin", "Members", "Leader"], rows)
+    )
     return _ok("bridge.factions.list(origin={0!r})".format(v.get("origin")), body)
 
 
@@ -280,10 +261,7 @@ def _run_get_faction(v: dict) -> str:
 def _run_faction_points(v: dict) -> str:
     name = v.get("name_or_id") or "Vanguard"
     points = v.get("points") or 50
-    return _ok(
-        "bridge.factions.set_points({0!r}, {1})".format(name, points),
-        "Vanguard points set to {0} (was 44).".format(points),
-    )
+    return _ok("bridge.factions.set_points({0!r}, {1})".format(name, points), "Vanguard points set to {0} (was 44).".format(points))
 
 
 def _run_list_playfields(v: dict) -> str:
@@ -297,9 +275,7 @@ def _run_list_playfields(v: dict) -> str:
         rows = [r for r in rows if r[2] == "Loaded"]
     return _ok(
         "bridge.playfields.list(loaded_only={0})".format(v.get("loaded_only")),
-        "{0} playfield(s)\n\n{1}".format(
-            len(rows), _table(["Name", "Type", "State", "Contents"], rows)
-        ),
+        "{0} playfield(s)\n\n{1}".format(len(rows), _table(["Name", "Type", "State", "Contents"], rows)),
     )
 
 
@@ -314,10 +290,7 @@ def _run_get_playfield(v: dict) -> str:
 
 def _run_load_playfield(v: dict) -> str:
     name = v.get("name") or "Omicron"
-    return _ok(
-        "bridge.playfields.load({0!r})".format(name),
-        "Load requested for {0}. The playfield will come up on the next tick.".format(name),
-    )
+    return _ok("bridge.playfields.load({0!r})".format(name), "Load requested for {0}. The playfield will come up on the next tick.".format(name))
 
 
 def _run_list_structures(v: dict) -> str:
@@ -335,9 +308,7 @@ def _run_list_structures(v: dict) -> str:
         rows = [r for r in rows if r[4].lower() == pf.lower()]
     return _ok(
         "bridge.structures.list(type={0!r}, playfield={1!r})".format(typ, pf),
-        "{0} structure(s)\n\n{1}".format(
-            len(rows), _table(["EntityId", "Name", "Type", "Faction", "Playfield"], rows)
-        ),
+        "{0} structure(s)\n\n{1}".format(len(rows), _table(["EntityId", "Name", "Type", "Faction", "Playfield"], rows)),
     )
 
 
@@ -354,10 +325,7 @@ def _run_get_structure(v: dict) -> str:
 def _run_set_struct_faction(v: dict) -> str:
     eid = v.get("entity_id") or "88102"
     fac = v.get("faction") or "Vanguard"
-    return _ok(
-        "bridge.structures.set_faction({0}, {1!r})".format(eid, fac),
-        "Structure {0} faction set to {1}.".format(eid, fac),
-    )
+    return _ok("bridge.structures.set_faction({0}, {1!r})".format(eid, fac), "Structure {0} faction set to {1}.".format(eid, fac))
 
 
 def _run_give_item(v: dict) -> str:
@@ -365,8 +333,7 @@ def _run_give_item(v: dict) -> str:
     item = v.get("item") or "OxygenBottle"
     count = v.get("count") or 3
     return _ok(
-        "bridge.items.give({0!r}, item={1!r}, count={2})".format(name, item, count),
-        "Gave {0} x {1} to {2}. Inventory updated.".format(count, item, name),
+        "bridge.items.give({0!r}, item={1!r}, count={2})".format(name, item, count), "Gave {0} x {1} to {2}. Inventory updated.".format(count, item, name)
     )
 
 
@@ -374,10 +341,7 @@ def _run_remove_item(v: dict) -> str:
     name = v.get("player") or "Rhea"
     item = v.get("item") or "OxygenBottle"
     count = v.get("count") or 1
-    return _ok(
-        "bridge.items.remove({0!r}, item={1!r}, count={2})".format(name, item, count),
-        "Removed {0} x {1} from {2}.".format(count, item, name),
-    )
+    return _ok("bridge.items.remove({0!r}, item={1!r}, count={2})".format(name, item, count), "Removed {0} x {1} from {2}.".format(count, item, name))
 
 
 def _run_inventory(v: dict) -> str:
@@ -388,38 +352,24 @@ def _run_inventory(v: dict) -> str:
         ["EmergencyRations", "8", "Backpack"],
         ["ProjectileRifle", "1", "Toolbar"],
     ]
-    return _ok(
-        "bridge.items.inventory({0!r})".format(name),
-        "Inventory for {0}\n\n{1}".format(
-            name, _table(["Item", "Count", "Slot"], rows)
-        ),
-    )
+    return _ok("bridge.items.inventory({0!r})".format(name), "Inventory for {0}\n\n{1}".format(name, _table(["Item", "Count", "Slot"], rows)))
 
 
 def _run_global_chat(v: dict) -> str:
     msg = v.get("message") or "Welcome to Zero-G Reborn."
-    return _ok(
-        "bridge.chat.send(to='global', message={0!r})".format(msg),
-        "Global chat sent:\n  [SRV] {0}".format(msg),
-    )
+    return _ok("bridge.chat.send(to='global', message={0!r})".format(msg), "Global chat sent:\n  [SRV] {0}".format(msg))
 
 
 def _run_faction_chat(v: dict) -> str:
     fac = v.get("faction") or "Vanguard"
     msg = v.get("message") or "Form up at the station."
-    return _ok(
-        "bridge.chat.send(to='faction', faction={0!r}, message={1!r})".format(fac, msg),
-        "Faction chat sent to {0}:\n  [{0}] {1}".format(fac, msg),
-    )
+    return _ok("bridge.chat.send(to='faction', faction={0!r}, message={1!r})".format(fac, msg), "Faction chat sent to {0}:\n  [{0}] {1}".format(fac, msg))
 
 
 def _run_announce(v: dict) -> str:
     msg = v.get("message") or "The server will save in 5 minutes."
     secs = v.get("seconds") or 15
-    return _ok(
-        "bridge.alerts.announce({0!r}, seconds={1})".format(msg, secs),
-        "Announcement shown to all players for {0}s:\n  {1}".format(secs, msg),
-    )
+    return _ok("bridge.alerts.announce({0!r}, seconds={1})".format(msg, secs), "Announcement shown to all players for {0}s:\n  {1}".format(secs, msg))
 
 
 def _run_alert(v: dict) -> str:
@@ -427,8 +377,7 @@ def _run_alert(v: dict) -> str:
     title = v.get("title") or "Notice"
     body = v.get("body") or "Type /help if you need an admin."
     return _ok(
-        "bridge.alerts.send(to={0!r}, title={1!r})".format(target, title),
-        "Alert queued for {0}.\nTitle: {1}\nBody:  {2}".format(target, title, body),
+        "bridge.alerts.send(to={0!r}, title={1!r})".format(target, title), "Alert queued for {0}.\nTitle: {1}\nBody:  {2}".format(target, title, body)
     )
 
 
@@ -437,9 +386,7 @@ def _run_tp_coords(v: dict) -> str:
     pf = v.get("playfield") or "Akua"
     x, y, z = v.get("x") or 0, v.get("y") or 50, v.get("z") or 0
     return _ok(
-        "bridge.teleport.player({0!r}, playfield={1!r}, pos=({2}, {3}, {4}))".format(
-            name, pf, x, y, z
-        ),
+        "bridge.teleport.player({0!r}, playfield={1!r}, pos=({2}, {3}, {4}))".format(name, pf, x, y, z),
         "Queued teleport of {0} to {1} at {2}, {3}, {4}.".format(name, pf, x, y, z),
     )
 
@@ -447,10 +394,7 @@ def _run_tp_coords(v: dict) -> str:
 def _run_tp_player(v: dict) -> str:
     src = v.get("player") or "Rhea"
     dst = v.get("target") or "KaiVoss"
-    return _ok(
-        "bridge.teleport.player_to_player({0!r}, {1!r})".format(src, dst),
-        "Queued teleport of {0} to {1}'s position.".format(src, dst),
-    )
+    return _ok("bridge.teleport.player_to_player({0!r}, {1!r})".format(src, dst), "Queued teleport of {0} to {1}'s position.".format(src, dst))
 
 
 def _run_tp_structure(v: dict) -> str:
@@ -470,12 +414,7 @@ def _run_list_hooks(v: dict) -> str:
         ["player_left", "(none)", "—"],
         ["player_chat", "(none)", "—"],
     ]
-    return _ok(
-        "bridge.events.hooks()",
-        "Registered script hooks\n\n{0}".format(
-            _table(["Event", "Script", "State"], rows)
-        ),
-    )
+    return _ok("bridge.events.hooks()", "Registered script hooks\n\n{0}".format(_table(["Event", "Script", "State"], rows)))
 
 
 def _sim_header(event: str, detail: str) -> str:
@@ -864,8 +803,7 @@ class BridgePanel(QWidget):
                 live_msg = getattr(self.source, "is_live", False) and (cmd.category, cmd.name) == MESSAGE_KEY
                 w.setText("" if live_msg else str(p.default or ""))
                 if live_msg:
-                    w.setPlaceholderText("Exact in-game name or entity id" if p.key == "name"
-                                         else "Up to 200 characters")
+                    w.setPlaceholderText("Exact in-game name or entity id" if p.key == "name" else "Up to 200 characters")
                     if p.key == "message":
                         w.setMaxLength(200)
                 w.textChanged.connect(self._update_run_button)
@@ -1024,8 +962,7 @@ class BridgePanel(QWidget):
                 lambda kind, msg: self._on_message_failed(src, msg),
             )
 
-        run_async(lambda: src.find_player(name), found,
-                  lambda kind, msg, src=src: self._on_message_failed(src, msg))
+        run_async(lambda: src.find_player(name), found, lambda kind, msg, src=src: self._on_message_failed(src, msg))
 
     def _on_message_ack(self, src, player: dict, server: str, ack: dict) -> None:
         if sip.isdeleted(self) or src is not self.source:
@@ -1231,9 +1168,7 @@ class BridgePanel(QWidget):
         self.current_script.enabled = checked
         self._refresh_script_list(self.current_script.name)
         state = "enabled" if checked else "disabled"
-        self._script_log("{0} {1}. Push live to apply it on the server.".format(
-            self.current_script.name, state
-        ), "cyan")
+        self._script_log("{0} {1}. Push live to apply it on the server.".format(self.current_script.name, state), "cyan")
 
     def _on_limit_changed(self, value: int) -> None:
         if not self.current_script:
@@ -1242,14 +1177,7 @@ class BridgePanel(QWidget):
         self._refresh_script_list(self.current_script.name)
 
     def _script_log(self, message: str, kind: str = "info") -> None:
-        color = {
-            "info": COLOR_TEXT,
-            "ok": COLOR_OK,
-            "fail": COLOR_FAIL,
-            "warn": COLOR_WARN,
-            "dim": COLOR_DIM,
-            "cyan": COLOR_CYAN,
-        }.get(kind, COLOR_TEXT)
+        color = {"info": COLOR_TEXT, "ok": COLOR_OK, "fail": COLOR_FAIL, "warn": COLOR_WARN, "dim": COLOR_DIM, "cyan": COLOR_CYAN}.get(kind, COLOR_TEXT)
         html = '<span style="color:{0};">{1}</span>'.format(color, _escape(message))
         self.script_out.append(html)
         self.script_out.moveCursor(QTextCursor.MoveOperation.End)
@@ -1292,15 +1220,8 @@ class BridgePanel(QWidget):
                 return
         script.live = True
         self._refresh_script_list(script.name)
-        self._script_log(
-            "Pushed {0} — loader swapped the script, hook {1} re-bound. No restart.".format(
-                script.name, script.hook
-            ),
-            "ok",
-        )
-        self.footer.setText("Pushed {0} live. Hook {1} is bound. No restart.".format(
-            script.name, script.hook
-        ))
+        self._script_log("Pushed {0} — loader swapped the script, hook {1} re-bound. No restart.".format(script.name, script.hook), "ok")
+        self.footer.setText("Pushed {0} live. Hook {1} is bound. No restart.".format(script.name, script.hook))
         self.badge.setText("SCRIPT LIVE")
 
     def _simulate_event(self, event: str, values: dict) -> str:
@@ -1311,9 +1232,7 @@ class BridgePanel(QWidget):
         if event == "player_joined":
             detail = "player.Name = {0}\nplayer.Playfield = {1}".format(name, playfield)
         elif event == "player_died":
-            detail = "player.Name = {0}\nplayer.Playfield = {1}\nevent.Cause = {2}".format(
-                name, playfield, cause
-            )
+            detail = "player.Name = {0}\nplayer.Playfield = {1}\nevent.Cause = {2}".format(name, playfield, cause)
         elif event == "player_left":
             detail = "player.Name = {0}".format(name)
         else:
@@ -1332,9 +1251,7 @@ class BridgePanel(QWidget):
         cause = values.get("cause") or "unknown"
         limit = script.time_limit_ms
         elapsed = 4 if "starter" not in script.name else 7
-        self._script_log("[{0}] {1}  event={2}  limit={3} ms".format(
-            prefix, script.name, event, limit
-        ), "cyan")
+        self._script_log("[{0}] {1}  event={2}  limit={3} ms".format(prefix, script.name, event, limit), "cyan")
         if not script.enabled and prefix == "EVENT":
             self._script_log("    skipped (disabled)", "dim")
             return
@@ -1364,9 +1281,7 @@ class BridgePanel(QWidget):
         if elapsed > limit:
             self._script_log("[{0}] STOPPED — exceeded {1} ms time limit.".format(prefix, limit), "fail")
         else:
-            self._script_log("[{0}] Finished in {1} ms (limit {2} ms). OK".format(
-                prefix, elapsed, limit
-            ), "ok")
+            self._script_log("[{0}] Finished in {1} ms (limit {2} ms). OK".format(prefix, elapsed, limit), "ok")
 
     # ----- capture helpers -------------------------------------------------
 
@@ -1389,8 +1304,4 @@ class BridgePanel(QWidget):
 
 
 def _escape(text: str) -> str:
-    return (
-        text.replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-    )
+    return (text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))

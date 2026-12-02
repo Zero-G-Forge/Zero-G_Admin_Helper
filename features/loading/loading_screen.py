@@ -63,8 +63,7 @@ LOADER_HEIGHT = 750
 BOOT_TICK_MS = 55  ## Ray picked the slower preview speed (about 5.5 s), Nov 18
 
 ## Milestone markers from the Loading_Screen mockup.
-## 30% = login check, 60% = network check. They are drawn on the bar now,
-## and become real gates when the login and bridge modules are built.
+## 30% = login check, 60% = network check. They are drawn on the bar now, and become real gates when the login and bridge modules are built.
 ## They are only drawn with the plain fallback bar; the shared
 ## ProgressBarWidget has its hex tag in that space.
 MILESTONE_MARKERS = [30, 60]
@@ -79,9 +78,8 @@ CORE_FONT_FAMILIES = ["Inter", "DejaVu Sans"]
 
 class ApplicationLoader(QDialog):
     """
-    Screen 1A: Zero-G Loading Screen.
-    Shows the badge on the plating background, steps through the real
-    startup stages, then hands the built MainCockpit back to ZAH.py.
+    Screen 1A: Zero-G Loading Screen. Shows the badge on the plating background, steps through the real startup stages, then hands the built MainCockpit
+    back to ZAH.py.
     """
 
     # region Setup
@@ -225,8 +223,7 @@ class ApplicationLoader(QDialog):
         except Exception as e:
             print(f"[ERROR] ApplicationLoader: Failed to build title labels: {e}")
 
-        ## Shared CORE TRANSFER bar. The plain QProgressBar below is only
-        ## built if the shared bar cannot be loaded.
+        ## Shared CORE TRANSFER bar. The plain QProgressBar below is only built if the shared bar cannot be loaded.
         try:
             if ProgressBarWidget is not None:
                 self.transfer_bar = ProgressBarWidget("STARTING UP...", "main", self)
@@ -264,15 +261,11 @@ class ApplicationLoader(QDialog):
 
     def apply_letter_spacing(self):
         """
-        Qt stylesheets cannot set letter-spacing, so the wide uppercase look
-        is set here on each label font instead.
+        Qt stylesheets cannot set letter-spacing, so the wide uppercase look is set here on each label font instead.
         """
         try:
             ## Object name -> extra space between letters, in pixels.
-            spacing_by_name = {
-                "LoaderTitleLabel": 6.0,
-                "LoaderStatusLabel": 2.5,
-            }
+            spacing_by_name = {"LoaderTitleLabel": 6.0, "LoaderStatusLabel": 2.5}
             for widget in self.findChildren(QWidget):
                 spacing = spacing_by_name.get(widget.objectName())
                 if spacing is None:
@@ -347,11 +340,7 @@ class ApplicationLoader(QDialog):
 
     def _stage_check_assets(self):
         """Checks the files the main window needs are on disk."""
-        needed_assets = [
-            ("ZAH_main.css",),
-            ("new_backgrounds", "hexgrid.jpg"),
-            ("branding", "ZG_AdminHelper.png"),
-        ]
+        needed_assets = [("ZAH_main.css",), ("new_backgrounds", "hexgrid.jpg"), ("branding", "ZG_AdminHelper.png")]
         for parts in needed_assets:
             path = asset_path(*parts)
             if os.path.exists(path):
@@ -508,11 +497,7 @@ class ApplicationLoader(QDialog):
         """Plating image scaled to cover the window, darkened so the text reads."""
         painter.fillRect(self.rect(), QColor("#050b14"))
         if not self.bg_pixmap.isNull():
-            scaled_bg = self.bg_pixmap.scaled(
-                self.size(),
-                Qt.AspectRatioMode.KeepAspectRatioByExpanding,
-                Qt.TransformationMode.SmoothTransformation,
-            )
+            scaled_bg = self.bg_pixmap.scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatioByExpanding, Qt.TransformationMode.SmoothTransformation)
             ## Center the cover-scaled image so the edges crop evenly
             x = (self.width() - scaled_bg.width()) // 2
             y = (self.height() - scaled_bg.height()) // 2

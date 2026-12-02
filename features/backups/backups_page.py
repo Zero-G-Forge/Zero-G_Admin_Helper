@@ -1,20 +1,19 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - BACKUPS PAGE
 ## Layout follows .scratchpad/.conceptual/Concept_11-17/Backups.jpg:
-## SNAPSHOTS on the left, RESTORE SCOPE (what to restore, snapshot vs current, PREVIEW / RESTORE) in the middle,
-## BACKUP SCHEDULE and DISK USAGE on the right.
+## SNAPSHOTS on the left, RESTORE SCOPE (what to restore, snapshot vs current, PREVIEW / RESTORE) in the middle, BACKUP SCHEDULE and DISK USAGE on the
+## right.
 ## Layout only for now: no snapshots are read yet, so every panel shows "nothing yet".
 ## RESTORE SELECTED changes the live server, so it stays locked until Ray OKs that step.
-## Checked (Nov 22, 2026): the bridge has no snapshot, backup or restore command (save and backup answer
-## not_available), and a consistent copy or restore of a save needs the server stopped, which is a restart.
+## Checked (Nov 22, 2026): the bridge has no snapshot, backup or restore command (save and backup answer not_available), and a consistent copy or restore
+## of a save needs the server stopped, which is a restart.
 ## So PREVIEW and RESTORE stay off with RESTORE_TIP, and the panels say why (see NO_SNAPSHOTS_TEXT).
 ## ==========================================
 
 # region Imports
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import (QWidget, QFrame, QLabel, QVBoxLayout, QHBoxLayout, QGridLayout,
-                             QPushButton, QButtonGroup, QProgressBar)
+from PyQt6.QtWidgets import QWidget, QFrame, QLabel, QVBoxLayout, QHBoxLayout, QGridLayout, QPushButton, QButtonGroup, QProgressBar
 
 ## The card and letter-spacing helpers are shared with the dashboard, so every page looks the same.
 from features.dashboard.dashboard_page import make_card, spread_letters

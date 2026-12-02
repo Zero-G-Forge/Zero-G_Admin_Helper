@@ -3,12 +3,10 @@
 ## Builds the BLUEPRINTS list for the Library page from the downloaded server files:
 ##   <root>/Prefabs/**/*.epb
 ## Roots are the save copy first, then the scenario copy, under data/server_files/<scenario>/.
-## A folder that already is a scenario root (it has Prefabs/ at the top) is also accepted,
-## so tests and screenshots can use a small stand-alone copy.
+## A folder that already is a scenario root (it has Prefabs/ at the top) is also accepted, so tests and screenshots can use a small stand-alone copy.
 ## Read-only: nothing on disk or on a server is changed.
-## Category comes from the .epb type byte (SV / CV / HV / asteroid POI) or, for bases
-## (type 2) and files with no header, from the file name. Type-2 files named as a BA
-## (or "Base") stay under BA; the rest of type 2, and names that include POI, are POI.
+## Category comes from the .epb type byte (SV / CV / HV / asteroid POI) or, for bases (type 2) and files with no header, from the file name. Type-2 files
+## named as a BA (or "Base") stay under BA; the rest of type 2, and names that include POI, are POI.
 ## ==========================================
 
 # region Imports
@@ -28,16 +26,9 @@ BLUEPRINT_FILTERS = ["BA", "CV", "SV", "HV", "POI"]
 ## Low byte of the uint32 at offset 8 in an Empyrion .epb (magic 0x45529478).
 ## Type 2 is a base-shaped blueprint; BA vs POI is decided from the file name.
 EPB_MAGIC = b"\x45\x52\x94\x78"
-FILE_TYPE_BY_BYTE = {
-    1: "POI",
-    2: "BA",
-    4: "SV",
-    8: "CV",
-    16: "HV",
-}
+FILE_TYPE_BY_BYTE = {1: "POI", 2: "BA", 4: "SV", 8: "CV", 16: "HV"}
 
-## Name tokens that map to a category, longest first. A leading R, R2, or RE2 is
-## stripped before the match (RBA, R2BAO, RE2_CV, and so on).
+## Name tokens that map to a category, longest first. A leading R, R2, or RE2 is stripped before the match (RBA, R2BAO, RE2_CV, and so on).
 NAME_TYPE_CODES = (
     ("POI", "POI"),
     ("BAOJ", "BA"),
@@ -135,8 +126,7 @@ def classify_blueprint(file_name, path=None):
         return "POI"
     if file_kind == "BA":
 
-        ## Type 2 is used for both player bases and world POIs. A BA (or Base) name
-        ## stays under BA; a POI name, or no type token, goes under POI.
+        ## Type 2 is used for both player bases and world POIs. A BA (or Base) name stays under BA; a POI name, or no type token, goes under POI.
         if named == "BA":
             return "BA"
         return "POI"

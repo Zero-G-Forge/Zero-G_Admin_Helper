@@ -1,16 +1,10 @@
 ## ==========================================
 ## TEST: tests/test_pda_editor_page.py
-## DESCRIPTION: Checks that PdaEditorPage has VIEW and CODE tabs, starts on VIEW,
-## and loads the chapter tree when a PDA folder is opened.
-## A VIEW edit of a plain field is copied into the CODE tab YAML, but
-## not into an open CSV.
+## DESCRIPTION: Checks that PdaEditorPage has VIEW and CODE tabs, starts on VIEW, and loads the chapter tree when a PDA folder is opened.
+## A VIEW edit of a plain field is copied into the CODE tab YAML, but not into an open CSV.
 ## Clicking a key box opens PDA.yaml in the CODE tab at that key line.
-## The file dropdown keeps the chosen
-## file name visible after you pick one.
-## The MISSION EDITOR button opens a
-## pop-up that reuses the VIEW tree and
-## form. Nothing is written to disk
-## until SAVE.
+## The file dropdown keeps the chosen file name visible after you pick one.
+## The MISSION EDITOR button opens a pop-up that reuses the VIEW tree and form. Nothing is written to disk until SAVE.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -30,12 +24,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from PyQt6.QtWidgets import (
-    QApplication,
-    QComboBox,
-    QLabel,
-    QLineEdit,
-)
+from PyQt6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit
 
 from features.pda_editor.mission_editor import MissionEditor
 from features.pda_editor.pda_editor_page import PdaEditorPage
@@ -63,10 +52,7 @@ def write_pda_folder(tmp_path):
         "    Category: FAQ\n",
         encoding="utf-8",
     )
-    (folder / "PDA.csv").write_text(
-        "KEY,English\npda_a,Alpha\n",
-        encoding="utf-8",
-    )
+    (folder / "PDA.csv").write_text("KEY,English\npda_a,Alpha\n", encoding="utf-8")
     return str(folder)
 
 
@@ -87,8 +73,7 @@ def child_item(tree, cat_row, ch_row):
 
 
 def cell(form, row, col):
-    """The widget at that grid cell, a
-    QLabel or a QLineEdit."""
+    """The widget at that grid cell, a QLabel or a QLineEdit."""
     item = form.grid.itemAtPosition(row, col)
     assert item is not None
     widget = item.widget()
@@ -114,8 +99,7 @@ def field_row(form, name):
 
 
 def close_page(page, qapp):
-    """Hide the Mission Editor, then drop
-    the page, so Qt teardown stays safe."""
+    """Hide the Mission Editor, then drop the page, so Qt teardown stays safe."""
     dialog = getattr(page, "mission_editor", None)
     if dialog is not None:
         dialog.close()
@@ -200,8 +184,7 @@ def test_opening_the_csv_still_fills_the_view(tmp_path, qapp):
 # region VIEW to CODE
 
 def write_two_chapter_folder(tmp_path):
-    """Two FAQ chapters, so we can check
-    that only the edited one changes."""
+    """Two FAQ chapters, so we can check that only the edited one changes."""
     folder = tmp_path / "pda2"
     folder.mkdir()
     (folder / "PDA.yaml").write_text(
@@ -213,10 +196,7 @@ def write_two_chapter_folder(tmp_path):
         "    Category: FAQ\n",
         encoding="utf-8",
     )
-    (folder / "PDA.csv").write_text(
-        "KEY,English\npda_a,Alpha\npda_b,Beta\n",
-        encoding="utf-8",
-    )
+    (folder / "PDA.csv").write_text("KEY,English\npda_a,Alpha\npda_b,Beta\n", encoding="utf-8")
     return str(folder)
 
 
@@ -262,8 +242,7 @@ def test_editing_does_not_change_an_open_csv(tmp_path, qapp):
 
 
 def write_shared_key_folder(tmp_path):
-    """Two chapters share one key, so a
-    click must stay in the selected node."""
+    """Two chapters share one key, so a click must stay in the selected node."""
     folder = tmp_path / "pda_keys"
     folder.mkdir()
     (folder / "PDA.yaml").write_text(

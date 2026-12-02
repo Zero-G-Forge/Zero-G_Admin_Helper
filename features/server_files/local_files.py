@@ -1,9 +1,8 @@
 ## =====================================================================
 ## MODULE: features/server_files/local_files.py
 ## DESCRIPTION: Finds things inside the downloaded server files on this PC, for the Library and the editors.
-## Everything here only reads data/server_files/<scenario>/; it never reads the local base game, never
-## changes a file, and never mixes files from another downloaded scenario. The folder is the Settings
-## scenario choice for the active server when that download exists, otherwise the last download
+## Everything here only reads data/server_files/<scenario>/; it never reads the local base game, never changes a file, and never mixes files from another
+## downloaded scenario. The folder is the Settings scenario choice for the active server when that download exists, otherwise the last download
 ## (app_settings), otherwise the newest manifest.
 ## Layout (made by the download):
 ##   data/server_files/<scenario>/scenario/<path on the server>
@@ -31,10 +30,7 @@ NO_FILES_TEXT = "No server files yet. Use Settings > DOWNLOAD SERVER FILES."
 ## Where the game keeps item pictures, relative to the scenario (or save) root. Named <ItemName>.jpg or .png.
 ## SharedData/Content/Images holds mostly UI and PDA jpgs. The item pngs live in Bundles/ItemIcons.
 IMAGES_FOLDER = ("SharedData", "Content", "Images")
-IMAGES_FOLDERS = (
-    IMAGES_FOLDER,
-    ("SharedData", "Content", "Bundles", "ItemIcons"),
-)
+IMAGES_FOLDERS = (IMAGES_FOLDER, ("SharedData", "Content", "Bundles", "ItemIcons"))
 IMAGE_TYPES = (".jpg", ".jpeg", ".png")
 
 ## The items file and its English names, relative to a root.
@@ -131,8 +127,8 @@ def find_file(folder, parts):
     return None, None
 
 
-## Every downloaded file whose type is in extensions (and, if given, whose path starts with one of
-## the folders in under). Each entry: {"root", "path" (server path with /), "full", "label"}.
+## Every downloaded file whose type is in extensions (and, if given, whose path starts with one of the folders in under). Each entry: {"root", "path"
+## (server path with /), "full", "label"}.
 ## A file found in both roots is listed once, as the save copy.
 def list_files(folder, extensions, under=None):
     found = {}
@@ -195,10 +191,7 @@ def build_image_index(folder):
             if not os.path.isdir(images_folder):
                 continue
             try:
-                names = sorted(
-                    os.listdir(images_folder),
-                    key=lambda name: (os.path.splitext(name)[1].lower() not in (".jpg", ".jpeg"), name),
-                )
+                names = sorted(os.listdir(images_folder), key=lambda name: (os.path.splitext(name)[1].lower() not in (".jpg", ".jpeg"), name))
             except OSError:
                 continue
             for file_name in names:
@@ -266,9 +259,7 @@ def item_give_reason(item, block_index):
     item_name = item.get("display_name") or item.get("name") or "that item"
     block_name = block.get("name") or "a block"
     if not block_is_giveable(block):
-        return ("ID " + item_id + " is the block " + block_name
-                + " in this scenario, not " + item_name
-                + ". The game will not add it to an inventory.")
+        return ("ID " + item_id + " is the block " + block_name + " in this scenario, not " + item_name + ". The game will not add it to an inventory.")
     return None
 
 
@@ -281,7 +272,6 @@ def item_give_warning(item, block_index):
     if not block or not block_is_giveable(block):
         return ""
     block_name = block.get("name") or "a block"
-    return ("ID " + item_id + " is also the block " + block_name
-            + " in this scenario. The game may add that block.")
+    return ("ID " + item_id + " is also the block " + block_name + " in this scenario. The game may add that block.")
 
 # endregion

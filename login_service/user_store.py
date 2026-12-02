@@ -13,8 +13,7 @@ import json
 import os
 import secrets
 
-## psycopg is the PostgreSQL driver. If it isn't installed, the store stays
-## on the JSON file instead of crashing the whole service.
+## psycopg is the PostgreSQL driver. If it isn't installed, the store stays on the JSON file instead of crashing the whole service.
 try:
     import psycopg
 except ImportError:
@@ -46,8 +45,7 @@ DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 # region Hashing
 
 def _make_hash(password_text, salt):
-    return hashlib.scrypt(password_text.encode("utf-8"), salt=salt,
-                          n=SCRYPT_N, r=SCRYPT_R, p=SCRYPT_P).hex()
+    return hashlib.scrypt(password_text.encode("utf-8"), salt=salt, n=SCRYPT_N, r=SCRYPT_R, p=SCRYPT_P).hex()
 
 # endregion
 
@@ -57,8 +55,7 @@ def _make_hash(password_text, salt):
 def _database_enabled():
     return psycopg is not None and bool(DATABASE_URL)
 
-## Opens a new connection to ZAH-DB. connect_timeout stops a dead database
-## from freezing a login for long.
+## Opens a new connection to ZAH-DB. connect_timeout stops a dead database from freezing a login for long.
 ## The None check tells Pylance psycopg is loaded here, and fails closed if it isn't.
 def _open_database():
     if psycopg is None:
@@ -107,10 +104,7 @@ def ensure_users_table():
 ## The %s placeholder lets psycopg pass the name safely, so a username can never run as SQL.
 def _db_get_user(username):
     with _open_database() as connection:
-        row = connection.execute(
-            "SELECT salt, password_hash, role FROM users WHERE username = %s",
-            (username,),
-        ).fetchone()
+        row = connection.execute("SELECT salt, password_hash, role FROM users WHERE username = %s", (username,)).fetchone()
     if row is None:
         return None
     return {"salt": row[0], "password_hash": row[1], "role": row[2]}
@@ -135,8 +129,7 @@ def _db_save_user(username, salt_hex, password_hash, role, server_name="", serve
 ## Salts and hashes are never read here, so they can never be sent to ZAH.
 def _db_list_users():
     with _open_database() as connection:
-        rows = connection.execute(
-            "SELECT username, role, created_at, server_name, server_address, display_name FROM users ORDER BY created_at").fetchall()
+        rows = connection.execute("SELECT username, role, created_at, server_name, server_address, display_name FROM users ORDER BY created_at").fetchall()
     return [{"username": row[0], "role": row[1], "created_at": row[2].isoformat(),
              "server_name": row[3], "server_address": row[4], "display_name": row[5]} for row in rows]
 
@@ -215,8 +208,8 @@ def add_user(username, password_text, role, server_name="", server_address=""):
 ## Returns the user's role if username and password match, otherwise None. Fails closed.
 def check_user(username, password_text):
     try:
-        ## If a database is configured, only the database counts. When it's down, the
-        ## error lands in the except below and the login is refused. It never falls back to the file.
+        ## If a database is configured, only the database counts. When it's down, the error lands in the except below and the login is refused. It never
+        ## falls back to the file.
         lookup_name = str(username or "").strip().lower()
         user_record = _db_get_user(lookup_name) if _database_enabled() else _load_users().get(lookup_name)
         if not user_record or not password_text:
@@ -230,26 +223,23 @@ def check_user(username, password_text):
         return None
 
 ## True only when the users.live_file_editing column exists and is TRUE for this user.
-## The column is added by the owner (ZAH does not change the database). A missing column, a missing user,
-## no database, or any error all give False (fail closed).
+## The column is added by the owner (ZAH does not change the database). A missing column, a missing user, no database, or any error all give False (fail
+## closed).
 def get_live_file_editing(username):
     try:
         if not _database_enabled():
             return False
         lookup_name = str(username or "").strip().lower()
         with _open_database() as connection:
-            row = connection.execute(
-                "SELECT live_file_editing FROM users WHERE username = %s",
-                (lookup_name,),
-            ).fetchone()
+            row = connection.execute("SELECT live_file_editing FROM users WHERE username = %s", (lookup_name,)).fetchone()
         return bool(row and row[0] is True)
     except Exception as e:
         print(f"[WARNING] UserStore: Live file editing not readable, treated as not granted ({type(e).__name__})")
         return False
 
-## Turns Live file editing on or off for one user. Needs ZAH-DB and the users.live_file_editing column,
-## which the owner adds (this code never changes the table). Returns True when saved, False when there is
-## no such user, and None when it is not possible (no database, no column, or any error). Fails closed.
+## Turns Live file editing on or off for one user. Needs ZAH-DB and the users.live_file_editing column, which the owner adds (this code never changes the
+## table). Returns True when saved, False when there is no such user, and None when it is not possible (no database, no column, or any error). Fails
+## closed.
 def set_live_file_editing(username, enabled):
     try:
         if not _database_enabled():
@@ -264,8 +254,7 @@ def set_live_file_editing(username, enabled):
             if not has_column:
                 print("[WARNING] UserStore: users.live_file_editing column is missing, nothing saved")
                 return None
-            update_result = connection.execute(
-                "UPDATE users SET live_file_editing = %s WHERE username = %s", (bool(enabled), lookup_name))
+            update_result = connection.execute("UPDATE users SET live_file_editing = %s WHERE username = %s", (bool(enabled), lookup_name))
             saved = update_result.rowcount > 0
         if saved:
             print(f"[SUCCESS] UserStore: Live file editing {'on' if enabled else 'off'} for {lookup_name}")

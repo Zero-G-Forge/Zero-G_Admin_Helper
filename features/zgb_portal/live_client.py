@@ -2,16 +2,13 @@
 """
 Short-lived, authenticated ZeroGBridge requests for the ZeroGBridge Portal.
 
-Each request opens its own TCP session to the bridge (reusing ZAH's
-bridge_session.open_authenticated_socket for the auth:<token> handshake),
-sends one command line, waits for the matching JSON reply and closes.
-That keeps the portal off the dashboard's telemetry socket, so the two
-never read each other's replies.
+Each request opens its own TCP session to the bridge (reusing ZAH's bridge_session.open_authenticated_socket for the auth:<token> handshake), sends one
+command line, waits for the matching JSON reply and closes. That keeps the portal off the dashboard's telemetry socket, so the two never read each other's
+replies.
 
 Run these from a worker thread (see run_async); they block.
 
-The AuthToken is only ever written to the socket. It is never logged,
-printed, shown, or put into an exception message.
+The AuthToken is only ever written to the socket. It is never logged, printed, shown, or put into an exception message.
 """
 
 from __future__ import annotations
@@ -27,13 +24,7 @@ from PyQt6.QtCore import QObject, QRunnable, pyqtSignal
 ## Qt calls that may return None, wrapped once.
 from features.shared.qt_types import global_thread_pool
 
-from .bridge_session import (
-    BridgeAuthError,
-    close_short_socket,
-    note_session_drop,
-    open_authenticated_socket,
-    send_bridge_command,
-)
+from .bridge_session import BridgeAuthError, close_short_socket, note_session_drop, open_authenticated_socket, send_bridge_command
 from .server_config import bridge_port_of
 
 DEFAULT_TIMEOUT = 8.0
@@ -64,11 +55,9 @@ def _scrub(text: str, token: str) -> str:
     return text
 
 
-def bridge_request(profile: dict | None, command: str, want_type: str, req_id: str | None = None,
-                   timeout: float = DEFAULT_TIMEOUT) -> dict:
+def bridge_request(profile: dict | None, command: str, want_type: str, req_id: str | None = None, timeout: float = DEFAULT_TIMEOUT) -> dict:
     """
-    Opens a session, authenticates, sends `command`, and returns the first JSON
-    reply whose type is `want_type` (and whose req_id matches, when given).
+    Opens a session, authenticates, sends `command`, and returns the first JSON reply whose type is `want_type` (and whose req_id matches, when given).
     Unrelated lines (METRIC, telemetry, bad JSON) are skipped.
     """
     host, port = profile_endpoint(profile)
@@ -125,11 +114,9 @@ def bridge_request(profile: dict | None, command: str, want_type: str, req_id: s
 
 def bridge_request_many(profile: dict | None, requests: list, timeout: float = DEFAULT_TIMEOUT) -> list:
     """
-    Several commands over ONE authenticated session. requests is a list of
-    (command, want_type) or (command, want_type, req_id), asked one after the other.
-    Returns a list in the same order: each item is the reply dict, or the PortalBridgeError
-    for that command (so one failed command does not hide the others). A login failure
-    raises PortalBridgeError, like bridge_request. Run it from a worker thread.
+    Several commands over ONE authenticated session. requests is a list of (command, want_type) or (command, want_type, req_id), asked one after the other.
+    Returns a list in the same order: each item is the reply dict, or the PortalBridgeError for that command (so one failed command does not hide the
+    others). A login failure raises PortalBridgeError, like bridge_request. Run it from a worker thread.
     """
     host, port = profile_endpoint(profile)
     token = str((profile or {}).get("input_pass", "") or "")
@@ -148,8 +135,8 @@ def bridge_request_many(profile: dict | None, requests: list, timeout: float = D
         raise PortalBridgeError("offline", f"Could not reach {host}:{port} ({err.__class__.__name__}).") from None
 
     results: list = []
-    ## Own line reader: a makefile() reader refuses every read after one timeout, but here a command
-    ## that never answers must not stop the next command from being read.
+    ## Own line reader: a makefile() reader refuses every read after one timeout, but here a command that never answers must not stop the next command from
+    ## being read.
     pending = bytearray()
 
     def read_line() -> bytes:
@@ -263,8 +250,7 @@ def send_player_alert(profile: dict, entity_id, text: str) -> dict:
 
 def resolve_player(players_payload: dict, name_or_id: str) -> dict:
     """
-    Finds one player in a PLAYER_CACHE reply by exact name (case-insensitive),
-    entityId or steamId. Raises PortalBridgeError('not_found' / 'ambiguous').
+    Finds one player in a PLAYER_CACHE reply by exact name (case-insensitive), entityId or steamId. Raises PortalBridgeError('not_found' / 'ambiguous').
     """
     key = str(name_or_id or "").strip()
     rows = [p for p in (players_payload or {}).get("player_list") or [] if isinstance(p, dict)]

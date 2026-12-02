@@ -53,19 +53,16 @@ PAGE_MODULES = {
 ## Builds the page for one nav button.
 ## Returns the page widget, or an ErrorCard if anything goes wrong.
 def load_page(page_key):
-    ## try: attempt everything indented below. If any line fails, Python
-    ## jumps to except: instead of crashing. This keeps ZAH alive.
+    ## try: attempt everything indented below. If any line fails, Python jumps to except: instead of crashing. This keeps ZAH alive.
     try:
         ## Look the page up in PAGE_MODULES. A key that isn't listed fails here too.
         module_path = PAGE_MODULES[page_key]
 
-        ## Load the page file. reload() loads it fresh each time,
-        ## so Retry picks up your fixes without restarting ZAH.
+        ## Load the page file. reload() loads it fresh each time, so Retry picks up your fixes without restarting ZAH.
         page_module = importlib.import_module(module_path)
         importlib.reload(page_module)
 
-        ## Rule for every page file: it must have create_page(),
-        ## which builds and returns the page.
+        ## Rule for every page file: it must have create_page(), which builds and returns the page.
         page_widget = page_module.create_page()
         print(f"[INFO] PageLoader: Loaded {page_key}")
         return page_widget

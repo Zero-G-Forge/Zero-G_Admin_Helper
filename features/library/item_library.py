@@ -56,8 +56,8 @@ def _filter_group(item_name, category, ammo_names):
 def load_items(content_folder, items_path=None, names_path=None):
     """Returns a list of item dicts sorted by name, or [] if ItemsConfig.ecf can't be read."""
 
-    ## items_path / names_path let the downloaded server files point at each file on its own
-    ## (ItemsConfig.ecf may come from the save while Localization.csv comes from the scenario).
+    ## items_path / names_path let the downloaded server files point at each file on its own (ItemsConfig.ecf may come from the save while Localization.csv
+    ## comes from the scenario).
     if items_path is None:
         items_path = os.path.join(content_folder, "Configuration", "ItemsConfig.ecf")
     try:

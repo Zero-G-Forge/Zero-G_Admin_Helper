@@ -1,8 +1,7 @@
 ## =====================================================================
 ## TEST: tests/test_item_pictures.py
-## DESCRIPTION: Checks that the Library detail card and the Item Stats window show the
-## whole item picture (aspect ratio kept, not cropped to a hex), while the grid still
-## uses the hex tile. Uses a temporary download folder; the real data/ folder is never touched.
+## DESCRIPTION: Checks that the Library detail card and the Item Stats window show the whole item picture (aspect ratio kept, not cropped to a hex), while
+## the grid still uses the hex tile. Uses a temporary download folder; the real data/ folder is never touched.
 ## Run from the app root:  QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest tests/test_item_pictures.py -q
 ## =====================================================================
 
@@ -72,8 +71,7 @@ def build_wide_download(tmp_path):
     folder = os.path.join(file_store.SERVER_FILES_DIR, "Ascension-Reborn")
     write(os.path.join(folder, "_manifest.json"), json.dumps({"files": {}, "scenario": "Ascension-Reborn"}))
     write(os.path.join(folder, "save", "Content", "Configuration", "ItemsConfig.ecf"), ITEMS_ECF)
-    write(os.path.join(folder, "scenario", "Content", "Extras", "Localization.csv"),
-          "KEY,English\nPulseRifle,Pulse Rifle\n")
+    write(os.path.join(folder, "scenario", "Content", "Extras", "Localization.csv"), "KEY,English\nPulseRifle,Pulse Rifle\n")
     write_wide_picture(os.path.join(folder, "scenario", "SharedData", "Content", "Bundles", "ItemIcons", "PulseRifle.png"))
     return folder, os.path.join(folder, "scenario", "SharedData", "Content", "Bundles", "ItemIcons", "PulseRifle.png")
 
@@ -87,8 +85,8 @@ def test_fit_pixmap_keeps_aspect_and_both_sides(tmp_path, qapp):
     fitted = make_fit_pixmap(80, 80, "WEAPONS", "Pulse Rifle", path)
     assert fitted.width() == 80 and fitted.height() == 80
 
-    ## A 40x20 picture fitted into 80x80 should be 80x40, centred, so y=0 and y=79 stay empty
-    ## and the mid-left is red and the mid-right is blue (not cropped to a square).
+    ## A 40x20 picture fitted into 80x80 should be 80x40, centred, so y=0 and y=79 stay empty and the mid-left is red and the mid-right is blue (not
+    ## cropped to a square).
     assert fitted.toImage().pixelColor(40, 0).alpha() == 0
     assert fitted.toImage().pixelColor(40, 79).alpha() == 0
     mid_y = 40

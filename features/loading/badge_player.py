@@ -15,8 +15,7 @@ from PyQt6.QtGui import QPixmap
 
 # region Animation Settings
 
-## Frame folder made from assets/branding/ZAH_badge_anim.webm
-## (400 px PNG frames, real alpha from the webm, no audio, loop already blended)
+## Frame folder made from assets/branding/ZAH_badge_anim.webm (400 px PNG frames, real alpha from the webm, no audio, loop already blended)
 ## The older mp4 version is kept at assets/branding/ZAH_badge_anim.mp4
 BADGE_ANIM_FOLDER = ("branding", "ZAH_badge_anim")
 
@@ -30,10 +29,8 @@ BADGE_ANIM_FPS = 24
 
 class BadgePlayer(QObject):
     """
-    Plays the badge frame sequence on a loop with a QTimer.
-    Frames are read from disk one at a time, so memory use stays small.
-    If no frames are found, is_ready() returns False and the loader
-    falls back to the still badge.
+    Plays the badge frame sequence on a loop with a QTimer. Frames are read from disk one at a time, so memory use stays small. If no frames are found,
+    is_ready() returns False and the loader falls back to the still badge.
     """
 
     ## Signal sent each time a new frame is ready, so the loading screen repaints.

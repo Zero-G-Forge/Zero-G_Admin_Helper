@@ -46,9 +46,8 @@ except ImportError as e:
 
 def main():
     """
-    Primary application entry point and master lifecycle orchestrator.
-    Initializes the QApplication, applies centralized styles, executes
-    the state-gated ApplicationLoader, and hands off to MainCockpit.
+    Primary application entry point and master lifecycle orchestrator. Initializes the QApplication, applies centralized styles, executes the state-gated
+    ApplicationLoader, and hands off to MainCockpit.
     """
     print("[DEBUG] Initializing Master Operational Registry Engine (PyQt6 Mode)...")
 

@@ -1,11 +1,9 @@
 ## =====================================================================
 ## MODULE: features/server_files/download_manager.py
-## DESCRIPTION: Owns the one read-only server-files download (files:list / files:get)
-## so it can keep running after the Settings page is closed. The cockpit deletes
-## the old page on every nav change, and the page loader reload()s the Settings
-## module, which would empty a list kept in settings_page.py. This module is not
-## a page, so it is not reloaded. LAST PULLED is recorded here when the copy
-## finishes, even if Settings is not on screen. Nothing on a server is changed.
+## DESCRIPTION: Owns the one read-only server-files download (files:list / files:get) so it can keep running after the Settings page is closed. The cockpit
+## deletes the old page on every nav change, and the page loader reload()s the Settings module, which would empty a list kept in settings_page.py. This
+## module is not a page, so it is not reloaded. LAST PULLED is recorded here when the copy finishes, even if Settings is not on screen. Nothing on a server
+## is changed.
 ## =====================================================================
 
 # region Imports
@@ -95,9 +93,7 @@ class DownloadManager(QObject):
             from features.settings.app_settings import save_app_setting
             from features.server_files.file_store import now_iso
             save_app_setting("server_files_last_pulled", now_iso())
-            self.last_status_text = (
-                f"Done. {summary.get('downloaded', 0)} new or changed, "
-                f"{summary.get('skipped', 0)} already up to date.")
+            self.last_status_text = (f"Done. {summary.get('downloaded', 0)} new or changed, {summary.get('skipped', 0)} already up to date.")
         else:
             failed_count = len(failed)
             self.last_status_text = (

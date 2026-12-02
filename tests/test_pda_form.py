@@ -1,20 +1,12 @@
 ## ==========================================
 ## TEST: tests/test_pda_form.py
-## DESCRIPTION: Checks that NodeForm shows
-## coloured text and a key box for pda_
-## keys, plain text for other values, and
-## skips nested lists and dicts. A notify
-## string such as high;12|pda_x splits
-## into Display, Duration, and Message.
+## DESCRIPTION: Checks that NodeForm shows coloured text and a key box for pda_ keys, plain text for other values, and skips nested lists and dicts. A
+## notify string such as high;12|pda_x splits into Display, Duration, and Message.
 ## Plain string fields can be typed in;
-## the new text is written back into the
-## node in memory and the form is marked
-## dirty. Fields with a short fixed list
-## use a dropdown instead of a type-in
+## the new text is written back into the node in memory and the form is marked dirty. Fields with a short fixed list use a dropdown instead of a type-in
 ## box. Integer fields use a spin box.
 ## No files are written.
-## Clicking a key box sends the field
-## name and the key out of the form.
+## Clicking a key box sends the field name and the key out of the form.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -36,14 +28,7 @@ sys.path.insert(0, ROOT)
 
 from PyQt6.QtCore import Qt
 
-from PyQt6.QtWidgets import (
-    QApplication,
-    QComboBox,
-    QLabel,
-    QLineEdit,
-    QSizePolicy,
-    QSpinBox,
-)
+from PyQt6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QSizePolicy, QSpinBox
 
 from features.pda_editor.pda_choices import ACTIVATABLE, PLAYER_LEVEL_RANGE
 from features.pda_editor.pda_form import NodeForm
@@ -60,8 +45,7 @@ def qapp():
 
 
 def cell(form, row, col):
-    """The widget at that grid cell, a
-    QLabel or a QLineEdit."""
+    """The widget at that grid cell, a QLabel or a QLineEdit."""
     item = form.grid.itemAtPosition(row, col)
     assert item is not None
     widget = item.widget()
@@ -93,10 +77,7 @@ def spin(form, row, col):
 
 def test_pda_key_shows_rich_text_and_key_box(qapp):
     form = NodeForm()
-    form.show_node(
-        {"ChapterTitle": "pda_a"},
-        {"pda_a": "[c][ff0000]Alpha[-][/c]"},
-    )
+    form.show_node({"ChapterTitle": "pda_a"}, {"pda_a": "[c][ff0000]Alpha[-][/c]"})
     assert form.row == 1
     name = cell(form, 0, 0)
     value = cell(form, 0, 1)
@@ -117,10 +98,7 @@ def test_pda_key_shows_rich_text_and_key_box(qapp):
 
 def test_plain_values_have_no_key_box(qapp):
     form = NodeForm()
-    form.show_node(
-        {"Category": "FAQ", "PlayerLevel": 3, "NoSkip": False},
-        {},
-    )
+    form.show_node({"Category": "FAQ", "PlayerLevel": 3, "NoSkip": False}, {})
     assert form.row == 3
     assert cell(form, 0, 0).text() == "Category"
     assert combo(form, 0, 1).currentText() == "FAQ"
@@ -136,13 +114,7 @@ def test_plain_values_have_no_key_box(qapp):
 def test_lists_and_dicts_are_skipped(qapp):
     form = NodeForm()
     form.show_node(
-        {
-            "ChapterTitle": "pda_a",
-            "Tasks": [{"TaskTitle": "pda_t"}],
-            "Rewards": [{"Item": "X"}],
-            "RepeatConditions": {"NumRepeats": 1},
-            "PlayerLevel": 3,
-        },
+        {"ChapterTitle": "pda_a", "Tasks": [{"TaskTitle": "pda_t"}], "Rewards": [{"Item": "X"}], "RepeatConditions": {"NumRepeats": 1}, "PlayerLevel": 3},
         {"pda_a": "Alpha"},
     )
     assert form.row == 2
@@ -154,10 +126,7 @@ def test_lists_and_dicts_are_skipped(qapp):
 
 def test_notify_style_splits_into_rows(qapp):
     form = NodeForm()
-    form.show_node(
-        {"StartMessage": "high;12|pda_a"},
-        {"pda_a": "Hello"},
-    )
+    form.show_node({"StartMessage": "high;12|pda_a"}, {"pda_a": "Hello"})
     assert form.row == 4
     assert cell(form, 0, 0).text() == "StartMessage"
     assert cell(form, 0, 1).text() == ""
@@ -197,10 +166,7 @@ def test_show_node_clears_old_rows(qapp):
 
 def test_notify_multiple_messages(qapp):
     form = NodeForm()
-    form.show_node(
-        {"StartMessage": "mbox;20|pda_a|pda_b"},
-        {"pda_a": "Hello", "pda_b": "World"},
-    )
+    form.show_node({"StartMessage": "mbox;20|pda_a|pda_b"}, {"pda_a": "Hello", "pda_b": "World"})
     assert form.row == 5
     assert cell(form, 1, 1).text() == "Message Box (mbox)"
     assert cell(form, 2, 1).text() == "20"
@@ -214,10 +180,7 @@ def test_notify_multiple_messages(qapp):
 
 def test_notify_skips_empty_message(qapp):
     form = NodeForm()
-    form.show_node(
-        {"StartMessage": "dlg;Class_System_Start|"},
-        {},
-    )
+    form.show_node({"StartMessage": "dlg;Class_System_Start|"}, {})
     assert form.row == 3
     assert cell(form, 1, 1).text() == "Dialogue (dlg)"
     assert cell(form, 2, 0).text() == "    Duration"
@@ -227,10 +190,7 @@ def test_notify_skips_empty_message(qapp):
 
 def test_notify_unknown_kind_shows_the_code(qapp):
     form = NodeForm()
-    form.show_node(
-        {"StartMessage": "custom;5|pda_a"},
-        {"pda_a": "Hello"},
-    )
+    form.show_node({"StartMessage": "custom;5|pda_a"}, {"pda_a": "Hello"})
     assert cell(form, 1, 1).text() == "custom"
     assert cell(form, 2, 1).text() == "5"
     assert cell(form, 3, 1).text() == "Hello"
@@ -239,10 +199,7 @@ def test_notify_unknown_kind_shows_the_code(qapp):
 
 def test_notify_unknown_message_key_has_key_box(qapp):
     form = NodeForm()
-    form.show_node(
-        {"CompletedMessage": "norm;8|pda_x"},
-        {},
-    )
+    form.show_node({"CompletedMessage": "norm;8|pda_x"}, {})
     assert cell(form, 1, 1).text() == "Normal Prompt (norm)"
     assert cell(form, 3, 0).text() == "    Message"
     assert cell(form, 3, 1).text() == "pda_x"
@@ -276,15 +233,7 @@ def test_plain_string_field_is_an_edit_box(qapp):
 
 def test_numbers_and_keys_stay_labels(qapp):
     form = NodeForm()
-    form.show_node(
-        {
-            "ChapterTitle": "pda_a",
-            "Category": "FAQ",
-            "PlayerLevel": 3,
-            "NoSkip": False,
-        },
-        {"pda_a": "Alpha"},
-    )
+    form.show_node({"ChapterTitle": "pda_a", "Category": "FAQ", "PlayerLevel": 3, "NoSkip": False}, {"pda_a": "Alpha"})
     assert isinstance(cell(form, 0, 1), QLabel)
     assert isinstance(combo(form, 1, 1), QComboBox)
     assert isinstance(spin(form, 2, 1), QSpinBox)
@@ -331,10 +280,7 @@ def test_show_node_clears_dirty(qapp):
 
 def test_notify_rows_stay_labels(qapp):
     form = NodeForm()
-    form.show_node(
-        {"StartMessage": "high;12|pda_a"},
-        {"pda_a": "Hello"},
-    )
+    form.show_node({"StartMessage": "high;12|pda_a"}, {"pda_a": "Hello"})
     assert isinstance(cell(form, 0, 1), QLabel)
     assert isinstance(cell(form, 1, 1), QLabel)
     assert isinstance(cell(form, 2, 1), QLabel)
@@ -359,10 +305,7 @@ def test_editing_emits_field_edited(qapp):
 
 def test_key_box_is_clickable(qapp):
     form = NodeForm()
-    form.show_node(
-        {"ChapterTitle": "pda_a"},
-        {"pda_a": "Alpha"},
-    )
+    form.show_node({"ChapterTitle": "pda_a"}, {"pda_a": "Alpha"})
     box = cell(form, 0, 2)
     assert isinstance(box, ClickableLabel)
     assert box.objectName() == "KeyBox"
@@ -373,10 +316,7 @@ def test_key_box_is_clickable(qapp):
 
 def test_clicking_a_key_box_emits_key_clicked(qapp):
     form = NodeForm()
-    form.show_node(
-        {"ChapterTitle": "pda_a"},
-        {"pda_a": "Alpha"},
-    )
+    form.show_node({"ChapterTitle": "pda_a"}, {"pda_a": "Alpha"})
     seen = []
     form.key_clicked.connect(lambda field, key: seen.append((field, key)))
     box = cell(form, 0, 2)
@@ -427,9 +367,7 @@ def test_picking_a_choice_updates_the_node(qapp):
     node = {"Activatable": "Always"}
     form.show_node(node, {})
     seen = []
-    form.field_edited.connect(
-        lambda n, f, t: seen.append((n, f, t))
-    )
+    form.field_edited.connect(lambda n, f, t: seen.append((n, f, t)))
     box = combo(form, 0, 1)
     box.setCurrentText("Never")
     assert node["Activatable"] == "Never"
@@ -449,10 +387,7 @@ def test_same_choice_does_not_mark_dirty(qapp):
 
 def test_free_text_fields_stay_edit_boxes(qapp):
     form = NodeForm()
-    form.show_node(
-        {"Group": "Main", "Comment": "note"},
-        {},
-    )
+    form.show_node({"Group": "Main", "Comment": "note"}, {})
     assert isinstance(cell(form, 0, 1), QLineEdit)
     assert cell(form, 0, 1).text() == "Main"
     assert isinstance(cell(form, 1, 1), QLineEdit)
@@ -498,9 +433,7 @@ def test_editing_a_spin_box_updates_the_node(qapp):
     node = {"PlayerLevel": 3}
     form.show_node(node, {})
     seen = []
-    form.field_edited.connect(
-        lambda n, f, t: seen.append((n, f, t))
-    )
+    form.field_edited.connect(lambda n, f, t: seen.append((n, f, t)))
     box = spin(form, 0, 1)
     box.setValue(5)
     assert form.dirty is False

@@ -1,15 +1,15 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - MULTI-SERVER OVERVIEW PAGE
 ## Layout follows .scratchpad/.conceptual/Concept_11-17/Multi-Server_Overview.jpg:
-## one card per connected server (players, CPU / RAM / TICK RATE rings, core, bridge, next restart),
-## CROSS-SERVER ALERTS under them, and BROADCAST TO ALL SERVERS at the bottom.
+## one card per connected server (players, CPU / RAM / TICK RATE rings, core, bridge, next restart), CROSS-SERVER ALERTS under them, and BROADCAST TO ALL
+## SERVERS at the bottom.
 ## Its SERVERS nav button only shows while you are connected to 2 or more servers (MainCockpit.update_multi_server_nav).
 ## Layout only for now: no server stats are read yet, so every number shows "--".
 ## BROADCAST and RETRY change or contact the live servers, so they stay off until Ray OKs that step.
-## Wired (Nov 22, 2026): the cockpit's ServerMonitor polls every saved server read-only (hot:status, plys,
-## api:Request_Dedi_Stats) every 30 s, and show_results() fills the cards and CROSS-SERVER ALERTS.
-## BROADCAST (one server) and BROADCAST TO ALL SERVERS send api:Request_InGameMessage_AllPlayers through the
-## Safety Flow (admin and up). OPEN DASHBOARD makes that server the active one and reconnects.
+## Wired (Nov 22, 2026): the cockpit's ServerMonitor polls every saved server read-only (hot:status, plys, api:Request_Dedi_Stats) every 30 s, and
+## show_results() fills the cards and CROSS-SERVER ALERTS.
+## BROADCAST (one server) and BROADCAST TO ALL SERVERS send api:Request_InGameMessage_AllPlayers through the Safety Flow (admin and up). OPEN DASHBOARD
+## makes that server the active one and reconnects.
 ## CPU stays "--": the game does not report it.
 ## ==========================================
 
@@ -17,8 +17,7 @@
 
 from PyQt6.QtCore import Qt, QRectF
 from PyQt6.QtGui import QPainter, QPen, QColor, QFont
-from PyQt6.QtWidgets import (QWidget, QFrame, QLabel, QVBoxLayout, QHBoxLayout, QGridLayout,
-                             QPushButton, QLineEdit, QInputDialog)
+from PyQt6.QtWidgets import QWidget, QFrame, QLabel, QVBoxLayout, QHBoxLayout, QGridLayout, QPushButton, QLineEdit, QInputDialog
 
 ## The Safety Flow, and the uptime text shared with the dashboard.
 from features.shared import server_actions
@@ -52,8 +51,7 @@ FULL_FPS = 60
 # region RingGauge Class
 
 class RingGauge(QWidget):
-    """A round gauge: a dark ring, a coloured arc for the value, and the number in the middle.
-    With no value yet it shows only the dark ring and "--"."""
+    """A round gauge: a dark ring, a coloured arc for the value, and the number in the middle. With no value yet it shows only the dark ring and "--"."""
 
     def __init__(self, ring_color, parent=None):
         super().__init__(parent)

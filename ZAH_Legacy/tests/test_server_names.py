@@ -6,12 +6,7 @@ import json
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QApplication
 
-from features.network.server_config import (
-    get_active_profile,
-    list_server_profiles,
-    set_server_name,
-    switch_list_label,
-)
+from features.network.server_config import get_active_profile, list_server_profiles, set_server_name, switch_list_label
 from features.network.server_switch import ServerNameDialog, ServerSwitchDialog
 
 
@@ -20,19 +15,8 @@ def _write(path, payload):
 
 
 def test_switch_list_label_uses_name_and_ip_without_ports():
-    named = {
-        "server_name": "Season 4",
-        "input_ip": "104.192.227.34",
-        "input_port": "30004",
-        "bridge_port": "30500",
-        "input_pass": "do-not-print",
-    }
-    plain = {
-        "input_ip": "66.23.236.138",
-        "input_port": "30004",
-        "bridge_port": "30500",
-        "input_pass": "do-not-print",
-    }
+    named = {"server_name": "Season 4", "input_ip": "104.192.227.34", "input_port": "30004", "bridge_port": "30500", "input_pass": "do-not-print"}
+    plain = {"input_ip": "66.23.236.138", "input_port": "30004", "bridge_port": "30500", "input_pass": "do-not-print"}
     assert switch_list_label(named) == "Season 4 - 104.192.227.34"
     assert switch_list_label(plain) == "66.23.236.138"
     assert "30004" not in switch_list_label(named)
@@ -61,12 +45,9 @@ def test_old_profile_without_server_name_still_loads(tmp_path):
 
 def test_set_server_name_persists_without_touching_the_token(tmp_path):
     path = tmp_path / "server_config.json"
-    _write(path, {
-        "active_index": 0,
-        "servers": [
-            {"input_ip": "66.23.236.138", "input_port": "30004", "input_pass": "alpha-token", "bridge_port": "30500"},
-        ],
-    })
+    _write(
+        path, {"active_index": 0, "servers": [{"input_ip": "66.23.236.138", "input_port": "30004", "input_pass": "alpha-token", "bridge_port": "30500"}]}
+    )
     updated = set_server_name("66.23.236.138", "30004", "Home", config_path=str(path))
     assert updated["server_name"] == "Home"
     assert updated["input_pass"] == "alpha-token"
@@ -113,10 +94,7 @@ def test_switch_dialog_selects_active_profile_and_hides_ports(qapp):
 def test_switch_and_login_buttons_are_not_transparent(qapp):
     del qapp
     app = QApplication.instance()
-    dialog = ServerSwitchDialog(
-        [{"input_ip": "10.0.0.1", "input_port": "30004", "bridge_port": "30500", "input_pass": "secret"}],
-        active_index=0,
-    )
+    dialog = ServerSwitchDialog([{"input_ip": "10.0.0.1", "input_port": "30004", "bridge_port": "30500", "input_pass": "secret"}], active_index=0)
     dialog.show()
     app.processEvents()
     try:
@@ -144,10 +122,7 @@ def test_rename_button_saves_the_selected_name(qapp, tmp_path, monkeypatch):
             {"input_ip": "104.192.227.34", "input_port": "30004", "input_pass": "beta-token", "bridge_port": "30500"},
         ],
     })
-    monkeypatch.setattr(
-        "features.network.server_config._resolve_config_path",
-        lambda config_path=None: config_path if config_path else str(path),
-    )
+    monkeypatch.setattr("features.network.server_config._resolve_config_path", lambda config_path=None: config_path if config_path else str(path))
     servers, active_index = list_server_profiles()
     dialog = ServerSwitchDialog(servers, active_index=active_index)
     dialog.show()

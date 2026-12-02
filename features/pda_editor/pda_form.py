@@ -1,40 +1,19 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - PDA FIELD FORM
-## Right-hand form for the PDA VIEW tab. Shows one chapter, task, or action as
-## labeled rows. A localisation key gets coloured text plus a small key box.
-## Nested lists and dicts are skipped. A notify-style string, such as
-## high;12|pda_x, splits into Display, Duration, and Message rows.
-## Plain string fields, such as Category, can be typed in. Changes stay in the
-## node in memory; this form does not write any files.
-## Fields with a short fixed list, such as Category or Activatable, use a
-## dropdown instead of a type-in box.
-## Integer fields, such as PlayerLevel, use a spin box with up and down
-## arrows. If the YAML value is not an int, the form keeps a type-in box.
-## Clicking a key box, such as pda_a, asks the page to open that key in
-## the CODE tab YAML.
+## Right-hand form for the PDA VIEW tab. Shows one chapter, task, or action as labeled rows. A localisation key gets coloured text plus a small key box.
+## Nested lists and dicts are skipped. A notify-style string, such as high;12|pda_x, splits into Display, Duration, and Message rows.
+## Plain string fields, such as Category, can be typed in. Changes stay in the node in memory; this form does not write any files.
+## Fields with a short fixed list, such as Category or Activatable, use a dropdown instead of a type-in box.
+## Integer fields, such as PlayerLevel, use a spin box with up and down arrows. If the YAML value is not an int, the form keeps a type-in box.
+## Clicking a key box, such as pda_a, asks the page to open that key in the CODE tab YAML.
 ## ==========================================
 
 # region Imports
 
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtWidgets import (
-    QComboBox,
-    QGridLayout,
-    QLabel,
-    QLineEdit,
-    QScrollArea,
-    QSizePolicy,
-    QSpinBox,
-    QWidget,
-)
+from PyQt6.QtWidgets import QComboBox, QGridLayout, QLabel, QLineEdit, QScrollArea, QSizePolicy, QSpinBox, QWidget
 
-from features.pda_editor.pda_choices import (
-    FIELD_CHOICES,
-    NUMBER_FIELDS,
-    choice_text,
-    int_value,
-    spin_range,
-)
+from features.pda_editor.pda_choices import FIELD_CHOICES, NUMBER_FIELDS, choice_text, int_value, spin_range
 
 from features.pda_editor.pda_tags import (tags_to_html)
 from features.shared.clickable_label import (ClickableLabel)
@@ -44,27 +23,18 @@ from features.shared.clickable_label import (ClickableLabel)
 
 # region Notify strings
 
-DISPLAYS = {
-    "high": "Center Middle Prompt",
-    "mbox": "Message Box",
-    "norm": "Normal Prompt",
-    "dlg": "Dialogue",
-}
+DISPLAYS = {"high": "Center Middle Prompt", "mbox": "Message Box", "norm": "Normal Prompt", "dlg": "Dialogue"}
 
 
 def is_notify(value):
-    """True for strings like high;12|pda_x,
-    where the part before the first | has
-    exactly one semicolon."""
+    """True for strings like high;12|pda_x, where the part before the first | has exactly one semicolon."""
     if not isinstance(value, str) or "|" not in value:
         return False
     return value.split("|", 1)[0].count(";") == 1
 
 
 def display_text(kind):
-    """Friendly display name plus the
-    short code, or just the code if we
-    do not have a name for it."""
+    """Friendly display name plus the short code, or just the code if we do not have a name for it."""
     name = DISPLAYS.get(kind)
     if name:
         return "%s (%s)" % (name, kind)
@@ -76,10 +46,7 @@ def display_text(kind):
 # region Row widgets
 
 def field_label(text, indent=0):
-    """The left column: the YAML field
-    name, top-right aligned. An indent
-    is used for Display, Duration, and
-    Message rows under a notify field."""
+    """The left column: the YAML field name, top-right aligned. An indent is used for Display, Duration, and Message rows under a notify field."""
     label = QLabel(("    " * indent) + text)
     label.setObjectName("FieldName")
     label.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight)
@@ -87,8 +54,7 @@ def field_label(text, indent=0):
 
 
 def key_box(key):
-    """The right column: the localisation
-    key, in a small clickable box."""
+    """The right column: the localisation key, in a small clickable box."""
     box = ClickableLabel(key)
     box.setObjectName("KeyBox")
     box.setAlignment(Qt.AlignmentFlag.AlignTop)
@@ -96,18 +62,14 @@ def key_box(key):
 
 
 def value_label(text, rich=False):
-    """The middle column: coloured text
-    or a plain value, wrapping so the
-    key box stays on screen."""
+    """The middle column: coloured text or a plain value, wrapping so the key box stays on screen."""
     if rich:
         label = QLabel(tags_to_html(text))
         label.setTextFormat(Qt.TextFormat.RichText)
     else:
         label = QLabel(text)
 
-    ## Ignored width makes the label wrap
-    ## inside its column, instead of
-    ## stretching the form sideways.
+    ## Ignored width makes the label wrap inside its column, instead of stretching the form sideways.
     label.setWordWrap(True)
     label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
     label.setMinimumWidth(120)
@@ -126,8 +88,7 @@ def value_edit(text):
 
 
 def value_choice(choices, text):
-    """A dropdown for a field with a
-    short fixed list, such as Category."""
+    """A dropdown for a field with a short fixed list, such as Category."""
     box = QComboBox()
     box.setObjectName("FieldValue")
     box.setEditable(False)
@@ -136,9 +97,7 @@ def value_choice(choices, text):
     box.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
     box.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
 
-    ## Add the current value if it is
-    ## not in the list, so nothing is
-    ## lost.
+    ## Add the current value if it is not in the list, so nothing is lost.
     items = list(choices)
     if text not in items:
         items.append(text)
@@ -150,8 +109,7 @@ def value_choice(choices, text):
 
 
 def value_spin(low, high, value):
-    """A number box with up and down
-    arrows, such as PlayerLevel."""
+    """A number box with up and down arrows, such as PlayerLevel."""
     box = QSpinBox()
     box.setObjectName("FieldValue")
 
@@ -167,15 +125,12 @@ def value_spin(low, high, value):
 # region NodeForm
 
 class NodeForm(QScrollArea):
-    """A scrollable list of field rows
-    for one chapter, task, or action."""
+    """A scrollable list of field rows for one chapter, task, or action."""
 
-    ## The page uses this to copy the new
-    ## value into the CODE tab YAML.
+    ## The page uses this to copy the new value into the CODE tab YAML.
     field_edited = pyqtSignal(object, str, str)
 
-    ## field, key. The page opens this
-    ## key in the CODE tab YAML.
+    ## field, key. The page opens this key in the CODE tab YAML.
     key_clicked = pyqtSignal(str, str)
 
     def __init__(self, parent=None):
@@ -186,8 +141,7 @@ class NodeForm(QScrollArea):
         self.grid = QGridLayout(self.holder)
 
         ## Column 1 (the value) stretches.
-        ## The key box in column 2 keeps a
-        ## fixed minimum width.
+        ## The key box in column 2 keeps a fixed minimum width.
         self.grid.setColumnStretch(1, 1)
         self.grid.setColumnMinimumWidth(0, 170)
         self.grid.setColumnMinimumWidth(2, 120)
@@ -198,8 +152,7 @@ class NodeForm(QScrollArea):
         self.dirty = False
 
     def clear(self):
-        """Remove every widget from the
-        grid, ready for a new node."""
+        """Remove every widget from the grid, ready for a new node."""
         while self.grid.count():
             item = self.grid.takeAt(0)
             if item is None:
@@ -211,10 +164,7 @@ class NodeForm(QScrollArea):
         self.dirty = False
 
     def add_row(self, name, widget, key=None, indent=0):
-        """One field: name, value, and an
-        optional key box on the right.
-        indent=1 indents the name under a
-        notify field."""
+        """One field: name, value, and an optional key box on the right. indent=1 indents the name under a notify field."""
         self.grid.addWidget(field_label(name, indent), self.row, 0)
         self.grid.addWidget(widget, self.row, 1)
         if key:
@@ -228,9 +178,7 @@ class NodeForm(QScrollArea):
         self.row += 1
 
     def add_notify_rows(self, field, value, names):
-        """Split a notify string into
-        Display, Duration, and Message
-        rows under the field name."""
+        """Split a notify string into Display, Duration, and Message rows under the field name."""
         pos, rest = value.split("|", 1)
         kind, secs = pos.split(";", 1)
         self.add_row(field, value_label(""))
@@ -246,13 +194,10 @@ class NodeForm(QScrollArea):
             self.add_row("Message", widget, key=part, indent=1)
 
     def add_edit_row(self, node, field, value):
-        """A plain string field the user can
-        type in. The change is written back
-        into the node in memory."""
+        """A plain string field the user can type in. The change is written back into the node in memory."""
         box = value_edit(value)
 
-        ## editingFinished runs when the user
-        ## presses Enter or leaves the box.
+        ## editingFinished runs when the user presses Enter or leaves the box.
         def apply():
             self._apply_edit(node, field, box)
 
@@ -261,13 +206,10 @@ class NodeForm(QScrollArea):
 
 
     def add_choice_row(self, node, field, value, choices):
-        """A dropdown field. The change is
-        written back into the node in
-        memory, same as a type-in box."""
+        """A dropdown field. The change is written back into the node in memory, same as a type-in box."""
         box = value_choice(choices, choice_text(value))
 
-        ## currentTextChanged runs when the
-        ## user picks a different item.
+        ## currentTextChanged runs when the user picks a different item.
         def apply(unused=""):
             self._apply_edit(node, field, box)
 
@@ -275,17 +217,11 @@ class NodeForm(QScrollArea):
         self.add_row(field, box)
 
     def add_spin_row(self, node, field, value, low, high):
-        """A number field with up and down
-        arrows. The change is written back
-        when the user presses Enter or
-        leaves the box, same as a type-in
-        box, so the CODE tab is not
-        updated on every arrow click."""
+        """A number field with up and down arrows. The change is written back when the user presses Enter or leaves the box, same as a type-in box, so the
+        CODE tab is not updated on every arrow click."""
         box = value_spin(low, high, value)
 
-        ## editingFinished runs when the
-        ## user presses Enter or leaves
-        ## the box, not on every tick.
+        ## editingFinished runs when the user presses Enter or leaves the box, not on every tick.
         def apply():
             self._apply_edit(node, field, box)
 
@@ -293,9 +229,7 @@ class NodeForm(QScrollArea):
         self.add_row(field, box)
 
     def _apply_edit(self, node, field, box):
-        """Write the box text into the node
-        if it changed, and mark the form
-        dirty. Nothing is saved to disk."""
+        """Write the box text into the node if it changed, and mark the form dirty. Nothing is saved to disk."""
         if isinstance(box, QSpinBox):
             number = box.value()
             if node.get(field) == number:
@@ -315,17 +249,9 @@ class NodeForm(QScrollArea):
         self.field_edited.emit(node, field, text)
 
     def show_node(self, node, names):
-        """Fill the form from a chapter,
-        task, or action dict. Lists and
-        dicts, such as Tasks, are skipped.
-        A string that is a key in names
-        gets coloured text and a key box.
-        A notify-style string splits into
-        Display, Duration, and Message.
-        A field in FIELD_CHOICES gets a
-        dropdown. An int in NUMBER_FIELDS
-        gets a spin box. A plain string
-        can be typed in."""
+        """Fill the form from a chapter, task, or action dict. Lists and dicts, such as Tasks, are skipped. A string that is a key in names gets coloured
+        text and a key box. A notify-style string splits into Display, Duration, and Message. A field in FIELD_CHOICES gets a dropdown. An int in
+        NUMBER_FIELDS gets a spin box. A plain string can be typed in."""
         self.clear()
         if not isinstance(node, dict):
             return
@@ -333,27 +259,20 @@ class NodeForm(QScrollArea):
             if isinstance(value, (list, dict)):
                 continue
 
-            ## New: notify strings get their
-            ## own Display/Duration/Message rows.
+            ## New: notify strings get their own Display/Duration/Message rows.
             if is_notify(value):
                 self.add_notify_rows(field, value, names)
             elif field in FIELD_CHOICES:
-                self.add_choice_row(
-                    node, field, value, FIELD_CHOICES[field]
-                )
+                self.add_choice_row(node, field, value, FIELD_CHOICES[field])
             elif field in NUMBER_FIELDS:
                 number = int_value(value)
                 if number is not None:
                     low, high = spin_range(field, number)
-                    self.add_spin_row(
-                        node, field, number, low, high
-                    )
+                    self.add_spin_row(node, field, number, low, high)
                 elif isinstance(value, str):
                     self.add_edit_row(node, field, value)
                 else:
-                    self.add_row(
-                        field, value_label(str(value))
-                    )
+                    self.add_row(field, value_label(str(value)))
             elif isinstance(value, str) and value in names:
                 self.add_row(field, value_label(names[value], rich=True), key=value)
             elif isinstance(value, str):

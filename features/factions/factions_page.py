@@ -1,16 +1,14 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - FACTIONS PAGE
 ## Layout follows .scratchpad/.conceptual/Concept_11-17/Factions.jpg:
-## FACTION LIST on the left, FACTION DETAIL with its member table in the middle,
-## RELATIONS with SET RELATION and RENAME on the right.
+## FACTION LIST on the left, FACTION DETAIL with its member table in the middle, RELATIONS with SET RELATION and RENAME on the right.
 ## Layout only for now: there is no faction data source yet, so everything shows "--" or "nothing yet".
 ## SET RELATION and RENAME stay greyed out; both change the server and get their own step with Ray's OK.
-## Wired (Nov 22, 2026), read-only: factions from api:Request_Get_Factions, members from plys,
-## alliances from api:Request_AlliancesAll. SET RELATION and RENAME stay off (see RELATION_TIP and RENAME_TIP).
+## Wired (Nov 22, 2026), read-only: factions from api:Request_Get_Factions, members from plys, alliances from api:Request_AlliancesAll. SET RELATION and
+## RENAME stay off (see RELATION_TIP and RENAME_TIP).
 ## Nov 23, 2026: members are matched by factionId (the plys faction tag can be a leftover name).
-## Club ranks come from plys role (IPlayer.FactionRole). Founder is shown as Owner. Unknown
-## roles show "--" rather than a default Member. Request_Player_Info is rejected for offline
-## players, so a rank is only known after the player has been seen online.
+## Club ranks come from plys role (IPlayer.FactionRole). Founder is shown as Owner. Unknown roles show "--" rather than a default Member.
+## Request_Player_Info is rejected for offline players, so a rank is only known after the player has been seen online.
 ## ==========================================
 
 # region Imports

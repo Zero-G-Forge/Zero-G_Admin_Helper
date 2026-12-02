@@ -1,10 +1,7 @@
 ## ==========================================
 ## TEST: tests/test_pda_choices.py
-## DESCRIPTION: Checks the fixed PDA
-## field lists and number ranges used
-## by the form dropdowns and spin boxes.
-## No files are written. No Qt window is
-## opened.
+## DESCRIPTION: Checks the fixed PDA field lists and number ranges used by the form dropdowns and spin boxes.
+## No files are written. No Qt window is opened.
 ## Run from the app root:
 ##   .venv/bin/python -m pytest
 ##   tests/test_pda_choices.py -q
@@ -45,41 +42,21 @@ from features.pda_editor.pda_choices import (
 # region Lists
 
 def test_activatable_matches_ewpda():
-    assert ACTIVATABLE == (
-        "Never",
-        "Always",
-        "ByLevel",
-        "WhenRewarded",
-        "ByReputation",
-        "ByCredits",
-    )
+    assert ACTIVATABLE == ("Never", "Always", "ByLevel", "WhenRewarded", "ByReputation", "ByCredits")
 
 
 def test_visibility_adds_two_extra_choices():
     assert VISIBILITY[:len(ACTIVATABLE)] == ACTIVATABLE
-    assert VISIBILITY[-2:] == (
-        "WhenChecked",
-        "WhileCompleted",
-    )
+    assert VISIBILITY[-2:] == ("WhenChecked", "WhileCompleted")
 
 
 def test_category_uses_the_known_tab_keys():
-    assert CATEGORY == (
-        "Tutorial",
-        "SoloMission",
-        "FAQ",
-        "JourneyBook",
-    )
+    assert CATEGORY == ("Tutorial", "SoloMission", "FAQ", "JourneyBook")
     assert FIELD_CHOICES["Category"] == CATEGORY
 
 
 def test_activation_message_type_matches_ewpda():
-    assert ACTIVATION_MESSAGE_TYPE == (
-        "None",
-        "Info",
-        "MessageBox",
-        "Auto",
-    )
+    assert ACTIVATION_MESSAGE_TYPE == ("None", "Info", "MessageBox", "Auto")
     got = FIELD_CHOICES["ActivationMessageType"]
     assert got == ACTIVATION_MESSAGE_TYPE
 

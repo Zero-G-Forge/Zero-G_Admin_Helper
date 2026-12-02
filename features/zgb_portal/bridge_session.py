@@ -93,8 +93,7 @@ def send_bridge_command(sock, command_str):
 
 def _read_auth_line(sock, timeout):
     """
-    Reads a single newline-terminated reply one byte at a time so the bytes
-    after the AUTH line stay in the socket for the telemetry reader.
+    Reads a single newline-terminated reply one byte at a time so the bytes after the AUTH line stay in the socket for the telemetry reader.
     """
     sock.settimeout(timeout)
     pieces = []
@@ -114,9 +113,8 @@ def _read_auth_line(sock, timeout):
 
 def open_authenticated_socket(host, port, token, timeout=BRIDGE_LOGIN_TIMEOUT):
     """
-    Opens a TCP session and completes auth:<token>.
-    Returns the open socket after an Authenticated reply. Any other result
-    closes the socket and raises BridgeAuthError.
+    Opens a TCP session and completes auth:<token>. Returns the open socket after an Authenticated reply. Any other result closes the socket and raises
+    BridgeAuthError.
     """
     log_connect = BRIDGE_LOG_VERBOSE or _server_key(host, port) not in _logged_ok_servers
     if log_connect:
@@ -164,8 +162,8 @@ def open_authenticated_socket(host, port, token, timeout=BRIDGE_LOGIN_TIMEOUT):
 
 def switch_authenticated_socket(current_sock, host, port, token, timeout=BRIDGE_LOGIN_TIMEOUT):
     """
-    Closes the current ZeroGBridge session first, then authenticates to host:port.
-    The closed socket is not reused. On auth failure the new socket is closed too.
+    Closes the current ZeroGBridge session first, then authenticates to host:port. The closed socket is not reused. On auth failure the new socket is
+    closed too.
     """
     print(f"[BridgeSession] -INFO- Closing current ZeroGBridge session before switch to {host}:{port}.")
     close_bridge_socket(current_sock)

@@ -4,18 +4,13 @@
 # =====================================================================
 
 import os
-from PyQt6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QLabel,
-    QTableWidget, QTableWidgetItem, QHeaderView,
-    QPushButton, QLineEdit, QFrame
-)
+from PyQt6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QLabel, QTableWidget, QTableWidgetItem, QHeaderView, QPushButton, QLineEdit, QFrame
 from PyQt6.QtCore import Qt
 
 
 class ActiveEntitiesPopup(QDialog):
     """
-    Modal HUD Sub-Panel displaying the live entity and structure list.
-    Queries the server via ZeroGBridge 'gents' command and binds response packets.
+    Modal HUD Sub-Panel displaying the live entity and structure list. Queries the server via ZeroGBridge 'gents' command and binds response packets.
     """
 
     def __init__(self, telemetry_worker=None, parent=None):
@@ -71,9 +66,7 @@ class ActiveEntitiesPopup(QDialog):
         # --- Entity Table Widget (6 Columns) ---
         self.entity_table = QTableWidget(0, 6, self)
         self.entity_table.setObjectName("PlayerRegistryTable")
-        self.entity_table.setHorizontalHeaderLabels([
-            "Entity ID", "Structure Name", "Type", "Faction", "Playfield", "Position (X, Y, Z)"
-        ])
+        self.entity_table.setHorizontalHeaderLabels(["Entity ID", "Structure Name", "Type", "Faction", "Playfield", "Position (X, Y, Z)"])
         self.entity_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.entity_table.verticalHeader().setVisible(False)
         self.master_layout.addWidget(self.entity_table)

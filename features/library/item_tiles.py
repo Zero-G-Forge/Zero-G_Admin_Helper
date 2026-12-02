@@ -87,8 +87,7 @@ def draw_hex_badge(painter, center_x, center_y, radius, group, initials, lit):
     initials_font.setBold(True)
     painter.setFont(initials_font)
     painter.setPen(QColor("#ffffff") if lit else edge_color)
-    painter.drawText(QRectF(center_x - radius, center_y - radius, radius * 2, radius * 2),
-                     Qt.AlignmentFlag.AlignCenter, initials)
+    painter.drawText(QRectF(center_x - radius, center_y - radius, radius * 2, radius * 2), Qt.AlignmentFlag.AlignCenter, initials)
 
 
 def load_picture(image_path, side):
@@ -157,9 +156,8 @@ def load_picture_fit(image_path, width, height):
             PICTURE_CACHE[cache_key] = None
         else:
             PICTURE_CACHE[cache_key] = picture.scaled(
-                int(width), int(height),
-                Qt.AspectRatioMode.KeepAspectRatio,
-                Qt.TransformationMode.SmoothTransformation)
+                int(width), int(height), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation
+            )
     return PICTURE_CACHE[cache_key]
 
 
@@ -212,8 +210,7 @@ class HexTile(QAbstractButton):
             if picture is not None:
                 draw_hex_picture(painter, TILE_WIDTH / 2, 38, 34, self.item["filter_group"], picture, lit)
             else:
-                draw_hex_badge(painter, TILE_WIDTH / 2, 38, 34, self.item["filter_group"],
-                               short_initials(self.item["display_name"]), lit)
+                draw_hex_badge(painter, TILE_WIDTH / 2, 38, 34, self.item["filter_group"], short_initials(self.item["display_name"]), lit)
 
             ## Name (cut with … if too long) and ID under the hex.
             name_font = QFont(self.font())

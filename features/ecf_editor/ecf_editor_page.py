@@ -1,13 +1,13 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - ECF EDITOR PAGE
 ## Layout follows .scratchpad/.conceptual/Concept_11-17/ECF_Editor.jpg:
-## a toolbar (file picker, DOWNLOAD, VALIDATE, CHANGES PREVIEW, SAVE, UPLOAD) across the top,
-## TRADERS on the left, the ITEMS table / CODE editor filling the rest, and a backup line along the bottom.
-## (Ray, Nov 22, 2026: the VALIDATION plate was removed since VALIDATE is a button, and
-## CHANGES PREVIEW moved to a toolbar button that opens it in its own window.)
+## a toolbar (file picker, DOWNLOAD, VALIDATE, CHANGES PREVIEW, SAVE, UPLOAD) across the top, TRADERS on the left, the ITEMS table / CODE editor filling
+## the rest, and a backup line along the bottom.
+## (Ray, Nov 22, 2026: the VALIDATION plate was removed since VALIDATE is a button, and CHANGES PREVIEW moved to a toolbar button that opens it in its own
+## window.)
 ## Layout only for now: no ECF file is loaded yet, so every panel shows "nothing yet".
-## (Nov 22, 2026: the file dropdown now lists every .ecf in the downloaded server files, scenario and save,
-## through load_server_files. With nothing downloaded it says how to download them.)
+## (Nov 22, 2026: the file dropdown now lists every .ecf in the downloaded server files, scenario and save, through load_server_files. With nothing
+## downloaded it says how to download them.)
 ## UPLOAD TO SERVER changes the live server, so it stays locked until Ray OKs that step.
 ## ==========================================
 

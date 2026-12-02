@@ -7,8 +7,7 @@
 ##     (ZeroGBridge/tests/ServerFilesTest "serve" mode with ZGB_TEST_MODDIR), including a stale-base refusal
 ##   - coreupload:put of a real built core, and the portal's developer-only Browse upload
 ##   - the Settings LIVE MODE switch
-## Nothing here touches data/ or any real server: every file lives in a temporary folder and the
-## "server" is a local process with a made-up test token.
+## Nothing here touches data/ or any real server: every file lives in a temporary folder and the "server" is a local process with a made-up test token.
 ## =====================================================================
 
 # region Imports
@@ -154,8 +153,7 @@ def test_gate_fails_closed_without_cockpit(qapp):
 
 
 def test_count_online():
-    payload = {"players": 3, "player_list": [{"name": "A", "status": "Online"}, {"name": "B", "status": "Offline"},
-                                             {"name": "C", "status": "online"}]}
+    payload = {"players": 3, "player_list": [{"name": "A", "status": "Online"}, {"name": "B", "status": "Offline"}, {"name": "C", "status": "online"}]}
     assert upload_flow.count_online(payload) == (2, ["A", "C"])
     assert upload_flow.count_online({"player_list": []}) == (0, [])
     assert upload_flow.count_online(None) == (None, [])
@@ -172,8 +170,7 @@ def test_upload_through_three_confirmations(tmp_path, qapp, monkeypatch):
     try:
         profile = make_profile(port)
         folder = run_worker(profile)["ok"]["folder"]
-        monkeypatch.setattr(editor_actions, "CREATE_WRITE_WORKER",
-                            lambda job: write_worker.ServerWriteWorker(job, profile_provider=lambda: profile))
+        monkeypatch.setattr(editor_actions, "CREATE_WRITE_WORKER", lambda job: write_worker.ServerWriteWorker(job, profile_provider=lambda: profile))
         calls = answer_all(monkeypatch)
         cockpit = FakeCockpit("owner")
         page = open_items_in_editor(qapp, folder, cockpit)
@@ -203,8 +200,7 @@ def test_stale_upload_is_refused_and_server_unchanged(tmp_path, qapp, monkeypatc
         folder = run_worker(profile)["ok"]["folder"]
         server_file = scenario / "Content" / "Configuration" / "Items.ecf"
         server_file.write_bytes(b"changed by someone else\n")
-        monkeypatch.setattr(editor_actions, "CREATE_WRITE_WORKER",
-                            lambda job: write_worker.ServerWriteWorker(job, profile_provider=lambda: profile))
+        monkeypatch.setattr(editor_actions, "CREATE_WRITE_WORKER", lambda job: write_worker.ServerWriteWorker(job, profile_provider=lambda: profile))
         answer_all(monkeypatch)
         page = open_items_in_editor(qapp, folder, FakeCockpit("developer"))
         page.code_editor.load_text(page.original_text + ADDED_TEXT)
@@ -223,8 +219,7 @@ def test_any_no_sends_nothing(tmp_path, qapp, monkeypatch, stop_at):
     try:
         profile = make_profile(port)
         folder = run_worker(profile)["ok"]["folder"]
-        monkeypatch.setattr(editor_actions, "CREATE_WRITE_WORKER",
-                            lambda job: write_worker.ServerWriteWorker(job, profile_provider=lambda: profile))
+        monkeypatch.setattr(editor_actions, "CREATE_WRITE_WORKER", lambda job: write_worker.ServerWriteWorker(job, profile_provider=lambda: profile))
         answer_all(monkeypatch, changes=stop_at != "changes", players=stop_at != "players",
                    name=stop_at != "name", payload={"bad": 1} if stop_at == "unreadable" else None)
         if stop_at == "unreadable":
@@ -239,8 +234,7 @@ def test_any_no_sends_nothing(tmp_path, qapp, monkeypatch, stop_at):
         process.kill()
 
 
-@pytest.mark.parametrize("role, flag, connected", [("admin", False, True), ("moderator", False, True),
-                                                    ("developer", True, False)])
+@pytest.mark.parametrize("role, flag, connected", [("admin", False, True), ("moderator", False, True), ("developer", True, False)])
 def test_upload_button_gate(tmp_path, qapp, monkeypatch, role, flag, connected):
     from tests.test_local_files import build_download
     folder = build_download(tmp_path)
@@ -284,8 +278,7 @@ def copy_core(tmp_path):
     return str(target / "ZeroGBridge.Core.dll")
 
 
-NEEDS_CORE = pytest.mark.skipif(not os.path.isfile(os.path.join(CORE_BUILD, "ZeroGBridge.Core.dll")),
-                                reason="core Release build not found")
+NEEDS_CORE = pytest.mark.skipif(not os.path.isfile(os.path.join(CORE_BUILD, "ZeroGBridge.Core.dll")), reason="core Release build not found")
 
 
 @NEEDS_HARNESS
@@ -373,8 +366,7 @@ def test_portal_browse_is_developer_only(tmp_path, qapp, monkeypatch):
 
 # region Settings LIVE MODE
 
-@pytest.mark.parametrize("role, flag, enabled", [("developer", False, True), ("owner", False, True),
-                                                 ("admin", False, False), ("admin", True, True)])
+@pytest.mark.parametrize("role, flag, enabled", [("developer", False, True), ("owner", False, True), ("admin", False, False), ("admin", True, True)])
 def test_live_mode_switch_gate(qapp, role, flag, enabled):
     cockpit = FakeCockpit(role, flag, True)
     page = settings_page.SettingsPage()

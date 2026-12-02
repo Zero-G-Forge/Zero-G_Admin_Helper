@@ -5,8 +5,7 @@ import shutil
 
 def clear_pycache(directory=None):
     """
-    Recursively discovers and removes all __pycache__ bytecode directories
-    starting from the project root.
+    Recursively discovers and removes all __pycache__ bytecode directories starting from the project root.
     """
     if directory is None:
         ## Project root is one folder up from tools/

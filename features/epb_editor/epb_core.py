@@ -1,8 +1,7 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - EPB CORE
 ## Read-only helpers for .epb blueprint files.
-## Unpacks the ZIP payload and lists device
-## records (portal pads, LCD text, names).
+## Unpacks the ZIP payload and lists device records (portal pads, LCD text, names).
 ## Only set_field_value writes (backup first).
 ## ==========================================
 
@@ -270,8 +269,7 @@ def encode_value(typ, text):
     raise ValueError("this field type can't be edited")
 
 
-## Pack the payload as ZIP member "0" again,
-## with the same date and settings as before.
+## Pack the payload as ZIP member "0" again, with the same date and settings as before.
 def zip_payload(payload, info):
     new_info = zipfile.ZipInfo("0", info.date_time)
     new_info.compress_type = zipfile.ZIP_DEFLATED
@@ -286,8 +284,7 @@ def zip_payload(payload, info):
 
 
 ## Change ONE field in ONE record and save the file.
-## A timestamped backup is always written first and
-## nothing is ever deleted. Returns old, new, backup.
+## A timestamped backup is always written first and nothing is ever deleted. Returns old, new, backup.
 def set_field_value(path, record_offset, key, new_text):
     data = open(path, "rb").read()
     header, zip_bytes, trailer = split_epb(data)

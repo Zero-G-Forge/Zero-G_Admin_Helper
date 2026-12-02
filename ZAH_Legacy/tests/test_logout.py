@@ -43,12 +43,7 @@ def test_logout_closes_session_and_returns_to_login(qapp, tmp_path, monkeypatch)
     users_path = tmp_path / "users.json"
     window = None
     try:
-        add_server_profile(
-            "127.0.0.1",
-            str(bridge.port),
-            "logout-token",
-            config_path=str(config_path),
-        )
+        add_server_profile("127.0.0.1", str(bridge.port), "logout-token", config_path=str(config_path))
         saved_profiles = config_path.read_text(encoding="utf-8")
         saved_path = str(config_path)
 
@@ -70,13 +65,9 @@ def test_logout_closes_session_and_returns_to_login(qapp, tmp_path, monkeypatch)
         assert check_for_persistent_user()
 
         monkeypatch.setattr(
-            "features.dashboard.main_cockpit.registry_cache_for",
-            lambda profile, config_path=None: os.path.join(DATA_DIR, "player_registry_cache.json"),
+            "features.dashboard.main_cockpit.registry_cache_for", lambda profile, config_path=None: os.path.join(DATA_DIR, "player_registry_cache.json")
         )
-        monkeypatch.setattr(
-            "features.loading.loading_screen.is_network_ready",
-            lambda *args, **kwargs: False,
-        )
+        monkeypatch.setattr("features.loading.loading_screen.is_network_ready", lambda *args, **kwargs: False)
 
         seen = {}
 
@@ -91,10 +82,7 @@ def test_logout_closes_session_and_returns_to_login(qapp, tmp_path, monkeypatch)
             return QDialog.DialogCode.Rejected
 
         monkeypatch.setattr("features.loading.loading_screen.LoginWindow.exec", _login_exec)
-        monkeypatch.setattr(
-            "features.loading.loading_screen.NetworkWizardOverlay.exec",
-            _wizard_exec,
-        )
+        monkeypatch.setattr("features.loading.loading_screen.NetworkWizardOverlay.exec", _wizard_exec)
 
         original_start = ApplicationLoader.start_boot_sequence
 
@@ -104,12 +92,7 @@ def test_logout_closes_session_and_returns_to_login(qapp, tmp_path, monkeypatch)
 
         monkeypatch.setattr(ApplicationLoader, "start_boot_sequence", _fast_start)
 
-        window = MainCockpit({
-            "input_ip": "127.0.0.1",
-            "input_port": "30004",
-            "input_pass": "logout-token",
-            "bridge_port": str(bridge.port),
-        })
+        window = MainCockpit({"input_ip": "127.0.0.1", "input_port": "30004", "input_pass": "logout-token", "bridge_port": str(bridge.port)})
         assert bridge.wait_until_authenticated()
         assert bridge.wait_for_command("plys")
 

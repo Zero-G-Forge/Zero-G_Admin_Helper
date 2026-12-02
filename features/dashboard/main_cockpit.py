@@ -156,10 +156,10 @@ NAV_PAGES = [
 ## Pop-out nav groups: group key -> (title, page the title opens or None, child page keys).
 ## A title with a page opens that page and pops its menu out (no group uses this right now).
 ## A title without a page (WORLD, EDITORS, LIBRARY, SETTINGS) only pops its menu out.
-## (Ray, Nov 27, 2026: ECF EDITOR and PDA EDITOR moved out of SETTINGS into EDITORS, with the new EPB EDITOR.)
-## (Ray, Nov 29, 2026: ZEROGBRIDGE moved into SETTINGS; the new MOD MANAGER button took its place above EDITORS.)
-## (Ray, Nov 29, 2026: clicking SETTINGS only pops its menu out now; the settings page is its first row, GENERAL SETTINGS.)
-## (Ray, Nov 29, 2026: SETTINGS follows Ray's node map: GENERAL SETTINGS, ZEROGBRIDGE >, MODERATION SETTINGS >, BACKUP CONTROL, USERS.)
+## (Ray, Nov 27, 2026: ECF EDITOR and PDA EDITOR moved out of SETTINGS into EDITORS, with the new EPB EDITOR.) (Ray, Nov 29, 2026: ZEROGBRIDGE moved into
+## SETTINGS; the new MOD MANAGER button took its place above EDITORS.) (Ray, Nov 29, 2026: clicking SETTINGS only pops its menu out now; the settings page
+## is its first row, GENERAL SETTINGS.) (Ray, Nov 29, 2026: SETTINGS follows Ray's node map: GENERAL SETTINGS, ZEROGBRIDGE >, MODERATION SETTINGS >, BACKUP
+## CONTROL, USERS.)
 ## A child key found in NAV_SUB_GROUPS becomes a row with a ▸ arrow that opens a second pop-out to the right.
 NAV_GROUPS = {
     "world": ("WORLD", None, ["structures", "playfields"]),
@@ -178,10 +178,7 @@ NAV_SUB_GROUPS = {
 
 ## Pop-out rows whose icon differs from their page key: GENERAL SETTINGS uses sliders, so it stands apart from the SETTINGS gear.
 ## The ZEROGBRIDGE row reuses the bridge icon.
-NAV_MENU_ICONS = {
-    "settings": "general_settings",
-    "zerogbridge_menu": "zerogbridge",
-}
+NAV_MENU_ICONS = {"settings": "general_settings", "zerogbridge_menu": "zerogbridge"}
 
 
 ## Every page key under a group's children, with sub-group rows opened up into their pages.
@@ -207,12 +204,10 @@ CORE_FONT_FAMILIES = ["Inter", "DejaVu Sans"]
 
 class MainCockpit(QMainWindow):
     """
-    Core Main Administration Cockpit Dashboard Shell.
-    Maintains clean layout scaffolding and centralized CSS lookups.
+    Core Main Administration Cockpit Dashboard Shell. Maintains clean layout scaffolding and centralized CSS lookups.
     """
 
-    ## (server_name, is_connected): sent every time the bridge state changes,
-    ## so any page (like ZeroGBridge) can connect() to it and update itself live.
+    ## (server_name, is_connected): sent every time the bridge state changes, so any page (like ZeroGBridge) can connect() to it and update itself live.
     ## The pipe is rebuilt on each Connect, so pages listen here, not to the pipe.
     bridge_status_changed = pyqtSignal(str, bool)
 
@@ -304,8 +299,7 @@ class MainCockpit(QMainWindow):
     def setup_zones(self):
         """Constructs layout zones across the central dashboard canvas."""
 
-        ## Each zone builds inside its own try/except, so one failure
-        ## leaves the other zones on screen.
+        ## Each zone builds inside its own try/except, so one failure leaves the other zones on screen.
 
         ## Top Header Bar
         self.setup_header_bar()
@@ -372,9 +366,7 @@ class MainCockpit(QMainWindow):
 
             self.lbl_app_title = QLabel("ZERO-G ADMIN HELPER")
             self.lbl_app_title.setObjectName("AppTitleLabel")
-            self.lbl_app_title.setAlignment(
-                Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft
-            )
+            self.lbl_app_title.setAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft)
             self.lbl_app_subtitle = QLabel("DASHBOARD")
             self.lbl_app_subtitle.setObjectName("AppSubtitleLabel")
 
@@ -536,8 +528,7 @@ class MainCockpit(QMainWindow):
             
             ## Signed in again: show the new user, go back to the DASHBOARD (ZAH always lands there), and bring the cockpit back.
             ## _on_nav_clicked also ticks the DASHBOARD button and sets the title, not just the page.
-            self.set_signed_in_user(login.signed_in_user, login.signed_in_role, login.session_token,
-                                    getattr(login, "signed_in_live_files", False) is True)
+            self.set_signed_in_user(login.signed_in_user, login.signed_in_role, login.session_token, getattr(login, "signed_in_live_files", False) is True)
             self._on_nav_clicked("dashboard")
             self.show()
 
@@ -604,8 +595,7 @@ class MainCockpit(QMainWindow):
             print(f"[ERROR] MainCockpit: Failed to build nav column: {e}")
 
     def _make_nav_button(self, page_key, page_text, is_sub=False, opens_page=True):
-        """Builds one nav button. ALERTS & ANTI-CHEAT also gets the red alert badge.
-        is_sub makes the smaller button used inside a fold-out group.
+        """Builds one nav button. ALERTS & ANTI-CHEAT also gets the red alert badge. is_sub makes the smaller button used inside a fold-out group.
         opens_page=False is for group titles like WORLD that only fold in and out."""
         try:
 
@@ -702,8 +692,8 @@ class MainCockpit(QMainWindow):
                 self._on_nav_clicked(title_page)
             self._show_nav_group_menu(group_key)
 
-            ## The menu is closed again here. If nothing new was picked, put the highlight back on the page
-            ## that is really showing (clicking WORLD lights it up even if you then cancel the menu).
+            ## The menu is closed again here. If nothing new was picked, put the highlight back on the page that is really showing (clicking WORLD lights
+            ## it up even if you then cancel the menu).
             self._sync_nav_highlight()
         except Exception as e:
             print(f"[ERROR] MainCockpit: Failed to open nav group {group_key}: {e}")
@@ -890,21 +880,13 @@ class MainCockpit(QMainWindow):
             self.lbl_core_version = QLabel("CORE --")
 
             ## The name keeps the normal status style.
-            self.lbl_bridge_status.setObjectName(
-                "StatusLabel"
-            )
+            self.lbl_bridge_status.setObjectName("StatusLabel")
 
-            ## The box goes in first, where the old
-            ## bridge label was, with the same stretch.
-            self.status_layout.addWidget(
-                self.bridge_status_box, stretch=1
-            )
+            ## The box goes in first, where the old bridge label was, with the same stretch.
+            self.status_layout.addWidget(self.bridge_status_box, stretch=1)
 
             ## Same object name and stretch for each field, so they share one style and spread evenly.
-            for lbl in (
-                self.lbl_server_cpu, self.lbl_server_ram,
-                self.lbl_players, self.lbl_core_version,
-            ):
+            for lbl in (self.lbl_server_cpu, self.lbl_server_ram, self.lbl_players, self.lbl_core_version):
                 lbl.setObjectName("StatusLabel")
                 lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
                 self.status_layout.addWidget(lbl, stretch=1)
@@ -959,8 +941,8 @@ class MainCockpit(QMainWindow):
             ## Light up the page's own button, or its group's title for a page in a pop-out menu (e.g. USERS lights SETTINGS).
             self._sync_nav_highlight()
 
-            ## Scroll the nav so the lit button is in view. singleShot(0) waits until Qt has
-            ## finished laying out, otherwise the button's position isn't known yet.
+            ## Scroll the nav so the lit button is in view. singleShot(0) waits until Qt has finished laying out, otherwise the button's position isn't
+            ## known yet.
             picked_button = self.nav_group_titles.get(self.nav_child_group.get(page_key), self.nav_buttons.get(page_key))
             nav_column = getattr(self, "nav_column", None)
             if picked_button is not None and isinstance(nav_column, QScrollArea):
@@ -993,19 +975,17 @@ class MainCockpit(QMainWindow):
             ## the real page, or an ErrorCard if the page failed.
             new_widget = load_page(page_key)
 
-            ## Find what is on screen now. The first time, that is the
-            ## "PAGE LOADS HERE" placeholder; after that, the last page shown.
+            ## Find what is on screen now. The first time, that is the "PAGE LOADS HERE" placeholder; after that, the last page shown.
             old_widget = getattr(self, "current_page_widget", None)
             if old_widget is None:
                 old_widget = getattr(self, "lbl_content_placeholder", None)
 
-            ## Take the old widget out of the layout, and let Qt delete it
-            ## safely once the current click has finished.
+            ## Take the old widget out of the layout, and let Qt delete it safely once the current click has finished.
             if old_widget is not None:
                 self.content_panel_layout.removeWidget(old_widget)
 
-                ## Hide it right away. While the Settings dropdown menu is open, Qt waits
-                ## to run deleteLater, so the old page would stay drawn under the new one.
+                ## Hide it right away. While the Settings dropdown menu is open, Qt waits to run deleteLater, so the old page would stay drawn under the
+                ## new one.
                 old_widget.hide()
                 old_widget.deleteLater()
 
@@ -1013,8 +993,7 @@ class MainCockpit(QMainWindow):
             self.content_panel_layout.addWidget(new_widget, stretch=1)
             self.current_page_widget = new_widget
 
-            ## If it is an ErrorCard, wire its Retry button back to this method,
-            ## so clicking Retry loads the same page again.
+            ## If it is an ErrorCard, wire its Retry button back to this method, so clicking Retry loads the same page again.
             if ErrorCard is not None and isinstance(new_widget, ErrorCard):
                 new_widget.retry_requested.connect(self._show_page)
 
@@ -1027,8 +1006,7 @@ class MainCockpit(QMainWindow):
     # region Status Updates
     def update_server_status(self, server_name, is_connected):
         """
-        Updates the header server name and status dot.
-        Called by the bridge module in a later step; green only on a real connection.
+        Updates the header server name and status dot. Called by the bridge module in a later step; green only on a real connection.
         """
         try:
             self.lbl_server_name.setText(str(server_name).upper())
@@ -1096,8 +1074,8 @@ class MainCockpit(QMainWindow):
         self._on_nav_clicked("zerogbridge")
 
     def update_multi_server_nav(self, connected_count):
-        """Shows the SERVERS nav button only while 2 or more servers are connected.
-        If it hides while its page is open, the cockpit goes back to the DASHBOARD."""
+        """Shows the SERVERS nav button only while 2 or more servers are connected. If it hides while its page is open, the cockpit goes back to the
+        DASHBOARD."""
         try:
             self.connected_server_count = int(connected_count)
             show_servers = self.connected_server_count >= 2
@@ -1378,11 +1356,7 @@ class MainCockpit(QMainWindow):
         try:
             painter = QPainter(self)
             if not self.background.isNull():
-                scaled_bg = self.background.scaled(
-                    self.size(),
-                    Qt.AspectRatioMode.KeepAspectRatioByExpanding,
-                    Qt.TransformationMode.SmoothTransformation,
-                )
+                scaled_bg = self.background.scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatioByExpanding, Qt.TransformationMode.SmoothTransformation)
 
                 ## Center the cover-scaled image so the edges crop evenly
                 x = (self.width() - scaled_bg.width()) // 2
@@ -1404,8 +1378,7 @@ class MainCockpit(QMainWindow):
 
     def apply_letter_spacing(self):
         """
-        Qt stylesheets cannot set letter-spacing, so the wide uppercase look
-        is set here on each label and button font instead.
+        Qt stylesheets cannot set letter-spacing, so the wide uppercase look is set here on each label and button font instead.
         """
         try:
 

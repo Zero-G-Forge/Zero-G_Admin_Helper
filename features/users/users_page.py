@@ -60,8 +60,7 @@ def load_server_choices():
     try:
         with open(data_path("server_config.json"), "r", encoding="utf-8") as file_handle:
             saved_servers = json.load(file_handle).get("servers", [])
-        return [(str(server.get("server_name", "")), f"{server.get('input_ip', '')}:{server.get('input_port', '')}")
-                for server in saved_servers]
+        return [(str(server.get("server_name", "")), f"{server.get('input_ip', '')}:{server.get('input_port', '')}") for server in saved_servers]
     except Exception as e:
         print(f"[WARNING] UsersPage: Could not read the saved servers ({type(e).__name__})")
         return []
@@ -120,8 +119,8 @@ class UserTaskRunner(QThread):
 # region User Dialog
 
 ## The small ADD USER / EDIT USER window. It only collects the values; the page sends them.
-## Live file editing is wired (Nov 22, 2026): the owner/developer checkbox sends /users/live_files when changed,
-## after the user is saved. The service fails closed when the column is missing; Ray deploys that service.
+## Live file editing is wired (Nov 22, 2026): the owner/developer checkbox sends /users/live_files when changed, after the user is saved. The service fails
+## closed when the column is missing; Ray deploys that service.
 class UserEditDialog(QDialog):
 
     def __init__(self, username="", role="moderator", parent=None, server_name="", server_address="", role_choices=None,
@@ -171,8 +170,8 @@ class UserEditDialog(QDialog):
         self.txt_password.setPlaceholderText("leave blank to keep the password" if self.is_edit else "8 or more characters")
         form.addRow("PASSWORD", self.txt_password)
 
-        ## Lets an admin or moderator use LIVE MODE in Settings. Developers and owners always have it, so the box
-        ## hides when Owner is picked. Disabled until ZAH-DB has a column to save it in (a database change Ray applies).
+        ## Lets an admin or moderator use LIVE MODE in Settings. Developers and owners always have it, so the box hides when Owner is picked. Disabled
+        ## until ZAH-DB has a column to save it in (a database change Ray applies).
         self.chk_live_files = QCheckBox("Live file editing")
         self.chk_live_files.setChecked(bool(live_file_editing))
         self.chk_live_files.setEnabled(bool(can_set_live_files))
@@ -415,8 +414,8 @@ class UsersPage(QWidget):
         self.lbl_users_status.setText(busy_text)
         self._set_buttons_enabled(False)
 
-        ## The thread belongs to the app, not this page. Clicking to another page deletes the page,
-        ## and a QThread deleted while still running crashes ZAH ("QThread: Destroyed while thread is still running").
+        ## The thread belongs to the app, not this page. Clicking to another page deletes the page, and a QThread deleted while still running crashes ZAH
+        ## ("QThread: Destroyed while thread is still running").
         ## The app lives until ZAH closes, so the thread can finish safely and deleteLater frees it.
         self.task_thread = UserTaskRunner(task_function, QCoreApplication.instance())
         self.task_thread.task_done.connect(done_slot)
@@ -471,11 +470,9 @@ class UsersPage(QWidget):
                 for user in server_users:
 
                     ## .get with "" keeps a broken entry from stopping the whole table.
-                    self._add_table_row([
-                        shown_name(user),
-                        str(user.get("role", "")).capitalize(),
-                        make_readable_date(user.get("created_at", "")),
-                    ], user, "user", 1)
+                    self._add_table_row(
+                        [shown_name(user), str(user.get("role", "")).capitalize(), make_readable_date(user.get("created_at", ""))], user, "user", 1
+                    )
             self.lbl_users_status.setText(f"{len(users)} login users.")
             print(f"[INFO] UsersPage: Showing {len(users)} users")
 
@@ -533,16 +530,14 @@ class UsersPage(QWidget):
             can_give_any_role = getattr(cockpit, "user_has_role", lambda needed_role: False)("owner")
             role_choices = None if can_give_any_role else ["moderator"]
 
-            ## Owners and admins only ever save onto their own server (the service forces it), so the dropdown
-            ## shows that server and is locked. Their list holds only their server's users, so any row tells us which.
+            ## Owners and admins only ever save onto their own server (the service forces it), so the dropdown shows that server and is locked. Their list
+            ## holds only their server's users, so any row tells us which.
             ## The developer can still pick any server.
             is_developer = getattr(cockpit, "user_has_role", lambda needed_role: False)("developer")
-            own_server = next(((str(user.get("server_name", "")), str(user.get("server_address", "")))
-                               for user in self.row_users if user), None)
+            own_server = next(((str(user.get("server_name", "")), str(user.get("server_address", ""))) for user in self.row_users if user), None)
             if not is_developer and own_server is not None:
                 server_name, server_address = own_server
-            user_dialog = UserEditDialog(username, role, self, server_name, server_address, role_choices,
-                                         live_file_editing, can_give_any_role)
+            user_dialog = UserEditDialog(username, role, self, server_name, server_address, role_choices, live_file_editing, can_give_any_role)
             if not is_developer:
                 user_dialog.cmb_server.setEnabled(False)
 
@@ -554,8 +549,8 @@ class UsersPage(QWidget):
             session_token, dev_key = access
             wanted_live = user_dialog.chk_live_files.isChecked() if can_give_any_role else bool(live_file_editing)
 
-            ## Save the user first (a new user must exist before a permission can be given). The permission only
-            ## needs a second request when changed. A missing column refuses that step, never grants it by accident.
+            ## Save the user first (a new user must exist before a permission can be given). The permission only needs a second request when changed. A
+            ## missing column refuses that step, never grants it by accident.
             def save_with_permission():
                 result, detail = save_function(session_token, new_name, new_role, new_password, dev_key=dev_key,
                                                 server_name=new_server_name, server_address=new_server_address)

@@ -1,12 +1,11 @@
 ## =====================================================================
 ## MODULE: features/server_files/file_client.py
 ## DESCRIPTION: Talks to ZeroGBridge's read-only files: commands (files:info, files:list, files:get).
-## (Core 1.6.2: the same session also sends files:put and coreupload:put for write_worker.py.)
-## (Core 1.6.4: the same session also sends files:catalog, and list/get may include a scenario or save name.)
-## It opens its own short session (so it never mixes with the dashboard's telemetry socket), logs in,
-## and sends one command at a time with the required pause between commands.
-## Every wait has a timeout. The bridge password (input_pass) is only written to the socket,
-## never printed, logged or put into an error message.
+## (Core 1.6.2: the same session also sends files:put and coreupload:put for write_worker.py.) (Core 1.6.4: the same session also sends files:catalog, and
+## list/get may include a scenario or save name.)
+## It opens its own short session (so it never mixes with the dashboard's telemetry socket), logs in, and sends one command at a time with the required
+## pause between commands.
+## Every wait has a timeout. The bridge password (input_pass) is only written to the socket, never printed, logged or put into an error message.
 ## =====================================================================
 
 # region Imports
@@ -17,13 +16,7 @@ import time
 import uuid
 from typing import Any
 
-from features.zgb_portal.bridge_session import (
-    BridgeAuthError,
-    close_bridge_socket,
-    note_session_drop,
-    open_authenticated_socket,
-    send_bridge_command,
-)
+from features.zgb_portal.bridge_session import BridgeAuthError, close_bridge_socket, note_session_drop, open_authenticated_socket, send_bridge_command
 
 # endregion
 
@@ -49,8 +42,8 @@ SUPPORTED_PROTOCOL = 1
 # region Errors
 
 ## One error type for every download problem. kind tells the caller what went wrong:
-## config (no server or password saved), offline, auth, timeout, closed, unsupported (old bridge),
-## protocol (reply made no sense) and refused (the bridge said no).
+## config (no server or password saved), offline, auth, timeout, closed, unsupported (old bridge), protocol (reply made no sense) and refused (the bridge
+## said no).
 class ServerFilesError(Exception):
 
     def __init__(self, kind, message, code=None):
@@ -176,14 +169,12 @@ class ServerFilesSession:
                 if reply.get("req_id") not in (None, request_id):
                     continue
                 if reply.get("ok") is not True:
-                    raise ServerFilesError("refused", f"The server refused the request: {reply.get('error', 'unknown')}.",
-                                           reply.get("error"))
+                    raise ServerFilesError("refused", f"The server refused the request: {reply.get('error', 'unknown')}.", reply.get("error"))
                 return reply
 
             ## An old bridge does not know files: and answers with its generic acknowledgement or an ERROR line.
             if reply_type in ("RESPONSE", "ERROR"):
-                raise ServerFilesError("unsupported", "This server's ZeroGBridge does not have the file commands yet. "
-                                                      "Ask the owner to update the bridge.")
+                raise ServerFilesError("unsupported", "This server's ZeroGBridge does not have the file commands yet. Ask the owner to update the bridge.")
 
             ## Anything else (METRIC telemetry and similar) is not an answer to this request.
             continue

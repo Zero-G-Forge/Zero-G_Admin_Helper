@@ -1,13 +1,10 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - CHEAT CHECKER SETTINGS
-## Local settings for the Alerts queue: which plys flags to watch, how watch words
-## are matched, thresholds, suggest-only auto-actions, who may see alerts, the
-## Alerts refresh interval, and how long a local alert log is kept.
-## Saved in data/cheat_checker_settings.json. Missing or bad values fall back to
-## the defaults, which keep the Alerts page behaving as it did before this page
-## existed (both cheat flags on at Alert/CRITICAL, watch words case-insensitive
-## substring at Warn/WARNING, no thresholds, no role filter, 15 s refresh, no
-## persistent log). Kicks and bans are never sent from these settings.
+## Local settings for the Alerts queue: which plys flags to watch, how watch words are matched, thresholds, suggest-only auto-actions, who may see alerts,
+## the Alerts refresh interval, and how long a local alert log is kept.
+## Saved in data/cheat_checker_settings.json. Missing or bad values fall back to the defaults, which keep the Alerts page behaving as it did before this
+## page existed (both cheat flags on at Alert/CRITICAL, watch words case-insensitive substring at Warn/WARNING, no thresholds, no role filter, 15 s
+## refresh, no persistent log). Kicks and bans are never sent from these settings.
 ## ==========================================
 
 # region Imports
@@ -32,8 +29,7 @@ SETTINGS_FILE = os.path.join(DATA_DIR, "cheat_checker_settings.json")
 ACK_LOG_FILE = os.path.join(DATA_DIR, "cheat_checker_ack.json")
 ALERT_LOG_FILE = os.path.join(DATA_DIR, "cheat_checker_log.json")
 
-## Queue labels. Alert stays CRITICAL and Warn stays WARNING so the Alerts page
-## looks the same when these defaults are in force.
+## Queue labels. Alert stays CRITICAL and Warn stays WARNING so the Alerts page looks the same when these defaults are in force.
 SEVERITY_LEVELS = {"Info": "INFO", "Warn": "WARNING", "Alert": "CRITICAL"}
 SEVERITY_RANK = {"Info": 0, "Warn": 1, "Alert": 2}
 ALLOWED_SEVERITIES = ("Info", "Warn", "Alert")
@@ -95,8 +91,8 @@ def _value_allowed(key, value):
     return True
 
 
-## Returns every cheat-checker setting. Missing keys, a missing file, or a wrong
-## type all fall back to the default, so the Alerts page keeps its old behaviour.
+## Returns every cheat-checker setting. Missing keys, a missing file, or a wrong type all fall back to the default, so the Alerts page keeps its old
+## behaviour.
 def load_cheat_checker_settings():
     settings = dict(DEFAULT_SETTINGS)
     try:
@@ -107,9 +103,7 @@ def load_cheat_checker_settings():
             return settings
         for key, default_value in DEFAULT_SETTINGS.items():
             value = saved.get(key)
-            if isinstance(value, type(default_value)) and not (
-                _is_plain_int(default_value) and isinstance(value, bool)
-            ) and _value_allowed(key, value):
+            if isinstance(value, type(default_value)) and not (_is_plain_int(default_value) and isinstance(value, bool)) and _value_allowed(key, value):
                 settings[key] = value
     except FileNotFoundError:
         pass
@@ -126,9 +120,7 @@ def save_cheat_checker_settings(values):
         return False
     for key, default_value in DEFAULT_SETTINGS.items():
         value = values.get(key, default_value)
-        if not isinstance(value, type(default_value)) or (
-            _is_plain_int(default_value) and isinstance(value, bool)
-        ) or not _value_allowed(key, value):
+        if not isinstance(value, type(default_value)) or (_is_plain_int(default_value) and isinstance(value, bool)) or not _value_allowed(key, value):
             print(f"[ERROR] CheatCheckerSettings: Refused unknown or wrong-type setting '{key}', using default")
             value = default_value
         settings[key] = value
@@ -148,10 +140,7 @@ def save_cheat_checker_settings(values):
 ## Writes the settings (and the current watch-word list) to a chosen path. Returns True if it wrote.
 def export_cheat_checker_settings(path, watch_words=None):
     try:
-        payload = {
-            "cheat_checker_settings": load_cheat_checker_settings(),
-            "watch_words": list(watch_words) if watch_words is not None else [],
-        }
+        payload = {"cheat_checker_settings": load_cheat_checker_settings(), "watch_words": list(watch_words) if watch_words is not None else []}
         os.makedirs(os.path.dirname(os.path.abspath(path)) or ".", exist_ok=True)
         part = str(path) + ".part"
         with open(part, "w", encoding="utf-8") as file_handle:
@@ -178,12 +167,10 @@ def cheater_is_yes(player):
     return str(player.get("cheater", "No")).lower() == "yes"
 
 
-## True when auto_ban_protection is present and is not Active. An empty or missing
-## value is treated as Active (the PlayerRecord default), so nobody is flagged by accident.
+## True when auto_ban_protection is present and is not Active. An empty or missing value is treated as Active (the PlayerRecord default), so nobody is
+## flagged by accident.
 def auto_ban_protection_is_off(player):
-    return str(player.get("auto_ban_protection", "Active")).lower() not in (
-        "active", "on", "yes", "true", "",
-    )
+    return str(player.get("auto_ban_protection", "Active")).lower() not in ("active", "on", "yes", "true", "")
 
 
 ## The higher of two Info/Warn/Alert names, or the one that is not None.
@@ -215,10 +202,7 @@ def detection_severity(player, settings=None):
 ## kwargs for chat_store.find_hits so Chat and Alerts share the same matching rules.
 def watch_match_kwargs(settings=None):
     settings = settings if settings is not None else load_cheat_checker_settings()
-    return {
-        "case_sensitive": bool(settings["watch_case_sensitive"]),
-        "whole_word": bool(settings["watch_whole_word"]),
-    }
+    return {"case_sensitive": bool(settings["watch_case_sensitive"]), "whole_word": bool(settings["watch_whole_word"])}
 
 
 ## Queue level text (INFO, WARNING, CRITICAL) for an Info/Warn/Alert setting.
@@ -236,8 +220,7 @@ def action_for_level(level, settings=None):
     return settings["on_warn_action"]
 
 
-## True when the signed-in role may see the Alerts queue. An empty minimum means
-## no extra filter (the behaviour before this setting existed).
+## True when the signed-in role may see the Alerts queue. An empty minimum means no extra filter (the behaviour before this setting existed).
 def user_may_see_alerts(widget, settings=None):
     settings = settings if settings is not None else load_cheat_checker_settings()
     needed = settings.get("min_alert_role") or ""
@@ -320,8 +303,7 @@ def update_flag_poll_counts(players, settings, previous_counts):
 
 
 ## Builds the alert list from plys rows and watch-word hits, using the saved settings.
-## Defaults produce one CRITICAL CHEAT FLAG per flagged player and one WARNING per
-## chat hit, which is what Alerts did before this file existed.
+## Defaults produce one CRITICAL CHEAT FLAG per flagged player and one WARNING per chat hit, which is what Alerts did before this file existed.
 def build_configured_alerts(players, hits, settings=None, flag_poll_counts=None, now=None):
     settings = settings if settings is not None else load_cheat_checker_settings()
     now = now if now is not None else datetime.now(timezone.utc)
@@ -407,8 +389,7 @@ def _prune_rows(rows, days, now):
     return kept
 
 
-## ACK keys still within the retention window. An empty set when retention is 0
-## (ACK then stays in memory only, as it did before this setting existed).
+## ACK keys still within the retention window. An empty set when retention is 0 (ACK then stays in memory only, as it did before this setting existed).
 def load_persisted_acks(now=None):
     settings = load_cheat_checker_settings()
     days = settings["log_retention_days"]

@@ -13,8 +13,7 @@ from PyQt6.QtCore import Qt, pyqtSignal
 # region ClickableLabel Class
 
 class ClickableLabel(QLabel):
-    ## A signal is a message the label sends out. Anything can connect() to it,
-    ## the same way setup_bridge connects to CommandPipe.connection_changed.
+    ## A signal is a message the label sends out. Anything can connect() to it, the same way setup_bridge connects to CommandPipe.connection_changed.
     clicked = pyqtSignal()
 
     def __init__(self, text="", parent=None):

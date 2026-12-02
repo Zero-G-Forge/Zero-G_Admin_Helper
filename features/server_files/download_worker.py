@@ -1,9 +1,8 @@
 ## =====================================================================
 ## MODULE: features/server_files/download_worker.py
 ## DESCRIPTION: Background thread that copies the server's editable files to this PC through ZeroGBridge.
-## READ-ONLY: it only sends files:info, files:list and files:get. It never changes anything on the server,
-## Core 1.6.4: an optional selection (scenario, save, file types) is sent as names on list/get. If that
-## selection is missing, the download uses the pair files:info reports (the previous behaviour).
+## READ-ONLY: it only sends files:info, files:list and files:get. It never changes anything on the server, Core 1.6.4: an optional selection (scenario,
+## save, file types) is sent as names on list/get. If that selection is missing, the download uses the pair files:info reports (the previous behaviour).
 ## and it never deletes anything on this PC (old local copies stay; changed files are replaced).
 ## It runs in a QThread, so the window never freezes. Progress and the result come back as Qt signals.
 ## =====================================================================
@@ -20,17 +19,15 @@ from PyQt6.QtCore import QThread, pyqtSignal
 from features.bridge.server_settings import get_active_profile
 from features.server_files.file_client import ServerFilesError, ServerFilesSession, SUPPORTED_PROTOCOL
 from features.server_files.download_settings import allowed_extensions, is_plain_folder_name
-from features.server_files.file_store import (
-    ROOT_NAMES, load_manifest, local_target_path, save_manifest, scenario_folder,
-)
+from features.server_files.file_store import ROOT_NAMES, load_manifest, local_target_path, save_manifest, scenario_folder
 
 # endregion
 
 
 # region Constants
 
-## Items asked for in one files:get request. The bridge caps one reply by bytes, so small files fill a reply
-## and the rest come back "deferred" and are asked for again.
+## Items asked for in one files:get request. The bridge caps one reply by bytes, so small files fill a reply and the rest come back "deferred" and are
+## asked for again.
 BATCH_ITEMS = 40
 
 ## Entries asked for in one files:list page.
@@ -62,8 +59,8 @@ class ServerFileDownloadWorker(QThread):
         super().__init__(parent)
         ## Tests hand in their own provider; the real app reads the active server profile.
         self.profile_provider = profile_provider or get_active_profile
-        ## Optional picker choice: {"scenario", "save", "types"}. None means the reported pair
-        ## and every allowed file type (fail closed, same as before the picker).
+        ## Optional picker choice: {"scenario", "save", "types"}. None means the reported pair and every allowed file type (fail closed, same as before the
+        ## picker).
         self.selection = selection if isinstance(selection, dict) else None
         self._stop_requested = False
 
@@ -116,8 +113,7 @@ class ServerFileDownloadWorker(QThread):
             print(f"[INFO] ServerFileDownload: Scenario '{scenario_name}', save '{save_name}', roots {available_roots}, local folder {folder}")
 
             ## Step 2: list every file, and keep the ones that are new or changed.
-            wanted, skipped, listed_total = self._collect_wanted(
-                session, available_roots, folder, manifest, name_fields, extensions)
+            wanted, skipped, listed_total = self._collect_wanted(session, available_roots, folder, manifest, name_fields, extensions)
             summary = {
                 "scenario": scenario_name, "save": save_name, "folder": folder,
                 "listed": listed_total, "downloaded": 0, "skipped": skipped, "failed": [], "bytes": 0,
@@ -185,10 +181,7 @@ class ServerFileDownloadWorker(QThread):
             while queue:
                 self._check_stop()
                 batch = [queue.popleft() for _ in range(min(BATCH_ITEMS, len(queue)))]
-                get_payload = {
-                    "root": root,
-                    "items": [{"path": entry["item"]["path"], "offset": entry["offset"]} for entry in batch],
-                }
+                get_payload = {"root": root, "items": [{"path": entry["item"]["path"], "offset": entry["offset"]} for entry in batch]}
                 get_payload.update(name_fields.get(root) or {})
                 reply = session.request("get", get_payload)
                 self._confirm_named_root(root, name_fields, reply)
@@ -292,8 +285,8 @@ class ServerFileDownloadWorker(QThread):
         except OSError:
             pass
 
-    ## Turns the optional picker selection into a scenario name, a save name, extra list/get
-    ## fields, and the set of extensions to keep (None means every allowed type).
+    ## Turns the optional picker selection into a scenario name, a save name, extra list/get fields, and the set of extensions to keep (None means every
+    ## allowed type).
     def _resolve_selection(self, info):
         scenario_name = str(info.get("scenario") or "")
         save_name = info.get("saveName") if isinstance(info.get("saveName"), str) else ""
@@ -321,17 +314,15 @@ class ServerFileDownloadWorker(QThread):
             raise ServerFilesError("refused", "Pick at least one file type to download.")
         return scenario_name, save_name, name_fields, extensions
 
-    ## When a named folder was requested, the reply's name must match. An older core ignores
-    ## the name, so a mismatch means we stop rather than silently pulling the wrong folder.
+    ## When a named folder was requested, the reply's name must match. An older core ignores the name, so a mismatch means we stop rather than silently
+    ## pulling the wrong folder.
     def _confirm_named_root(self, root, name_fields, reply):
         requested = (name_fields.get(root) or {}).get("scenario" if root == "scenario" else "save")
         if not requested:
             return
         reported = reply.get("name")
         if reported != requested:
-            raise ServerFilesError(
-                "refused",
-                "The server did not use the chosen folder. This needs bridge core 1.6.4 or later.")
+            raise ServerFilesError("refused", "The server did not use the chosen folder. This needs bridge core 1.6.4 or later.")
 
     def _check_stop(self):
         if self._stop_requested:

@@ -1,13 +1,12 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - DASHBOARD PAGE
 ## The page ZAH always lands on. Layout follows .scratchpad/.conceptual/Concept_11-17/Dashboard.jpg:
-## top row PLAYERS / ACTIVE ALERTS / UPTIME cards, then NEEDS ATTENTION and ONLINE PLAYERS,
-## then RECENT EVENTS and QUICK ACTIONS.
+## top row PLAYERS / ACTIVE ALERTS / UPTIME cards, then NEEDS ATTENTION and ONLINE PLAYERS, then RECENT EVENTS and QUICK ACTIONS.
 ## First version: only real data is shown. Anything without a data source yet shows "--" or "Nothing yet".
 ## QUICK ACTIONS stay greyed out; SAVE and BACKUP are real server actions and get their own step later.
-## Wired (Nov 22, 2026): PLAYERS and ONLINE PLAYERS from plys, UPTIME from api:Request_Dedi_Stats, ACTIVE ALERTS
-## and NEEDS ATTENTION from the plys cheat flags (all read-only, every 15 s while open). ANNOUNCE sends
-## api:Request_InGameMessage_AllPlayers through the Safety Flow. SAVE and BACKUP stay off (see SAVE_TIP and BACKUP_TIP).
+## Wired (Nov 22, 2026): PLAYERS and ONLINE PLAYERS from plys, UPTIME from api:Request_Dedi_Stats, ACTIVE ALERTS and NEEDS ATTENTION from the plys cheat
+## flags (all read-only, every 15 s while open). ANNOUNCE sends api:Request_InGameMessage_AllPlayers through the Safety Flow. SAVE and BACKUP stay off (see
+## SAVE_TIP and BACKUP_TIP).
 ## ==========================================
 
 # region Imports

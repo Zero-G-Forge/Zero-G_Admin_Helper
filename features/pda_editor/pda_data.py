@@ -1,8 +1,6 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - PDA FILE LOADING
-## Reads PDA.csv and PDA.yaml from a folder
-## on this computer. utf-8-sig drops the
-## hidden BOM at the start of both files.
+## Reads PDA.csv and PDA.yaml from a folder on this computer. utf-8-sig drops the hidden BOM at the start of both files.
 ##
 ##   load_csv(path)  ->  {KEY: English}
 ##   load_yaml(path)  ->  parsed dict with a Chapters list
@@ -24,19 +22,11 @@ import yaml
 # region CSV
 
 def load_csv(path):
-    """{KEY: English} from a PDA.csv file.
-    Rows with no KEY or no English, and
-    comment rows, are skipped."""
+    """{KEY: English} from a PDA.csv file. Rows with no KEY or no English, and comment rows, are skipped."""
 
-    ## utf-8-sig drops the BOM. newline=""
-    ## lets the csv module handle quotes.
+    ## utf-8-sig drops the BOM. newline="" lets the csv module handle quotes.
     names = {}
-    with open(
-        path,
-        encoding="utf-8-sig",
-        errors="replace",
-        newline="",
-    ) as text_file:
+    with open(path, encoding="utf-8-sig", errors="replace", newline="") as text_file:
         for row in csv.DictReader(text_file):
             key = (row.get("KEY") or "").strip()
             english = row.get("English") or ""
@@ -53,23 +43,13 @@ def load_csv(path):
 # region YAML
 
 def load_yaml(path):
-    """Parsed PDA.yaml as a dict, with a
-    'Chapters' list inside it."""
+    """Parsed PDA.yaml as a dict, with a 'Chapters' list inside it."""
 
     ## CSafeLoader is the fast C version.
-    ## SafeLoader is the fallback if the
-    ## C extension is not installed.
-    loader = getattr(
-        yaml, "CSafeLoader", yaml.SafeLoader
-    )
-    with open(
-        path,
-        encoding="utf-8-sig",
-        errors="replace",
-    ) as text_file:
-        data = yaml.load(
-            text_file.read(), Loader=loader
-        )
+    ## SafeLoader is the fallback if the C extension is not installed.
+    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    with open(path, encoding="utf-8-sig", errors="replace") as text_file:
+        data = yaml.load(text_file.read(), Loader=loader)
     return data or {}
 
 # endregion
@@ -77,20 +57,12 @@ def load_yaml(path):
 
 # region YAML field edits
 
-TITLE_KEYS = (
-    "ActionTitle",
-    "TaskTitle",
-    "ChapterTitle",
-)
+TITLE_KEYS = ("ActionTitle", "TaskTitle", "ChapterTitle")
 
 
 def yaml_plain_value(value):
-    """A YAML scalar. Simple names stay
-    unquoted, like the rest of PDA.yaml.
-    Whole numbers stay unquoted too, so
-    a field such as PlayerLevel keeps
-    its int form. Anything else is a
-    JSON string, which YAML also accepts."""
+    """A YAML scalar. Simple names stay unquoted, like the rest of PDA.yaml. Whole numbers stay unquoted too, so a field such as PlayerLevel keeps its int
+    form. Anything else is a JSON string, which YAML also accepts."""
     text = str(value)
     if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_./-]*", text):
         return text
@@ -100,8 +72,7 @@ def yaml_plain_value(value):
 
 
 def _unquote(text):
-    """Strip one layer of quotes, if the
-    value has them."""
+    """Strip one layer of quotes, if the value has them."""
     text = text.strip()
     if len(text) < 2:
         return text
@@ -119,8 +90,7 @@ def _unquote(text):
 
 
 def _split_ending(line):
-    """The line without its newline, and
-    the newline characters, if any."""
+    """The line without its newline, and the newline characters, if any."""
     if line.endswith("\r\n"):
         return line[:-2], "\r\n"
     if line.endswith("\n"):
@@ -131,16 +101,13 @@ def _split_ending(line):
 
 
 def _line_indent(line):
-    """Spaces before the first non-space
-    character, ignoring the newline."""
+    """Spaces before the first non-space character, ignoring the newline."""
     body, unused = _split_ending(line)
     return len(body) - len(body.lstrip(" "))
 
 
 def _find_block(lines, path):
-    """The start, end, and dash indent of
-    the block for a path such as
-    [(ChapterTitle, pda_a)]."""
+    """The start, end, and dash indent of the block for a path such as [(ChapterTitle, pda_a)]."""
     search_start = 0
     search_end = len(lines)
     dash_indent = 0
@@ -180,12 +147,8 @@ def _find_block(lines, path):
 
 
 def write_yaml_field(text, path, field, value):
-    """Replace one plain field in YAML
-    text. path is a list of (key, value)
-    steps, such as ChapterTitle then
-    TaskTitle, so only that block changes.
-    The rest of the file is left as it is.
-    Nothing is written to disk."""
+    """Replace one plain field in YAML text. path is a list of (key, value) steps, such as ChapterTitle then TaskTitle, so only that block changes. The
+    rest of the file is left as it is. Nothing is written to disk."""
     lines = text.splitlines(keepends=True)
     start, end, dash_indent = _find_block(lines, path)
     if start is None or end is None or dash_indent is None:
@@ -206,9 +169,7 @@ def write_yaml_field(text, path, field, value):
 
 
 def _line_has_key(body, key):
-    """True if this YAML line holds that
-    localisation key as a value, or as
-    one part of a notify string."""
+    """True if this YAML line holds that localisation key as a value, or as one part of a notify string."""
     if ":" not in body:
         return False
     raw = body.split(":", 1)[1].strip()
@@ -223,8 +184,7 @@ def _line_has_key(body, key):
 
 
 def _field_rest(body, field):
-    """The text after field: on a plain
-    or dashed YAML line, or None."""
+    """The text after field: on a plain or dashed YAML line, or None."""
     stripped = body.lstrip(" ")
     if stripped.startswith("- "):
         stripped = stripped[2:].lstrip()
@@ -235,12 +195,8 @@ def _field_rest(body, field):
 
 
 def yaml_key_line(text, path, field, key):
-    """The 0-based line of a localisation
-    key in YAML text. Prefers the named
-    field in that node block, then any
-    line in the block, then the first
-    line in the file. None if not found.
-    Nothing is written to disk."""
+    """The 0-based line of a localisation key in YAML text. Prefers the named field in that node block, then any line in the block, then the first line in
+    the file. None if not found. Nothing is written to disk."""
     lines = text.splitlines(keepends=True)
     start, end, unused = _find_block(lines, path)
     if start is not None and end is not None:

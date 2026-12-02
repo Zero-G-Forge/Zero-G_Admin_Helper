@@ -1,21 +1,20 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - PLAYFIELDS PAGE
 ## Layout follows .scratchpad/.conceptual/Concept_11-17/Playfields.jpg:
-## the playfield map on top left, BULK ACTIONS (UNLOAD / RESTART PLAYFIELD / WIPE) on top right,
-## and a row of playfield cards (name, players, structures) along the bottom.
+## the playfield map on top left, BULK ACTIONS (UNLOAD / RESTART PLAYFIELD / WIPE) on top right, and a row of playfield cards (name, players, structures)
+## along the bottom.
 ## Layout only for now: there is no playfield data source yet, so the map and cards show "nothing yet".
 ## All bulk actions stay greyed out; each one changes the server and gets its own step with Ray's OK.
-## Wired (Nov 22, 2026): playfields from the read-only getplayfields:all, players per playfield from plys, and
-## structure counts from api:Request_Playfield_Stats. UNLOAD (con:stoppf), RESTART PLAYFIELD (con:stoppf, then
-## loadpf:) and WIPE (con:wipe) work on the ticked cards, owner only, through the Safety Flow.
+## Wired (Nov 22, 2026): playfields from the read-only getplayfields:all, players per playfield from plys, and structure counts from
+## api:Request_Playfield_Stats. UNLOAD (con:stoppf), RESTART PLAYFIELD (con:stoppf, then loadpf:) and WIPE (con:wipe) work on the ticked cards, owner only,
+## through the Safety Flow.
 ## The star map stays a summary: the bridge does not send sector coordinates.
 ## ==========================================
 
 # region Imports
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import (QWidget, QFrame, QLabel, QVBoxLayout, QHBoxLayout, QGridLayout, QPushButton,
-                             QCheckBox, QInputDialog)
+from PyQt6.QtWidgets import QWidget, QFrame, QLabel, QVBoxLayout, QHBoxLayout, QGridLayout, QPushButton, QCheckBox, QInputDialog
 
 ## Read-only bridge reads and the Safety Flow.
 from features.shared import server_actions
@@ -32,11 +31,7 @@ from features.shared.qt_types import layout_item_widget
 # region Constants
 
 ## BULK ACTIONS buttons: (text, CSS object name). Cyan UNLOAD, amber RESTART PLAYFIELD, red WIPE.
-BULK_ACTIONS = [
-    ("UNLOAD", "DashActionButton"),
-    ("RESTART PLAYFIELD", "AlertBanButton"),
-    ("WIPE", "ChatWarnButton"),
-]
+BULK_ACTIONS = [("UNLOAD", "DashActionButton"), ("RESTART PLAYFIELD", "AlertBanButton"), ("WIPE", "ChatWarnButton")]
 
 ## Action key in server_actions.ACTION_ROLES for each bulk button (all owner only).
 BULK_ACTION_KEYS = {"UNLOAD": "playfield_unload", "RESTART PLAYFIELD": "playfield_restart", "WIPE": "playfield_wipe"}
