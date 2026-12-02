@@ -162,7 +162,9 @@ def main():
             main_cockpit = MainCockpit()
         main_cockpit.set_signed_in_user(signed_in_user, signed_in_role, session_token, signed_in_live_files)
         print("[DEBUG] Passing control to MainCockpit...")
-        main_cockpit.show()
+
+        ## Opens the main window defaulted to maximum so it fills the screen on launch.
+        main_cockpit.showMaximized()
         sys.exit(app.exec())
     except Exception as e:
         print(f"[ERROR] Failed to launch MainCockpit: {e}")
