@@ -25,7 +25,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QApplication, QLabel, QLineEdit
+from PyQt6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit
 
 from features.pda_editor.mission_editor import DEFAULT_CREATOR, MissionEditor, UNSAVED_NOTE
 from features.pda_editor.pda_view import PdaView
@@ -70,6 +70,15 @@ def cell(form, row, col):
     assert item is not None
     widget = item.widget()
     assert isinstance(widget, (QLabel, QLineEdit))
+    return widget
+
+
+def combo(form, row, col):
+    """The dropdown at that grid cell."""
+    item = form.grid.itemAtPosition(row, col)
+    assert item is not None
+    widget = item.widget()
+    assert isinstance(widget, QComboBox)
     return widget
 
 
@@ -133,10 +142,8 @@ def test_field_edit_is_forwarded(qapp):
     tree.setCurrentItem(child_item(tree, 0, 0))
     form = dialog.pda_view.form
     cat = field_row(form, "Category")
-    box = cell(form, cat, 1)
-    assert isinstance(box, QLineEdit)
-    box.setText("Tutorial")
-    box.editingFinished.emit()
+    box = combo(form, cat, 1)
+    box.setCurrentText("Tutorial")
     assert len(seen) == 1
     assert seen[0][0] == [("ChapterTitle", "pda_a")]
     assert seen[0][1] == "Category"

@@ -9,7 +9,10 @@
 ## Plain string fields can be typed in;
 ## the new text is written back into the
 ## node in memory and the form is marked
-## dirty. No files are written.
+## dirty. Fields with a short fixed list
+## use a dropdown instead of a type-in
+## box. Integer fields use a spin box.
+## No files are written.
 ## Clicking a key box sends the field
 ## name and the key out of the form.
 ## Run from the app root:
@@ -35,11 +38,14 @@ from PyQt6.QtCore import Qt
 
 from PyQt6.QtWidgets import (
     QApplication,
+    QComboBox,
     QLabel,
     QLineEdit,
     QSizePolicy,
+    QSpinBox,
 )
 
+from features.pda_editor.pda_choices import ACTIVATABLE, PLAYER_LEVEL_RANGE
 from features.pda_editor.pda_form import NodeForm
 from features.shared.clickable_label import ClickableLabel
 
@@ -60,6 +66,24 @@ def cell(form, row, col):
     assert item is not None
     widget = item.widget()
     assert isinstance(widget, (QLabel, QLineEdit))
+    return widget
+
+
+def combo(form, row, col):
+    """The dropdown at that grid cell."""
+    item = form.grid.itemAtPosition(row, col)
+    assert item is not None
+    widget = item.widget()
+    assert isinstance(widget, QComboBox)
+    return widget
+
+
+def spin(form, row, col):
+    """The number box at that grid cell."""
+    item = form.grid.itemAtPosition(row, col)
+    assert item is not None
+    widget = item.widget()
+    assert isinstance(widget, QSpinBox)
     return widget
 
 # endregion
@@ -99,13 +123,14 @@ def test_plain_values_have_no_key_box(qapp):
     )
     assert form.row == 3
     assert cell(form, 0, 0).text() == "Category"
-    assert cell(form, 0, 1).text() == "FAQ"
+    assert combo(form, 0, 1).currentText() == "FAQ"
     assert form.grid.itemAtPosition(0, 2) is None
     assert cell(form, 1, 0).text() == "PlayerLevel"
-    assert cell(form, 1, 1).text() == "3"
+    assert spin(form, 1, 1).value() == 3
     assert form.grid.itemAtPosition(1, 2) is None
     assert cell(form, 2, 0).text() == "NoSkip"
-    assert cell(form, 2, 1).text() == "False"
+    assert combo(form, 2, 1).currentText() == "false"
+
 
 
 def test_lists_and_dicts_are_skipped(qapp):
@@ -124,7 +149,7 @@ def test_lists_and_dicts_are_skipped(qapp):
     assert cell(form, 0, 0).text() == "ChapterTitle"
     assert "Alpha" in cell(form, 0, 1).text()
     assert cell(form, 1, 0).text() == "PlayerLevel"
-    assert cell(form, 1, 1).text() == "3"
+    assert spin(form, 1, 1).value() == 3
 
 
 def test_notify_style_splits_into_rows(qapp):
@@ -241,10 +266,10 @@ def test_three_part_dlg_stays_plain(qapp):
 
 def test_plain_string_field_is_an_edit_box(qapp):
     form = NodeForm()
-    form.show_node({"Category": "FAQ"}, {})
+    form.show_node({"Group": "Main"}, {})
     box = cell(form, 0, 1)
     assert isinstance(box, QLineEdit)
-    assert box.text() == "FAQ"
+    assert box.text() == "Main"
     assert box.objectName() == "FieldValue"
     assert form.dirty is False
 
@@ -261,46 +286,46 @@ def test_numbers_and_keys_stay_labels(qapp):
         {"pda_a": "Alpha"},
     )
     assert isinstance(cell(form, 0, 1), QLabel)
-    assert isinstance(cell(form, 1, 1), QLineEdit)
-    assert isinstance(cell(form, 2, 1), QLabel)
-    assert isinstance(cell(form, 3, 1), QLabel)
-    assert cell(form, 2, 1).text() == "3"
-    assert cell(form, 3, 1).text() == "False"
+    assert isinstance(combo(form, 1, 1), QComboBox)
+    assert isinstance(spin(form, 2, 1), QSpinBox)
+    assert isinstance(combo(form, 3, 1), QComboBox)
+    assert spin(form, 2, 1).value() == 3
+    assert combo(form, 3, 1).currentText() == "false"
 
 
 def test_editing_a_string_updates_the_node(qapp):
     form = NodeForm()
-    node = {"Category": "FAQ"}
+    node = {"Group": "Main"}
     form.show_node(node, {})
     box = cell(form, 0, 1)
     assert isinstance(box, QLineEdit)
-    box.setText("Tutorial")
+    box.setText("Side")
     box.editingFinished.emit()
-    assert node["Category"] == "Tutorial"
+    assert node["Group"] == "Side"
     assert form.dirty is True
 
 
 def test_same_text_does_not_mark_dirty(qapp):
     form = NodeForm()
-    node = {"Category": "FAQ"}
+    node = {"Group": "Main"}
     form.show_node(node, {})
     box = cell(form, 0, 1)
     assert isinstance(box, QLineEdit)
     box.editingFinished.emit()
-    assert node["Category"] == "FAQ"
+    assert node["Group"] == "Main"
     assert form.dirty is False
 
 
 def test_show_node_clears_dirty(qapp):
     form = NodeForm()
-    node = {"Category": "FAQ"}
+    node = {"Group": "Main"}
     form.show_node(node, {})
     box = cell(form, 0, 1)
     assert isinstance(box, QLineEdit)
-    box.setText("Tutorial")
+    box.setText("Side")
     box.editingFinished.emit()
     assert form.dirty is True
-    form.show_node({"Category": "FAQ"}, {})
+    form.show_node({"Group": "Main"}, {})
     assert form.dirty is False
 
 
@@ -319,16 +344,16 @@ def test_notify_rows_stay_labels(qapp):
 
 def test_editing_emits_field_edited(qapp):
     form = NodeForm()
-    node = {"Category": "FAQ"}
+    node = {"Group": "Main"}
     form.show_node(node, {})
     seen = []
     form.field_edited.connect(lambda n, f, t: seen.append((n, f, t)))
     box = cell(form, 0, 1)
     assert isinstance(box, QLineEdit)
-    box.setText("Tutorial")
+    box.setText("Side")
     box.editingFinished.emit()
-    assert seen == [(node, "Category", "Tutorial")]
-    assert node["Category"] == "Tutorial"
+    assert seen == [(node, "Group", "Side")]
+    assert node["Group"] == "Side"
     assert form.dirty is True
 
 
@@ -358,5 +383,142 @@ def test_clicking_a_key_box_emits_key_clicked(qapp):
     assert isinstance(box, ClickableLabel)
     box.clicked.emit()
     assert seen == [("ChapterTitle", "pda_a")]
+
+# endregion
+
+
+
+# region Choices
+
+def test_choice_field_is_a_dropdown(qapp):
+    form = NodeForm()
+    form.show_node({"Activatable": "Always"}, {})
+    box = combo(form, 0, 1)
+    assert box.isEditable() is False
+    assert box.objectName() == "FieldValue"
+    assert box.currentText() == "Always"
+    items = [box.itemText(i) for i in range(box.count())]
+    assert items == list(ACTIVATABLE)
+    assert form.dirty is False
+    assert form.grid.itemAtPosition(0, 2) is None
+
+
+def test_unknown_choice_is_kept(qapp):
+    form = NodeForm()
+    form.show_node({"Visibility": "MultiplayerOnly"}, {})
+    box = combo(form, 0, 1)
+    assert box.currentText() == "MultiplayerOnly"
+    items = [box.itemText(i) for i in range(box.count())]
+    assert "Always" in items
+    assert items[-1] == "MultiplayerOnly"
+
+
+def test_bool_field_is_a_true_false_dropdown(qapp):
+    form = NodeForm()
+    form.show_node({"NoSkip": False}, {})
+    box = combo(form, 0, 1)
+    assert box.currentText() == "false"
+    items = [box.itemText(i) for i in range(box.count())]
+    assert items == ["true", "false"]
+
+
+def test_picking_a_choice_updates_the_node(qapp):
+    form = NodeForm()
+    node = {"Activatable": "Always"}
+    form.show_node(node, {})
+    seen = []
+    form.field_edited.connect(
+        lambda n, f, t: seen.append((n, f, t))
+    )
+    box = combo(form, 0, 1)
+    box.setCurrentText("Never")
+    assert node["Activatable"] == "Never"
+    assert form.dirty is True
+    assert seen == [(node, "Activatable", "Never")]
+
+
+def test_same_choice_does_not_mark_dirty(qapp):
+    form = NodeForm()
+    node = {"NoSkip": False}
+    form.show_node(node, {})
+    box = combo(form, 0, 1)
+    box.setCurrentText("false")
+    assert form.dirty is False
+    assert node["NoSkip"] is False
+
+
+def test_free_text_fields_stay_edit_boxes(qapp):
+    form = NodeForm()
+    form.show_node(
+        {"Group": "Main", "Comment": "note"},
+        {},
+    )
+    assert isinstance(cell(form, 0, 1), QLineEdit)
+    assert cell(form, 0, 1).text() == "Main"
+    assert isinstance(cell(form, 1, 1), QLineEdit)
+    assert cell(form, 1, 1).text() == "note"
+
+# endregion
+
+
+# region Spin boxes
+
+def test_number_field_is_a_spin_box(qapp):
+    form = NodeForm()
+    form.show_node({"PlayerLevel": 3}, {})
+    box = spin(form, 0, 1)
+    assert box.objectName() == "FieldValue"
+    assert box.value() == 3
+    assert box.minimum() == PLAYER_LEVEL_RANGE[0]
+    assert box.maximum() == PLAYER_LEVEL_RANGE[1]
+    assert form.dirty is False
+    assert form.grid.itemAtPosition(0, 2) is None
+
+
+def test_non_int_number_field_stays_an_edit_box(qapp):
+    form = NodeForm()
+    form.show_node({"PlayerCredits": "3000000"}, {})
+    box = cell(form, 0, 1)
+    assert isinstance(box, QLineEdit)
+    assert box.text() == "3000000"
+    assert form.dirty is False
+
+
+def test_out_of_range_int_is_kept(qapp):
+    form = NodeForm()
+    form.show_node({"PlayerLevel": 150}, {})
+    box = spin(form, 0, 1)
+    assert box.value() == 150
+    assert box.minimum() == PLAYER_LEVEL_RANGE[0]
+    assert box.maximum() == 150
+
+
+def test_editing_a_spin_box_updates_the_node(qapp):
+    form = NodeForm()
+    node = {"PlayerLevel": 3}
+    form.show_node(node, {})
+    seen = []
+    form.field_edited.connect(
+        lambda n, f, t: seen.append((n, f, t))
+    )
+    box = spin(form, 0, 1)
+    box.setValue(5)
+    assert form.dirty is False
+    assert node["PlayerLevel"] == 3
+    assert seen == []
+    box.editingFinished.emit()
+    assert node["PlayerLevel"] == 5
+    assert form.dirty is True
+    assert seen == [(node, "PlayerLevel", "5")]
+
+
+def test_same_spin_value_does_not_mark_dirty(qapp):
+    form = NodeForm()
+    node = {"PlayerLevel": 3}
+    form.show_node(node, {})
+    box = spin(form, 0, 1)
+    box.editingFinished.emit()
+    assert form.dirty is False
+    assert node["PlayerLevel"] == 3
 
 # endregion

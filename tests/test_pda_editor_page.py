@@ -32,6 +32,7 @@ sys.path.insert(0, ROOT)
 
 from PyQt6.QtWidgets import (
     QApplication,
+    QComboBox,
     QLabel,
     QLineEdit,
 )
@@ -92,6 +93,15 @@ def cell(form, row, col):
     assert item is not None
     widget = item.widget()
     assert isinstance(widget, (QLabel, QLineEdit))
+    return widget
+
+
+def combo(form, row, col):
+    """The dropdown at that grid cell."""
+    item = form.grid.itemAtPosition(row, col)
+    assert item is not None
+    widget = item.widget()
+    assert isinstance(widget, QComboBox)
     return widget
 
 
@@ -219,10 +229,8 @@ def test_editing_category_updates_the_code_tab(tmp_path, qapp):
     tree.setCurrentItem(child_item(tree, 0, 0))
     form = page.pda_view.form
     cat = field_row(form, "Category")
-    box = cell(form, cat, 1)
-    assert isinstance(box, QLineEdit)
-    box.setText("Tutorial")
-    box.editingFinished.emit()
+    box = combo(form, cat, 1)
+    box.setCurrentText("Tutorial")
     text = page.code_editor.toPlainText()
     assert "    Category: Tutorial\n" in text
     assert text.count("Category: Tutorial") == 1
@@ -247,10 +255,8 @@ def test_editing_does_not_change_an_open_csv(tmp_path, qapp):
     tree.setCurrentItem(child_item(tree, 0, 0))
     form = page.pda_view.form
     cat = field_row(form, "Category")
-    box = cell(form, cat, 1)
-    assert isinstance(box, QLineEdit)
-    box.setText("Tutorial")
-    box.editingFinished.emit()
+    box = combo(form, cat, 1)
+    box.setCurrentText("Tutorial")
     assert page.code_editor.toPlainText() == csv_text
     page.deleteLater()
 
@@ -436,10 +442,8 @@ def test_mission_edit_updates_the_code_tab(tmp_path, qapp):
     tree.setCurrentItem(child_item(tree, 0, 0))
     form = dialog.pda_view.form
     cat = field_row(form, "Category")
-    box = cell(form, cat, 1)
-    assert isinstance(box, QLineEdit)
-    box.setText("Tutorial")
-    box.editingFinished.emit()
+    box = combo(form, cat, 1)
+    box.setCurrentText("Tutorial")
     text = page.code_editor.toPlainText()
     assert "    Category: Tutorial\n" in text
     assert text.startswith("# keep this comment\n")

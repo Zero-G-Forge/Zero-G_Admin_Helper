@@ -1,19 +1,16 @@
 ## ==========================================
 ## ZERO-G ADMIN HELPER - PDA FIELD FORM
-## Right-hand form for the PDA VIEW tab.
-## Shows one chapter, task, or action as
-## labeled rows. A localisation key gets
-## coloured text plus a small key box.
-## Nested lists and dicts are skipped.
-## A notify-style string, such as
-## high;12|pda_x, splits into Display,
-## Duration, and Message rows.
-## Plain string fields, such as Category,
-## can be typed in. Changes stay in the
-## node in memory; this form does not
-## write any files.
-## Clicking a key box, such as pda_a,
-## asks the page to open that key in
+## Right-hand form for the PDA VIEW tab. Shows one chapter, task, or action as
+## labeled rows. A localisation key gets coloured text plus a small key box.
+## Nested lists and dicts are skipped. A notify-style string, such as
+## high;12|pda_x, splits into Display, Duration, and Message rows.
+## Plain string fields, such as Category, can be typed in. Changes stay in the
+## node in memory; this form does not write any files.
+## Fields with a short fixed list, such as Category or Activatable, use a
+## dropdown instead of a type-in box.
+## Integer fields, such as PlayerLevel, use a spin box with up and down
+## arrows. If the YAML value is not an int, the form keeps a type-in box.
+## Clicking a key box, such as pda_a, asks the page to open that key in
 ## the CODE tab YAML.
 ## ==========================================
 
@@ -21,12 +18,22 @@
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
+    QComboBox,
     QGridLayout,
     QLabel,
     QLineEdit,
     QScrollArea,
     QSizePolicy,
+    QSpinBox,
     QWidget,
+)
+
+from features.pda_editor.pda_choices import (
+    FIELD_CHOICES,
+    NUMBER_FIELDS,
+    choice_text,
+    int_value,
+    spin_range,
 )
 
 from features.pda_editor.pda_tags import (tags_to_html)
@@ -115,6 +122,38 @@ def value_edit(text):
 
     ## Same minimum width as the wrapping value labels, so the columns line up.
     box.setMinimumWidth(120)
+    return box
+
+
+def value_choice(choices, text):
+    """A dropdown for a field with a
+    short fixed list, such as Category."""
+    box = QComboBox()
+    box.setObjectName("FieldValue")
+    box.setEditable(False)
+    box.setMinimumWidth(120)
+
+    ## Add the current value if it is
+    ## not in the list, so nothing is
+    ## lost.
+    items = list(choices)
+    if text not in items:
+        items.append(text)
+    box.blockSignals(True)
+    box.addItems(items)
+    box.setCurrentText(text)
+    box.blockSignals(False)
+    return box
+
+
+def value_spin(low, high, value):
+    """A number box with up and down
+    arrows, such as PlayerLevel."""
+    box = QSpinBox()
+    box.setObjectName("FieldValue")
+    box.setMinimumWidth(120)
+    box.setRange(low, high)
+    box.setValue(value)
     return box
 
 # endregion
@@ -215,12 +254,56 @@ class NodeForm(QScrollArea):
         box.editingFinished.connect(apply)
         self.add_row(field, box)
 
+
+    def add_choice_row(self, node, field, value, choices):
+        """A dropdown field. The change is
+        written back into the node in
+        memory, same as a type-in box."""
+        box = value_choice(choices, choice_text(value))
+
+        ## currentTextChanged runs when the
+        ## user picks a different item.
+        def apply(unused=""):
+            self._apply_edit(node, field, box)
+
+        box.currentTextChanged.connect(apply)
+        self.add_row(field, box)
+
+    def add_spin_row(self, node, field, value, low, high):
+        """A number field with up and down
+        arrows. The change is written back
+        when the user presses Enter or
+        leaves the box, same as a type-in
+        box, so the CODE tab is not
+        updated on every arrow click."""
+        box = value_spin(low, high, value)
+
+        ## editingFinished runs when the
+        ## user presses Enter or leaves
+        ## the box, not on every tick.
+        def apply():
+            self._apply_edit(node, field, box)
+
+        box.editingFinished.connect(apply)
+        self.add_row(field, box)
+
     def _apply_edit(self, node, field, box):
         """Write the box text into the node
         if it changed, and mark the form
         dirty. Nothing is saved to disk."""
-        text = box.text()
-        if node.get(field) == text:
+        if isinstance(box, QSpinBox):
+            number = box.value()
+            if node.get(field) == number:
+                return
+            node[field] = number
+            self.dirty = True
+            self.field_edited.emit(node, field, str(number))
+            return
+        if isinstance(box, QComboBox):
+            text = box.currentText()
+        else:
+            text = box.text()
+        if choice_text(node.get(field)) == text:
             return
         node[field] = text
         self.dirty = True
@@ -234,7 +317,10 @@ class NodeForm(QScrollArea):
         gets coloured text and a key box.
         A notify-style string splits into
         Display, Duration, and Message.
-        A plain string can be typed in."""
+        A field in FIELD_CHOICES gets a
+        dropdown. An int in NUMBER_FIELDS
+        gets a spin box. A plain string
+        can be typed in."""
         self.clear()
         if not isinstance(node, dict):
             return
@@ -246,6 +332,23 @@ class NodeForm(QScrollArea):
             ## own Display/Duration/Message rows.
             if is_notify(value):
                 self.add_notify_rows(field, value, names)
+            elif field in FIELD_CHOICES:
+                self.add_choice_row(
+                    node, field, value, FIELD_CHOICES[field]
+                )
+            elif field in NUMBER_FIELDS:
+                number = int_value(value)
+                if number is not None:
+                    low, high = spin_range(field, number)
+                    self.add_spin_row(
+                        node, field, number, low, high
+                    )
+                elif isinstance(value, str):
+                    self.add_edit_row(node, field, value)
+                else:
+                    self.add_row(
+                        field, value_label(str(value))
+                    )
             elif isinstance(value, str) and value in names:
                 self.add_row(field, value_label(names[value], rich=True), key=value)
             elif isinstance(value, str):

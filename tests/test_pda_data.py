@@ -199,6 +199,43 @@ def test_yaml_plain_value_quotes_when_needed():
     assert yaml_plain_value('say "hi"') == '"say \\"hi\\""'
 
 
+
+
+def test_yaml_plain_value_keeps_whole_numbers_unquoted():
+    assert yaml_plain_value(3) == "3"
+    assert yaml_plain_value("3") == "3"
+    assert yaml_plain_value(-1) == "-1"
+    assert yaml_plain_value("-1") == "-1"
+    assert yaml_plain_value(0) == "0"
+
+
+def test_write_yaml_field_keeps_an_int_unquoted():
+    text = (
+        "Chapters:\n"
+        "  - ChapterTitle: pda_a\n"
+        "    PlayerLevel: 1\n"
+        "    GuidingDistance: -1\n"
+        "    Category: FAQ\n"
+    )
+    new = write_yaml_field(
+        text,
+        [("ChapterTitle", "pda_a")],
+        "PlayerLevel",
+        "5",
+    )
+    assert "    PlayerLevel: 5\n" in new
+    assert 'PlayerLevel: "5"' not in new
+    assert "    GuidingDistance: -1\n" in new
+    assert "    Category: FAQ\n" in new
+    new = write_yaml_field(
+        text,
+        [("ChapterTitle", "pda_a")],
+        "GuidingDistance",
+        "-1",
+    )
+    assert new == text
+
+
 def test_yaml_key_line_finds_the_field():
     assert yaml_key_line(SAMPLE, [("ChapterTitle", "pda_a")], "ChapterTitle", "pda_a") == 3
     assert yaml_key_line(SAMPLE, [("ChapterTitle", "pda_a")], "PictureFile", "a.jpg") == 5

@@ -87,10 +87,14 @@ TITLE_KEYS = (
 def yaml_plain_value(value):
     """A YAML scalar. Simple names stay
     unquoted, like the rest of PDA.yaml.
-    Anything else is a JSON string, which
-    YAML also accepts."""
+    Whole numbers stay unquoted too, so
+    a field such as PlayerLevel keeps
+    its int form. Anything else is a
+    JSON string, which YAML also accepts."""
     text = str(value)
     if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_./-]*", text):
+        return text
+    if re.fullmatch(r"-?[0-9]+", text):
         return text
     return json.dumps(text)
 

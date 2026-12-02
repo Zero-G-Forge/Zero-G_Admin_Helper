@@ -26,8 +26,10 @@ sys.path.insert(0, ROOT)
 
 from PyQt6.QtWidgets import (
     QApplication,
+    QComboBox,
     QLabel,
     QLineEdit,
+    QSpinBox,
     QSplitter,
 )
 
@@ -82,6 +84,24 @@ def cell(form, row, col):
     return widget
 
 
+def combo(form, row, col):
+    """The dropdown at that grid cell."""
+    item = form.grid.itemAtPosition(row, col)
+    assert item is not None
+    widget = item.widget()
+    assert isinstance(widget, QComboBox)
+    return widget
+
+
+def spin(form, row, col):
+    """The number box at that grid cell."""
+    item = form.grid.itemAtPosition(row, col)
+    assert item is not None
+    widget = item.widget()
+    assert isinstance(widget, QSpinBox)
+    return widget
+
+
 def field_row(form, name):
     """The row whose field name matches."""
     for row in range(form.row):
@@ -131,9 +151,9 @@ def test_selecting_a_chapter_fills_the_form(qapp):
     assert "Alpha" in cell(view.form, title, 1).text()
     assert cell(view.form, title, 2).text() == "pda_a"
     cat = field_row(view.form, "Category")
-    assert cell(view.form, cat, 1).text() == "FAQ"
+    assert combo(view.form, cat, 1).currentText() == "FAQ"
     level = field_row(view.form, "PlayerLevel")
-    assert cell(view.form, level, 1).text() == "3"
+    assert spin(view.form, level, 1).value() == 3
 
 
 def test_selecting_a_category_clears_the_form(qapp):
@@ -197,10 +217,8 @@ def test_editing_emits_the_chapter_path(qapp):
     view.yaml_field_edited.connect(lambda path, field, value: seen.append((path, field, value)))
     view.tree.setCurrentItem(child_item(view.tree, 0, 0))
     cat = field_row(view.form, "Category")
-    box = cell(view.form, cat, 1)
-    assert isinstance(box, QLineEdit)
-    box.setText("Tutorial")
-    box.editingFinished.emit()
+    box = combo(view.form, cat, 1)
+    box.setCurrentText("Tutorial")
     assert seen == [
         (
             [("ChapterTitle", "pda_a")],
