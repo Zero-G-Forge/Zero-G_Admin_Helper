@@ -131,7 +131,10 @@ def value_choice(choices, text):
     box = QComboBox()
     box.setObjectName("FieldValue")
     box.setEditable(False)
-    box.setMinimumWidth(120)
+
+    ## Only as wide as the longest item, not the whole form.
+    box.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+    box.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
 
     ## Add the current value if it is
     ## not in the list, so nothing is
@@ -151,7 +154,9 @@ def value_spin(low, high, value):
     arrows, such as PlayerLevel."""
     box = QSpinBox()
     box.setObjectName("FieldValue")
-    box.setMinimumWidth(120)
+
+    ## Only as wide as the biggest number it allows, not the whole form.
+    box.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
     box.setRange(low, high)
     box.setValue(value)
     return box

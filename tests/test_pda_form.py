@@ -521,4 +521,14 @@ def test_same_spin_value_does_not_mark_dirty(qapp):
     assert form.dirty is False
     assert node["PlayerLevel"] == 3
 
+
+def test_dropdown_and_spin_box_do_not_stretch(qapp):
+    form = NodeForm()
+    form.show_node({"Activatable": "Always", "PlayerLevel": 3}, {})
+    fixed = QSizePolicy.Policy.Fixed
+    box = combo(form, 0, 1)
+    assert box.sizePolicy().horizontalPolicy() == fixed
+    num = spin(form, 1, 1)
+    assert num.sizePolicy().horizontalPolicy() == fixed
+
 # endregion
