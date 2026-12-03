@@ -2,6 +2,7 @@
 ## ZERO-G ADMIN HELPER - PDA FIELD FORM
 ## Right-hand form for the PDA VIEW tab. Shows one chapter, task, or action as labeled rows. A localisation key gets coloured text plus a small key box.
 ## Nested lists and dicts are skipped. A notify-style string, such as high;12|pda_x, splits into Display, Duration, and Message rows.
+## Display is a dropdown, and a number Duration is a spin box. A change is joined back into the notify string.
 ## Plain string fields, such as Category, can be typed in. Changes stay in the node in memory; this form does not write any files.
 ## Fields with a short fixed list, such as Category or Activatable, use a dropdown instead of a type-in box.
 ## Integer fields, such as PlayerLevel, use a spin box with up and down arrows. If the YAML value is not an int, the form keeps a type-in box.
@@ -13,7 +14,7 @@
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QComboBox, QGridLayout, QLabel, QLineEdit, QScrollArea, QSizePolicy, QSpinBox, QWidget
 
-from features.pda_editor.pda_choices import FIELD_CHOICES, NUMBER_FIELDS, choice_text, int_value, spin_range
+from features.pda_editor.pda_choices import FIELD_CHOICES, NOTIFY_DURATION_RANGE, NUMBER_FIELDS, choice_text, int_value, spin_range
 
 from features.pda_editor.pda_tags import (tags_to_html)
 from features.shared.clickable_label import (ClickableLabel)
@@ -39,6 +40,11 @@ def display_text(kind):
     if name:
         return "%s (%s)" % (name, kind)
     return kind
+
+
+def notify_string(kind, secs, rest):
+    """Join the parts back into one notify string, such as high;12|pda_x."""
+    return "%s;%s|%s" % (kind, secs, rest)
 
 # endregion
 
@@ -119,6 +125,30 @@ def value_spin(low, high, value):
     box.setValue(value)
     return box
 
+
+def value_display(kind):
+    """A dropdown of the known Display codes. Each item shows the friendly name, and its data is the short code, such as high."""
+    box = QComboBox()
+    box.setObjectName("FieldValue")
+    box.setEditable(False)
+
+    ## Only as wide as the longest item, same as value_choice.
+    box.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+    box.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+
+    ## Add the current code if we do not know it, so nothing is lost.
+    codes = list(DISPLAYS)
+    if kind not in codes:
+        codes.append(kind)
+
+    ## addItem(text, data) keeps the short code with each friendly name. blockSignals stops this from counting as a user edit.
+    box.blockSignals(True)
+    for code in codes:
+        box.addItem(display_text(code), code)
+    box.setCurrentIndex(codes.index(kind))
+    box.blockSignals(False)
+    return box
+
 # endregion
 
 
@@ -177,13 +207,39 @@ class NodeForm(QScrollArea):
             self.grid.addWidget(box, self.row, 2, Qt.AlignmentFlag.AlignTop)
         self.row += 1
 
-    def add_notify_rows(self, field, value, names):
+    def add_notify_rows(self, node, field, value, names):
         """Split a notify string into Display, Duration, and Message rows under the field name."""
         pos, rest = value.split("|", 1)
         kind, secs = pos.split(";", 1)
         self.add_row(field, value_label(""))
-        self.add_row("Display", value_label(display_text(kind)), indent=1)
-        self.add_row("Duration", value_label(secs), indent=1)
+
+        ## parts holds the current pieces, so each box can rebuild the whole string.
+        parts = {"kind": kind, "secs": secs, "rest": rest}
+        display = value_display(kind)
+
+        ## currentIndexChanged runs when the user picks a different Display.
+        def apply_display(unused=0):
+            parts["kind"] = display.currentData()
+            self._apply_notify(node, field, parts)
+
+        display.currentIndexChanged.connect(apply_display)
+        self.add_row("Display", display, indent=1)
+
+        ## A dlg string keeps a dialogue name here instead of seconds, so only a number gets a spin box.
+        if secs.isdigit():
+            number = int(secs)
+            low, high = NOTIFY_DURATION_RANGE
+            duration = value_spin(low, max(high, number), number)
+
+            ## editingFinished runs when the user presses Enter or leaves the box.
+            def apply_duration():
+                parts["secs"] = str(duration.value())
+                self._apply_notify(node, field, parts)
+
+            duration.editingFinished.connect(apply_duration)
+            self.add_row("Duration", duration, indent=1)
+        else:
+            self.add_row("Duration", value_label(secs), indent=1)
         for part in rest.split("|"):
             if not part:
                 continue
@@ -248,6 +304,15 @@ class NodeForm(QScrollArea):
         self.dirty = True
         self.field_edited.emit(node, field, text)
 
+    def _apply_notify(self, node, field, parts):
+        """Join the notify parts and write the new string into the node if it changed. Nothing is saved to disk."""
+        text = notify_string(parts["kind"], parts["secs"], parts["rest"])
+        if node.get(field) == text:
+            return
+        node[field] = text
+        self.dirty = True
+        self.field_edited.emit(node, field, text)
+
     def show_node(self, node, names):
         """Fill the form from a chapter, task, or action dict. Lists and dicts, such as Tasks, are skipped. A string that is a key in names gets coloured
         text and a key box. A notify-style string splits into Display, Duration, and Message. A field in FIELD_CHOICES gets a dropdown. An int in
@@ -261,7 +326,7 @@ class NodeForm(QScrollArea):
 
             ## New: notify strings get their own Display/Duration/Message rows.
             if is_notify(value):
-                self.add_notify_rows(field, value, names)
+                self.add_notify_rows(node, field, value, names)
             elif field in FIELD_CHOICES:
                 self.add_choice_row(node, field, value, FIELD_CHOICES[field])
             elif field in NUMBER_FIELDS:

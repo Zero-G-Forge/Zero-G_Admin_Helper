@@ -93,6 +93,9 @@ DELAY_RANGE = (0, 99999)
 COUNT_RANGE = (0, 999999)
 META_RANGE = (1, 9999)
 
+## eWPDA page 18: A notify Duration is in seconds, default set at 20. The guide gives no upper limit.
+NOTIFY_DURATION_RANGE = (0, 9999)
+
 NUMBER_FIELDS = {
     "PlayerLevel": PLAYER_LEVEL_RANGE,
     "PlayerCredits": PLAYER_CREDITS_RANGE,

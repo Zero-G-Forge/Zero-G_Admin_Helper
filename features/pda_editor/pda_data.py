@@ -68,6 +68,10 @@ def yaml_plain_value(value):
         return text
     if re.fullmatch(r"-?[0-9]+", text):
         return text
+
+    ## A notify string, such as norm;20|pda_x, stays unquoted, like the rest of PDA.yaml.
+    if re.fullmatch(r"[A-Za-z]+;[A-Za-z0-9_.-]*\|[A-Za-z0-9_.|-]*", text):
+        return text
     return json.dumps(text)
 
 

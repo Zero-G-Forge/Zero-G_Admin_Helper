@@ -198,6 +198,30 @@ def test_write_yaml_field_keeps_an_int_unquoted():
     assert new == text
 
 
+def test_yaml_plain_value_keeps_notify_strings_unquoted():
+    for text in ("norm;20|pda_x", "mbox;5|pda_a|pda_b", "dlg;Class_System_Start|"):
+        assert yaml_plain_value(text) == text
+
+    ## A space needs quotes, so it gets them.
+    got = yaml_plain_value("norm;20|say hi")
+    assert got == '"norm;20|say hi"'
+
+
+def test_write_yaml_field_rewrites_a_notify_string():
+    text = (
+        "Chapters:\n"
+        "  - ChapterTitle: pda_a\n"
+        "    StartMessage: high;12|pda_m\n"
+        "    Category: FAQ\n"
+    )
+    path = [("ChapterTitle", "pda_a")]
+    new = write_yaml_field(text, path, "StartMessage", "norm;30|pda_m")
+
+    ## Only that one value changes, and it stays unquoted.
+    want = text.replace("high;12", "norm;30")
+    assert new == want
+
+
 def test_yaml_key_line_finds_the_field():
     assert yaml_key_line(SAMPLE, [("ChapterTitle", "pda_a")], "ChapterTitle", "pda_a") == 3
     assert yaml_key_line(SAMPLE, [("ChapterTitle", "pda_a")], "PictureFile", "a.jpg") == 5

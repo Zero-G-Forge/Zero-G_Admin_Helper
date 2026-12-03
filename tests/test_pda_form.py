@@ -2,6 +2,7 @@
 ## TEST: tests/test_pda_form.py
 ## DESCRIPTION: Checks that NodeForm shows coloured text and a key box for pda_ keys, plain text for other values, and skips nested lists and dicts. A
 ## notify string such as high;12|pda_x splits into Display, Duration, and Message.
+## Display is a dropdown, and a number Duration is a spin box. A change is joined back into the notify string.
 ## Plain string fields can be typed in;
 ## the new text is written back into the node in memory and the form is marked dirty. Fields with a short fixed list use a dropdown instead of a type-in
 ## box. Integer fields use a spin box.
@@ -30,7 +31,7 @@ from PyQt6.QtCore import Qt
 
 from PyQt6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QSizePolicy, QSpinBox
 
-from features.pda_editor.pda_choices import ACTIVATABLE, PLAYER_LEVEL_RANGE
+from features.pda_editor.pda_choices import ACTIVATABLE, NOTIFY_DURATION_RANGE, PLAYER_LEVEL_RANGE
 from features.pda_editor.pda_form import NodeForm
 from features.shared.clickable_label import ClickableLabel
 
@@ -132,10 +133,11 @@ def test_notify_style_splits_into_rows(qapp):
     assert cell(form, 0, 1).text() == ""
     assert form.grid.itemAtPosition(0, 2) is None
     assert cell(form, 1, 0).text() == "    Display"
-    assert cell(form, 1, 1).text() == "Center Middle Prompt (high)"
+    got = combo(form, 1, 1).currentText()
+    assert got == "Center Middle Prompt (high)"
     assert form.grid.itemAtPosition(1, 2) is None
     assert cell(form, 2, 0).text() == "    Duration"
-    assert cell(form, 2, 1).text() == "12"
+    assert spin(form, 2, 1).value() == 12
     assert form.grid.itemAtPosition(2, 2) is None
     assert cell(form, 3, 0).text() == "    Message"
     assert cell(form, 3, 1).text() == "Hello"
@@ -168,8 +170,9 @@ def test_notify_multiple_messages(qapp):
     form = NodeForm()
     form.show_node({"StartMessage": "mbox;20|pda_a|pda_b"}, {"pda_a": "Hello", "pda_b": "World"})
     assert form.row == 5
-    assert cell(form, 1, 1).text() == "Message Box (mbox)"
-    assert cell(form, 2, 1).text() == "20"
+    got = combo(form, 1, 1).currentText()
+    assert got == "Message Box (mbox)"
+    assert spin(form, 2, 1).value() == 20
     assert cell(form, 3, 0).text() == "    Message"
     assert cell(form, 3, 1).text() == "Hello"
     assert cell(form, 3, 2).text() == "pda_a"
@@ -182,7 +185,8 @@ def test_notify_skips_empty_message(qapp):
     form = NodeForm()
     form.show_node({"StartMessage": "dlg;Class_System_Start|"}, {})
     assert form.row == 3
-    assert cell(form, 1, 1).text() == "Dialogue (dlg)"
+    got = combo(form, 1, 1).currentText()
+    assert got == "Dialogue (dlg)"
     assert cell(form, 2, 0).text() == "    Duration"
     assert cell(form, 2, 1).text() == "Class_System_Start"
     assert form.grid.itemAtPosition(3, 0) is None
@@ -191,8 +195,8 @@ def test_notify_skips_empty_message(qapp):
 def test_notify_unknown_kind_shows_the_code(qapp):
     form = NodeForm()
     form.show_node({"StartMessage": "custom;5|pda_a"}, {"pda_a": "Hello"})
-    assert cell(form, 1, 1).text() == "custom"
-    assert cell(form, 2, 1).text() == "5"
+    assert combo(form, 1, 1).currentText() == "custom"
+    assert spin(form, 2, 1).value() == 5
     assert cell(form, 3, 1).text() == "Hello"
     assert cell(form, 3, 2).text() == "pda_a"
 
@@ -200,7 +204,8 @@ def test_notify_unknown_kind_shows_the_code(qapp):
 def test_notify_unknown_message_key_has_key_box(qapp):
     form = NodeForm()
     form.show_node({"CompletedMessage": "norm;8|pda_x"}, {})
-    assert cell(form, 1, 1).text() == "Normal Prompt (norm)"
+    got = combo(form, 1, 1).currentText()
+    assert got == "Normal Prompt (norm)"
     assert cell(form, 3, 0).text() == "    Message"
     assert cell(form, 3, 1).text() == "pda_x"
     assert cell(form, 3, 2).text() == "pda_x"
@@ -215,6 +220,64 @@ def test_three_part_dlg_stays_plain(qapp):
     assert cell(form, 0, 0).text() == "CompletedMessage"
     assert cell(form, 0, 1).text() == raw
     assert form.grid.itemAtPosition(0, 2) is None
+
+
+def test_display_dropdown_lists_the_known_codes(qapp):
+    form = NodeForm()
+    form.show_node({"StartMessage": "custom;5|pda_a"}, {})
+    box = combo(form, 1, 1)
+    count = range(box.count())
+    codes = [box.itemData(i) for i in count]
+    assert codes == ["high", "mbox", "norm", "dlg", "custom"]
+    assert box.currentData() == "custom"
+    fixed = QSizePolicy.Policy.Fixed
+    assert box.sizePolicy().horizontalPolicy() == fixed
+    assert form.dirty is False
+
+
+def test_picking_a_display_rewrites_the_notify_string(qapp):
+    form = NodeForm()
+    node = {"StartMessage": "high;12|pda_a"}
+    form.show_node(node, {"pda_a": "Hello"})
+    seen = []
+    form.field_edited.connect(lambda n, f, t: seen.append((n, f, t)))
+    box = combo(form, 1, 1)
+    box.setCurrentIndex(box.findData("norm"))
+    assert node["StartMessage"] == "norm;12|pda_a"
+    assert form.dirty is True
+    want = (node, "StartMessage", "norm;12|pda_a")
+    assert seen == [want]
+
+
+def test_editing_duration_rewrites_the_notify_string(qapp):
+    form = NodeForm()
+    node = {"CompletedMessage": "mbox;20|pda_a|pda_b"}
+    form.show_node(node, {})
+    seen = []
+    form.field_edited.connect(lambda n, f, t: seen.append((n, f, t)))
+    box = spin(form, 2, 1)
+    low, high = NOTIFY_DURATION_RANGE
+    assert box.minimum() == low
+    assert box.maximum() == high
+
+    ## setValue alone does not write. Enter, or leaving the box, does.
+    box.setValue(45)
+    assert node["CompletedMessage"] == "mbox;20|pda_a|pda_b"
+    box.editingFinished.emit()
+    assert node["CompletedMessage"] == "mbox;45|pda_a|pda_b"
+    want = (node, "CompletedMessage", "mbox;45|pda_a|pda_b")
+    assert seen == [want]
+
+
+def test_same_notify_values_do_not_mark_dirty(qapp):
+    form = NodeForm()
+    node = {"StartMessage": "high;12|pda_a"}
+    form.show_node(node, {})
+    spin(form, 2, 1).editingFinished.emit()
+    box = combo(form, 1, 1)
+    box.setCurrentIndex(box.findData("high"))
+    assert form.dirty is False
+    assert node["StartMessage"] == "high;12|pda_a"
 
 # endregion
 
@@ -278,12 +341,12 @@ def test_show_node_clears_dirty(qapp):
     assert form.dirty is False
 
 
-def test_notify_rows_stay_labels(qapp):
+def test_notify_rows_use_a_dropdown_and_a_spin_box(qapp):
     form = NodeForm()
     form.show_node({"StartMessage": "high;12|pda_a"}, {"pda_a": "Hello"})
     assert isinstance(cell(form, 0, 1), QLabel)
-    assert isinstance(cell(form, 1, 1), QLabel)
-    assert isinstance(cell(form, 2, 1), QLabel)
+    assert isinstance(combo(form, 1, 1), QComboBox)
+    assert isinstance(spin(form, 2, 1), QSpinBox)
     assert isinstance(cell(form, 3, 1), QLabel)
     assert form.dirty is False
 
