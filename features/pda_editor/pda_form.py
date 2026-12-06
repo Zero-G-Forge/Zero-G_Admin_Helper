@@ -7,12 +7,14 @@
 ## Fields with a short fixed list, such as Category or Activatable, use a dropdown instead of a type-in box.
 ## Integer fields, such as PlayerLevel, use a spin box with up and down arrows. If the YAML value is not an int, the form keeps a type-in box.
 ## Clicking a key box, such as pda_a, asks the page to open that key in the CODE tab YAML.
+## A key row also has a small edit box under its coloured text. When you finish it, the form says text_edited with the key and the new English text, and
+## the page copies it into the PDA.csv text.
 ## ==========================================
 
 # region Imports
 
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtWidgets import QComboBox, QGridLayout, QLabel, QLineEdit, QScrollArea, QSizePolicy, QSpinBox, QWidget
+from PyQt6.QtWidgets import QComboBox, QGridLayout, QLabel, QLineEdit, QPlainTextEdit, QScrollArea, QSizePolicy, QSpinBox, QVBoxLayout, QWidget
 
 from features.pda_editor.pda_choices import FIELD_CHOICES, NOTIFY_DURATION_RANGE, NUMBER_FIELDS, choice_text, int_value, spin_range
 
@@ -152,6 +154,79 @@ def value_display(kind):
     box.blockSignals(False)
     return box
 
+
+class TextBox(QPlainTextEdit):
+    """A wrapping box to edit the English text of a key. It
+    says text_edited when the user finishes: Enter, or
+    clicking away. A real line break is never typed, because
+    the game's text uses \\n for a new line."""
+
+    ## The text, once the user has finished editing it.
+    text_edited = pyqtSignal(str)
+
+    def __init__(self, text):
+        super().__init__(text)
+        self.setObjectName("FieldValue")
+
+        ## saved is the text the box had when it was loaded or last finished, so only a real change is announced.
+        self.saved = text
+        self.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
+        self.setMinimumWidth(120)
+
+        ## About three lines high. Longer text scrolls.
+        lines = self.fontMetrics().lineSpacing() * 3
+        self.setFixedHeight(lines + 14)
+
+    def finish(self):
+        """Say text_edited, but only if the text changed."""
+        text = self.toPlainText()
+        if text == self.saved:
+            return
+        self.saved = text
+        self.text_edited.emit(text)
+
+    def keyPressEvent(self, event):
+
+        ## Enter finishes the edit instead of adding a line.
+        enter = (Qt.Key.Key_Return, Qt.Key.Key_Enter)
+        if event.key() in enter:
+            self.finish()
+            return
+        super().keyPressEvent(event)
+
+    def focusOutEvent(self, event):
+        super().focusOutEvent(event)
+        self.finish()
+
+    def insertFromMimeData(self, source):
+
+        ## Pasted line breaks become spaces.
+        if source is None:
+            return
+        text = source.text().replace("\r\n", "\n")
+        self.insertPlainText(text.replace("\n", " "))
+
+
+class TextRow(QWidget):
+    """The middle cell of a key row: the coloured preview of the text, and under it the box to edit it."""
+
+    def __init__(self, text):
+        super().__init__()
+        self.preview = value_label(text, rich=True)
+        self.box = TextBox(text)
+
+        ## The preview follows the box while the user types.
+        self.box.textChanged.connect(self._refresh)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(2)
+        layout.addWidget(self.preview)
+        layout.addWidget(self.box)
+
+    def _refresh(self):
+        html = tags_to_html(self.box.toPlainText())
+        self.preview.setText(html)
+
 # endregion
 
 
@@ -165,6 +240,9 @@ class NodeForm(QScrollArea):
 
     ## field, key. The page opens this key in the CODE tab YAML.
     key_clicked = pyqtSignal(str, str)
+
+    ## key, text. The page copies this English text into the CSV.
+    text_edited = pyqtSignal(str, str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -247,7 +325,7 @@ class NodeForm(QScrollArea):
             if not part:
                 continue
             if part in names:
-                widget = value_label(names[part], rich=True)
+                widget = self.text_row(part, names[part])
             else:
                 widget = value_label(part)
             self.add_row("Message", widget, key=part, indent=1)
@@ -286,6 +364,21 @@ class NodeForm(QScrollArea):
 
         box.editingFinished.connect(apply)
         self.add_row(field, box)
+
+    def text_row(self, key, text):
+        """The preview and edit box for a key's English text. Finishing the box says text_edited for that key."""
+        row = TextRow(text)
+
+        def apply(new, key=key):
+            self._apply_text(key, new)
+
+        row.box.text_edited.connect(apply)
+        return row
+
+    def _apply_text(self, key, text):
+        """Mark the form dirty and pass a finished text on. Nothing is saved to disk."""
+        self.dirty = True
+        self.text_edited.emit(key, text)
 
     def _apply_edit(self, node, field, box):
         """Write the box text into the node if it changed, and mark the form dirty. Nothing is saved to disk."""
@@ -342,7 +435,8 @@ class NodeForm(QScrollArea):
                 else:
                     self.add_row(field, value_label(str(value)))
             elif isinstance(value, str) and value in names:
-                self.add_row(field, value_label(names[value], rich=True), key=value)
+                text = self.text_row(value, names[value])
+                self.add_row(field, text, key=value)
             elif isinstance(value, str):
                 self.add_edit_row(node, field, value)
             else:

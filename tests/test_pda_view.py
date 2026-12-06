@@ -4,6 +4,7 @@
 ## chapter is selected.
 ## A typed field is sent out with its YAML path.
 ## Clicking a key box is sent out with its YAML path and the key.
+## A finished text edit updates the names and tree titles, and is sent out with its key.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -23,9 +24,10 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QSpinBox, QSplitter
 
-from features.pda_editor.pda_form import NodeForm
+from features.pda_editor.pda_form import NodeForm, TextRow
 from features.pda_editor.pda_view import PdaView
 from features.shared.clickable_label import ClickableLabel
 
@@ -67,6 +69,8 @@ def cell(form, row, col):
     item = form.grid.itemAtPosition(row, col)
     assert item is not None
     widget = item.widget()
+    if isinstance(widget, TextRow):
+        widget = widget.preview
     assert isinstance(widget, (QLabel, QLineEdit))
     return widget
 
@@ -239,5 +243,61 @@ def test_clicking_a_task_key_emits_the_task_path(qapp):
     assert isinstance(box, ClickableLabel)
     box.clicked.emit()
     assert seen == [([("ChapterTitle", "pda_a"), ("TaskTitle", "pda_t")], "TaskTitle", "pda_t")]
+
+# endregion
+
+
+# region Text edits
+
+def text_box_of(view, field):
+    """The edit box of a key row, such as ChapterTitle."""
+    row = field_row(view.form, field)
+    item = view.form.grid.itemAtPosition(row, 1)
+    assert item is not None
+    widget = item.widget()
+    assert isinstance(widget, TextRow)
+    return widget.box
+
+
+def test_a_finished_text_updates_names_tree_and_signal(qapp):
+    view = sample_view()
+    got = []
+    view.csv_text_edited.connect(lambda *a: got.append(a))
+    first = child_item(view.tree, 0, 0)
+    view.tree.setCurrentItem(first)
+    box = text_box_of(view, "ChapterTitle")
+    box.setPlainText("Alpha 2")
+    box.finish()
+    assert got == [("pda_a", "Alpha 2")]
+    assert view.names["pda_a"] == "Alpha 2"
+    role = Qt.ItemDataRole.AccessibleTextRole
+    assert first.data(0, role) == "Alpha 2"
+
+
+def test_an_emptied_text_falls_back_to_the_key(qapp):
+    view = sample_view()
+    got = []
+    view.csv_text_edited.connect(lambda *a: got.append(a))
+    first = child_item(view.tree, 0, 0)
+    view.tree.setCurrentItem(first)
+    box = text_box_of(view, "ChapterTitle")
+    box.setPlainText("")
+    box.finish()
+    assert got == [("pda_a", "")]
+    assert "pda_a" not in view.names
+    role = Qt.ItemDataRole.AccessibleTextRole
+    assert first.data(0, role) == "pda_a"
+
+
+def test_set_text_updates_names_and_tree(qapp):
+    view = sample_view()
+    got = []
+    view.csv_text_edited.connect(lambda *a: got.append(a))
+    view.set_text("pda_b", "Beta 2")
+    assert view.names["pda_b"] == "Beta 2"
+    role = Qt.ItemDataRole.AccessibleTextRole
+    second = child_item(view.tree, 0, 1)
+    assert second.data(0, role) == "Beta 2"
+    assert got == []
 
 # endregion

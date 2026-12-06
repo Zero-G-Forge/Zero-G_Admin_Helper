@@ -36,6 +36,9 @@ class MissionEditor(QDialog):
     ## path, field, key. The page opens this key in the CODE tab YAML.
     yaml_key_clicked = pyqtSignal(list, str, str)
 
+    ## key, text. The page writes this English text into the CSV.
+    csv_text_edited = pyqtSignal(str, str)
+
     def __init__(self, parent=None, names=None, chapters=None, scenario=""):
         super().__init__(parent)
         self.setObjectName("MissionEditor")
@@ -75,6 +78,7 @@ class MissionEditor(QDialog):
         self.pda_view = PdaView()
         self.pda_view.yaml_field_edited.connect(self.yaml_field_edited)
         self.pda_view.yaml_key_clicked.connect(self.yaml_key_clicked)
+        self.pda_view.csv_text_edited.connect(self.csv_text_edited)
         root.addWidget(self.pda_view, stretch=1)
 
         ## Footer: unsaved-changes note and a Close button.

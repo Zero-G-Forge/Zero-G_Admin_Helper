@@ -8,6 +8,7 @@
 ## box. Integer fields use a spin box.
 ## No files are written.
 ## Clicking a key box sends the field name and the key out of the form.
+## A key row has a preview and an edit box (TextRow). Finishing the box says text_edited with the key and the new text.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -27,12 +28,13 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QMimeData, Qt
+from PyQt6.QtGui import QKeyEvent
 
 from PyQt6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QSizePolicy, QSpinBox
 
 from features.pda_editor.pda_choices import ACTIVATABLE, CHECKS, NOTIFY_DURATION_RANGE, PLAYER_LEVEL_RANGE
-from features.pda_editor.pda_form import NodeForm
+from features.pda_editor.pda_form import NodeForm, TextBox, TextRow
 from features.shared.clickable_label import ClickableLabel
 
 # endregion
@@ -50,6 +52,8 @@ def cell(form, row, col):
     item = form.grid.itemAtPosition(row, col)
     assert item is not None
     widget = item.widget()
+    if isinstance(widget, TextRow):
+        widget = widget.preview
     assert isinstance(widget, (QLabel, QLineEdit))
     return widget
 
@@ -540,5 +544,104 @@ def test_dropdown_and_spin_box_do_not_stretch(qapp):
     assert box.sizePolicy().horizontalPolicy() == fixed
     num = spin(form, 1, 1)
     assert num.sizePolicy().horizontalPolicy() == fixed
+
+# endregion
+
+
+# region Text rows
+
+TEXT_NODE = {"ChapterTitle": "pda_a"}
+TEXT_NAMES = {"pda_a": "Alpha"}
+
+
+def text_row(form, row):
+    """The TextRow in the middle column of that row."""
+    item = form.grid.itemAtPosition(row, 1)
+    assert item is not None
+    widget = item.widget()
+    assert isinstance(widget, TextRow)
+    return widget
+
+
+def test_text_box_says_text_edited_once_per_change(qapp):
+    box = TextBox("Hello")
+    got = []
+    box.text_edited.connect(got.append)
+    box.setPlainText("Hello 2")
+
+    ## Typing alone says nothing. Finishing does.
+    assert got == []
+    box.finish()
+    assert got == ["Hello 2"]
+    box.finish()
+    assert got == ["Hello 2"]
+
+
+def test_text_box_enter_finishes_without_a_line_break(qapp):
+    box = TextBox("Hello")
+    got = []
+    box.text_edited.connect(got.append)
+    box.setPlainText("Hello!")
+    press = QKeyEvent(QKeyEvent.Type.KeyPress, Qt.Key.Key_Return, Qt.KeyboardModifier.NoModifier)
+    box.keyPressEvent(press)
+    assert box.toPlainText() == "Hello!"
+    assert got == ["Hello!"]
+
+
+def test_text_box_paste_turns_line_breaks_into_spaces(qapp):
+    box = TextBox("")
+    mime = QMimeData()
+    mime.setText("one\r\ntwo\nthree")
+    box.insertFromMimeData(mime)
+    assert box.toPlainText() == "one two three"
+
+
+def test_key_row_has_a_preview_and_a_box(qapp):
+    form = NodeForm()
+    form.show_node(TEXT_NODE, TEXT_NAMES)
+    row = text_row(form, 0)
+    assert row.box.toPlainText() == "Alpha"
+    assert "Alpha" in row.preview.text()
+    assert cell(form, 0, 2).text() == "pda_a"
+
+
+def test_typing_updates_the_coloured_preview(qapp):
+    form = NodeForm()
+    form.show_node(TEXT_NODE, TEXT_NAMES)
+    row = text_row(form, 0)
+    row.box.setPlainText("[ff0000]Red[-]")
+    assert "color:#ff0000" in row.preview.text()
+    assert "Red" in row.preview.text()
+    assert "Alpha" not in row.preview.text()
+
+
+def test_finishing_a_box_says_text_edited_with_the_key(qapp):
+    form = NodeForm()
+    got = []
+    form.text_edited.connect(lambda k, t: got.append((k, t)))
+    form.show_node(TEXT_NODE, TEXT_NAMES)
+    row = text_row(form, 0)
+    row.box.setPlainText("Beta")
+    row.box.finish()
+    assert got == [("pda_a", "Beta")]
+    assert form.dirty is True
+
+
+def test_each_notify_message_part_is_editable(qapp):
+    form = NodeForm()
+    got = []
+    form.text_edited.connect(lambda k, t: got.append((k, t)))
+    node = {"Notify": "high;5|pda_a|pda_b"}
+    form.show_node(node, {"pda_a": "Alpha", "pda_b": "Beta"})
+    first = text_row(form, 3)
+    second = text_row(form, 4)
+    assert first.box.toPlainText() == "Alpha"
+    assert second.box.toPlainText() == "Beta"
+    second.box.setPlainText("Beta 2")
+    second.box.finish()
+    assert got == [("pda_b", "Beta 2")]
+
+    ## The notify string itself is not touched.
+    assert node["Notify"] == "high;5|pda_a|pda_b"
 
 # endregion

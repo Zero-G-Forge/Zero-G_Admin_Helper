@@ -11,6 +11,7 @@
 ## The MISSION EDITOR button opens a pop-up that reuses the VIEW tree and form.
 ## A CSV tab shows the PDA.csv text next to the open file.
 ## SAVE writes a changed CSV too, on this PC only.
+## A finished English text box in the form is copied into the CSV text, in memory, until SAVE.
 ## The file dropdown keeps the chosen file name visible after you pick one.
 ## ==========================================
 
@@ -44,7 +45,7 @@ from features.pda_editor.pda_yaml_highlighter import PdaCsvHighlighter, PdaYamlH
 
 ## VIEW tab: the splitter with the chapter tree and the field form.
 from features.pda_editor.mission_editor import MissionEditor
-from features.pda_editor.pda_data import (csv_names, load_csv, load_yaml, write_yaml_field, yaml_key_line)
+from features.pda_editor.pda_data import (csv_names, load_csv, load_yaml, write_csv_field, write_yaml_field, yaml_key_line)
 from features.pda_editor.pda_view import PdaView
 
 ## Qt calls that may return None, wrapped once.
@@ -242,6 +243,7 @@ class PdaEditorPage(EditorActions, QWidget):
         self.pda_view = PdaView()
         self.pda_view.yaml_field_edited.connect(self._on_yaml_field_edited)
         self.pda_view.yaml_key_clicked.connect(self._on_yaml_key_clicked)
+        self.pda_view.csv_text_edited.connect(self._on_csv_text_edited)
         self.view_stack.addWidget(self.pda_view)
 
         code_page = QWidget()
@@ -603,6 +605,27 @@ class PdaEditorPage(EditorActions, QWidget):
         self.csv_original = text
         self.csv_editor.setPlaceholderText("No PDA.csv next to this file.")
 
+    def _on_csv_text_edited(self, key, text):
+        """An English text was edited in a form row. Write it into the PDA.csv text, then refresh everything that shows it. Nothing is saved to disk until
+        SAVE."""
+        target = self._csv_target()
+        old = target.toPlainText()
+        new = write_csv_field(old, key, text)
+        if new != old:
+            target.setPlainText(new)
+
+        ## The other tree and form, and the CODE tab chapter list, still show the old text until they are told.
+        views = [self.pda_view]
+        if self.mission_editor is not None:
+            views.append(self.mission_editor.pda_view)
+        for view in views:
+            view.set_text(key, text)
+        for row in range(self.lst_chapters.count()):
+            item = not_none(self.lst_chapters.item(row))
+            if item.toolTip() == key:
+                plain = STYLE_TAG_PATTERN.sub("", text)
+                item.setText(plain.strip() or key)
+
     def _on_save_clicked(self):
         """SAVE as before for the open file, then the CSV tab too when it has changes."""
         super()._on_save_clicked()
@@ -673,6 +696,7 @@ class PdaEditorPage(EditorActions, QWidget):
             self.mission_editor = MissionEditor(self, names, chapters, scenario)
             self.mission_editor.yaml_field_edited.connect(self._on_yaml_field_edited)
             self.mission_editor.yaml_key_clicked.connect(self._on_mission_key_clicked)
+            self.mission_editor.csv_text_edited.connect(self._on_csv_text_edited)
         else:
             self.mission_editor.set_data(names, chapters, scenario)
         self.mission_editor.show()

@@ -1,6 +1,7 @@
 ## ==========================================
 ## TEST: tests/test_pda_tree.py
 ## DESCRIPTION: Checks that ChapterTree groups chapters by Category, uses in-game tab names and order, colours titles, and adds a (Group) prefix.
+## retitle redraws the rows that use a key whose English text changed.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -339,5 +340,65 @@ def test_fill_without_read_first_does_not_force_a_tab(qapp):
     assert item.text(0) == "Empyriopedia"
     assert not item.isExpanded()
     assert tree.currentItem() is None
+
+# endregion
+
+
+# region Retitle
+
+def test_retitle_redraws_a_chapter_title(qapp):
+    tree = ChapterTree({"pda_a": "Alpha"})
+    tree.fill([{"ChapterTitle": "pda_a", "Category": "FAQ"}])
+    item = child_item(tree, 0, 0)
+    tree.names["pda_a"] = "[ff0000]Beta[-]"
+    tree.retitle("pda_a")
+    role = Qt.ItemDataRole.AccessibleTextRole
+    assert item.data(0, role) == "Beta"
+    label = title_label(tree, item)
+    assert "color:#ff0000" in label.text()
+    assert "Beta" in label.text()
+
+
+def test_retitle_redraws_an_open_task_row(qapp):
+    names = {"pda_a": "Alpha", "pda_t": "Task"}
+    chapter = {"ChapterTitle": "pda_a", "Category": "FAQ", "Tasks": [{"TaskTitle": "pda_t"}]}
+    tree = ChapterTree(names)
+    tree.fill([chapter])
+    item = child_item(tree, 0, 0)
+    item.setExpanded(True)
+    task = item.child(0)
+    assert task is not None
+    names["pda_t"] = "Task 2"
+    tree.retitle("pda_t")
+    role = Qt.ItemDataRole.AccessibleTextRole
+    assert task.data(0, role) == "Task 2"
+    assert "Task 2" in title_label(tree, task).text()
+
+    ## The chapter above it is not touched.
+    assert item.data(0, role) == "Alpha"
+
+
+def test_retitle_redraws_a_changed_group(qapp):
+    names = {"pda_a": "Alpha", "pda_g": "Group"}
+    chapter = {"ChapterTitle": "pda_a", "Category": "FAQ", "Group": "pda_g"}
+    tree = ChapterTree(names)
+    tree.fill([chapter])
+    names["pda_g"] = "Team"
+    tree.retitle("pda_g")
+    item = child_item(tree, 0, 0)
+    role = Qt.ItemDataRole.AccessibleTextRole
+    assert item.data(0, role) == "(Team) Alpha"
+
+
+def test_retitle_leaves_other_rows_alone(qapp):
+    names = {"pda_a": "Alpha", "pda_b": "Beta"}
+    tree = ChapterTree(names)
+    tree.fill([{"ChapterTitle": "pda_a", "Category": "FAQ"}, {"ChapterTitle": "pda_b", "Category": "FAQ"}])
+    names["pda_a"] = "Alpha 2"
+    names["pda_b"] = "Beta 2"
+    tree.retitle("pda_a")
+    role = Qt.ItemDataRole.AccessibleTextRole
+    assert child_item(tree, 0, 0).data(0, role) == "Alpha 2"
+    assert child_item(tree, 0, 1).data(0, role) == "Beta"
 
 # endregion

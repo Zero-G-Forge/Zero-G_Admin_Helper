@@ -8,7 +8,7 @@
 # region Imports
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QLabel, QTreeWidget, QTreeWidgetItem, QLineEdit
+from PyQt6.QtWidgets import QLabel, QTreeWidget, QTreeWidgetItem, QTreeWidgetItemIterator, QLineEdit
 
 from features.pda_editor.pda_tags import plain_text, tags_to_html
 
@@ -158,6 +158,37 @@ class ChapterTree(QTreeWidget):
             for action in node.get("Actions") or []:
                 title = self.title_of(action.get("ActionTitle") or "Action")
                 self.add_row(item, action, title)
+
+    def retitle(self, key):
+        """Redraw every row that shows this key, after its English text changed in self.names. A row that is not opened yet is built later from the new
+        text."""
+        found = QTreeWidgetItemIterator(self)
+        while found.value() is not None:
+            item = found.value()
+            found += 1
+            self._retitle_item(item, key)
+
+    def _retitle_item(self, item, key):
+        """Redraw one row if it uses this key."""
+        node = item.data(0, NODE)
+        if not isinstance(node, dict):
+            return
+        fields = ("ChapterTitle", "TaskTitle", "ActionTitle", "Group")
+        if key not in [node.get(field) for field in fields]:
+            return
+        if "ChapterTitle" in node:
+            title = self.display_title(node)
+        elif "TaskTitle" in node:
+            task = node.get("TaskTitle") or "Task"
+            title = self.title_of(task)
+        else:
+            action = node.get("ActionTitle") or "Action"
+            title = self.title_of(action)
+        role = Qt.ItemDataRole.AccessibleTextRole
+        item.setData(0, role, plain_text(title))
+        label = self.itemWidget(item, 0)
+        if isinstance(label, QLabel):
+            label.setText(tags_to_html(title))
 
     def filter(self, text):
         """Show chapters whose plain title contains text, ignoring case. A category hides when none of its chapters match. A blank box shows every row."""

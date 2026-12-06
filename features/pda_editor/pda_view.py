@@ -4,6 +4,7 @@
 ## fills the form.
 ## A typed field is sent out with its YAML path, so the page can update the CODE tab.
 ## Clicking a key box is sent out with its YAML path and the key, so the page can open that line in CODE.
+## A finished English text edit is sent out with its key, so the page can write it into the CSV. The names map and the tree titles are updated here.
 ## ==========================================
 
 # region Imports
@@ -28,6 +29,9 @@ class PdaView(QWidget):
 
     ## path, field, key. The page opens this key in the CODE tab YAML.
     yaml_key_clicked = pyqtSignal(list, str, str)
+
+    ## key, text. The page writes this English text into the CSV.
+    csv_text_edited = pyqtSignal(str, str)
 
     def __init__(self, names=None, chapters=None, parent=None):
         super().__init__(parent)
@@ -59,6 +63,7 @@ class PdaView(QWidget):
         self.tree.currentItemChanged.connect(self._picked)
         self.form.field_edited.connect(self._on_field_edited)
         self.form.key_clicked.connect(self._on_key_clicked)
+        self.form.text_edited.connect(self._on_text_edited)
         self.chapters = chapters or []
         if chapters:
             self.tree.fill(chapters)
@@ -110,5 +115,18 @@ class PdaView(QWidget):
         if not path:
             return
         self.yaml_key_clicked.emit(path, field, key)
+
+    def set_text(self, key, text):
+        """Use a new English text for a key: update the names map and redraw the tree titles. An empty text drops the name, so the tree shows the key."""
+        if text.strip():
+            self.names[key] = text
+        else:
+            self.names.pop(key, None)
+        self.tree.retitle(key)
+
+    def _on_text_edited(self, key, text):
+        """A form box was finished: update here, then tell the page."""
+        self.set_text(key, text)
+        self.csv_text_edited.emit(key, text)
 
 # endregion

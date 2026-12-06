@@ -6,6 +6,7 @@
 ## The file dropdown keeps the chosen file name visible after you pick one.
 ## The MISSION EDITOR button opens a pop-up that reuses the VIEW tree and form. Nothing is written to disk until SAVE.
 ## A CSV tab shows PDA.csv. SAVE writes a changed CSV tab as a local edited copy, with a backup.
+## A finished text box in the form is copied into the CSV text.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -29,6 +30,7 @@ from PyQt6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit
 
 from features.pda_editor.mission_editor import MissionEditor
 from features.pda_editor.pda_editor_page import PdaEditorPage
+from features.pda_editor.pda_form import TextRow
 from features.pda_editor.pda_yaml_highlighter import PdaCsvHighlighter
 from features.shared.clickable_label import ClickableLabel
 from features.shared.qt_types import not_none
@@ -113,6 +115,8 @@ def cell(form, row, col):
     item = form.grid.itemAtPosition(row, col)
     assert item is not None
     widget = item.widget()
+    if isinstance(widget, TextRow):
+        widget = widget.preview
     assert isinstance(widget, (QLabel, QLineEdit))
     return widget
 
@@ -604,5 +608,89 @@ def test_a_saved_csv_edit_shows_when_reopened(tmp_path, qapp):
     assert page.csv_editor.toPlainText() == NEW_TEXT
     assert page.pda_view.names == {"pda_a": "Alpha 2"}
     page.deleteLater()
+
+# endregion
+
+
+# region Text edits
+
+BETA = "KEY,English\npda_a,Beta\n"
+
+
+def text_box(form, field):
+    """The edit box of a key row, such as ChapterTitle."""
+    row = field_row(form, field)
+    item = form.grid.itemAtPosition(row, 1)
+    assert item is not None
+    widget = item.widget()
+    assert isinstance(widget, TextRow)
+    return widget.box
+
+
+def test_editing_a_text_row_changes_the_csv(tmp_path, qapp):
+    folder = write_pda_folder(tmp_path)
+    page = PdaEditorPage()
+    names = page.load_local_folder(folder)
+    page.cmb_file.setCurrentIndex(names.index("PDA.yaml"))
+    tree = page.pda_view.tree
+    tree.setCurrentItem(child_item(tree, 0, 0))
+    box = text_box(page.pda_view.form, "ChapterTitle")
+    box.setPlainText("Beta")
+    box.finish()
+    assert page.csv_editor.toPlainText() == BETA
+    assert page.pda_view.names["pda_a"] == "Beta"
+    chapter = page.lst_chapters.item(0)
+    assert chapter is not None
+    assert chapter.text() == "Beta"
+
+    ## Nothing counts as saved yet.
+    assert page.csv_original == "KEY,English\npda_a,Alpha\n"
+    page.deleteLater()
+
+
+def test_editing_an_open_csv_changes_code_tab(tmp_path, qapp):
+    folder = write_pda_folder(tmp_path)
+    page = PdaEditorPage()
+    names = page.load_local_folder(folder)
+    page.cmb_file.setCurrentIndex(names.index("PDA.csv"))
+    tree = page.pda_view.tree
+    tree.setCurrentItem(child_item(tree, 0, 0))
+    box = text_box(page.pda_view.form, "ChapterTitle")
+    box.setPlainText("Beta")
+    box.finish()
+    assert page.code_editor.toPlainText() == BETA
+    page.deleteLater()
+
+
+def test_a_text_edit_is_saved_with_save(tmp_path, qapp):
+    page, folder = open_server_page(tmp_path)
+    tree = page.pda_view.tree
+    tree.setCurrentItem(child_item(tree, 0, 0))
+    box = text_box(page.pda_view.form, "ChapterTitle")
+    box.setPlainText("Beta")
+    box.finish()
+    page.btn_save.click()
+    want = b"KEY,English\r\npda_a,Beta\r\n"
+    assert saved(folder).read_bytes() == want
+    assert saved(folder, "").read_bytes() == CSV_RAW
+    page.deleteLater()
+
+
+def test_a_mission_text_edit_reaches_the_csv(tmp_path, qapp):
+    folder = write_pda_folder(tmp_path)
+    page = PdaEditorPage()
+    names = page.load_local_folder(folder)
+    page.cmb_file.setCurrentIndex(names.index("PDA.yaml"))
+    page.btn_mission.click()
+    qapp.processEvents()
+    dialog = not_none(page.mission_editor)
+    tree = dialog.pda_view.tree
+    tree.setCurrentItem(child_item(tree, 0, 0))
+    box = text_box(dialog.pda_view.form, "ChapterTitle")
+    box.setPlainText("Beta")
+    box.finish()
+    assert page.csv_editor.toPlainText() == BETA
+    assert page.pda_view.names["pda_a"] == "Beta"
+    close_page(page, qapp)
 
 # endregion
