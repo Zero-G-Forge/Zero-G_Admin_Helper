@@ -8,6 +8,7 @@
 ## A CSV tab shows PDA.csv. SAVE writes a changed CSV tab as a local edited copy, with a backup.
 ## A finished text box in the form is copied into the CSV text.
 ## The chapter search finds words inside a chapter, in the CODE list and in the VIEW tree.
+## SAVE keeps the open file's hidden BOM. Typing in the CSV tab updates the VIEW names. CHANGES PREVIEW lists PDA.csv changes too.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -27,6 +28,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit
 
 from features.pda_editor.mission_editor import MissionEditor
@@ -640,6 +642,85 @@ def test_a_saved_csv_edit_shows_when_reopened(tmp_path, qapp):
     page.cmb_file.setCurrentIndex(0)
     assert page.csv_editor.toPlainText() == NEW_TEXT
     assert page.pda_view.names == {"pda_a": "Alpha 2"}
+    page.deleteLater()
+
+# endregion
+
+
+# region Open notes (BOM, CSV typing, CHANGES PREVIEW)
+
+def test_save_keeps_the_bom_of_the_open_yaml(tmp_path, qapp):
+    page, folder = open_server_page(tmp_path)
+    entry = page.current_entry
+    assert entry is not None
+    with open(entry["full"], "wb") as handle:
+        handle.write(b"\xef\xbb\xbf" + YAML_TEXT.encode())
+
+    ## Pick the file again, so the page reads the new bytes.
+    page.cmb_file.setCurrentIndex(-1)
+    page.cmb_file.setCurrentIndex(0)
+    assert page.code_bom == "\ufeff"
+    page.code_editor.setPlainText(page.code_editor.toPlainText().replace("FAQ", "Tutorial"))
+    page.btn_save.click()
+    path = folder / "_edits" / "scenario" / "Extras" / "PDA" / "PDA.yaml"
+    data = path.read_bytes()
+    assert data.startswith(b"\xef\xbb\xbf")
+    assert data.count(b"\xef\xbb\xbf") == 1
+    assert b"Category: Tutorial" in data
+    page.deleteLater()
+
+
+def test_a_file_without_a_bom_gets_none(tmp_path, qapp):
+    page, folder = open_server_page(tmp_path)
+    assert page.code_bom == ""
+    assert page._disk_text("abc") == "abc"
+    page.deleteLater()
+
+
+def test_typing_in_the_csv_tab_updates_the_view(tmp_path, qapp):
+    folder = write_pda_folder(tmp_path)
+    page = PdaEditorPage()
+    names = page.load_local_folder(folder)
+    page.cmb_file.setCurrentIndex(names.index("PDA.yaml"))
+    page.csv_editor.setPlainText("KEY,English\npda_a,Gamma\n")
+
+    ## The names wait for a short pause in the typing.
+    assert page.csv_names_timer.isActive()
+    page._refresh_csv_names()
+    assert page.pda_view.names["pda_a"] == "Gamma"
+    chapter = page.lst_chapters.item(0)
+    assert chapter is not None
+    assert chapter.text() == "Gamma"
+    item = child_item(page.pda_view.tree, 0, 0)
+    assert item.data(0, Qt.ItemDataRole.AccessibleTextRole) == "Gamma"
+    page.deleteLater()
+
+
+def test_typing_in_the_yaml_does_not_read_the_csv(tmp_path, qapp):
+    folder = write_pda_folder(tmp_path)
+    page = PdaEditorPage()
+    names = page.load_local_folder(folder)
+    page.cmb_file.setCurrentIndex(names.index("PDA.yaml"))
+    page.csv_names_timer.stop()
+    page.code_editor.setPlainText(page.code_editor.toPlainText() + "\n")
+    assert not page.csv_names_timer.isActive()
+    page.deleteLater()
+
+
+def test_changes_preview_lists_csv_changes(tmp_path, qapp):
+    page, folder = open_server_page(tmp_path)
+    page.csv_editor.setPlainText(NEW_TEXT)
+    page._refresh_changes()
+    shown = page.txt_changes.toPlainText()
+    assert "PDA.csv: 1 line(s) added, 1 line(s) removed" in shown
+    assert "+pda_a,Alpha 2" in shown
+    page.deleteLater()
+
+
+def test_changes_preview_without_csv_changes_is_as_before(tmp_path, qapp):
+    page, folder = open_server_page(tmp_path)
+    page._refresh_changes()
+    assert page.txt_changes.toPlainText() == ""
     page.deleteLater()
 
 # endregion

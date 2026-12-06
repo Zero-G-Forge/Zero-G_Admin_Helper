@@ -305,7 +305,9 @@ class EditorActions(EditorActionsBase):
                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
                 if answer != QMessageBox.StandardButton.Yes:
                     return
-            result = edit_store.save_edit(self.server_folder, entry, text)
+
+            ## _disk_text puts back a hidden BOM the page kept aside (the PDA Editor), so the saved file starts the same way as the downloaded one.
+            result = edit_store.save_edit(self.server_folder, entry, self._disk_text(text))
             backup_name = os.path.basename(result["backup"]) if result["backup"] else "-- (first save)"
             self.lbl_backup.setText("Backup:  " + backup_name + "     |     Saved " + file_name + "     |     " + LOCAL_ONLY_TEXT)
             print(f"[SUCCESS] EditorActions: Saved edit of {entry['root']}/{entry['path']}, backup {backup_name}")
@@ -317,6 +319,14 @@ class EditorActions(EditorActionsBase):
         except Exception as e:
             print(f"[ERROR] EditorActions: Save failed: {e}")
             QMessageBox.warning(self, "Save failed", "The local copy could not be saved. Details are in the terminal.")
+
+    def _disk_text(self, text):
+        """The editor text as it goes to disk. A page that kept the file's hidden BOM aside (code_bom, set by the PDA Editor) gets it back at the start;
+        other pages, such as the ECF Editor, have none, so their text is unchanged."""
+        bom = getattr(self, "code_bom", "")
+        if bom and not text.startswith(bom):
+            return bom + text
+        return text
 
     # endregion
 
@@ -399,8 +409,8 @@ class EditorActions(EditorActionsBase):
             if self._upload_block_reason():
                 return
             text = self.code_editor.toPlainText()
-            edit_store.save_edit(self.server_folder, entry, text)
-            data = edit_store.text_to_bytes(text, edit_store.detect_newline(entry["full"]))
+            edit_store.save_edit(self.server_folder, entry, self._disk_text(text))
+            data = edit_store.text_to_bytes(self._disk_text(text), edit_store.detect_newline(entry["full"]))
             base = edit_store.base_sha256(self.server_folder, entry)
             root, path = entry["root"], entry["path"]
             worker = CREATE_WRITE_WORKER(lambda session, report: put_file(session, root, path, data, base, report))

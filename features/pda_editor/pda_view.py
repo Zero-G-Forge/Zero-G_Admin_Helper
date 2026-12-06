@@ -5,6 +5,7 @@
 ## A typed field is sent out with its YAML path, so the page can update the CODE tab.
 ## Clicking a key box is sent out with its YAML path and the key, so the page can open that line in CODE.
 ## A finished English text edit is sent out with its key, so the page can write it into the CSV. The names map and the tree titles are updated here.
+## update_names takes a whole new names map, such as after typing in the CSV tab, and redraws only what changed.
 ## ==========================================
 
 # region Imports
@@ -134,6 +135,30 @@ class PdaView(QWidget):
             self.names.pop(key, None)
         self.tree.retitle(key)
         self.reindex()
+
+    def update_names(self, names, changed=None):
+        """Use a whole new names map, such as after typing in the CSV tab. changed is the keys whose text changed; the page works it out once, because the
+        Mission Editor can share this same map. Only those rows are redrawn, and the form shows the new text."""
+        if changed is None:
+            changed = [key for key in set(self.names) | set(names) if self.names.get(key) != names.get(key)]
+        if not changed:
+            return
+
+        ## Same dict object, so the tree and the form keep seeing it.
+        if self.names is not names:
+            self.names.clear()
+            self.names.update(names)
+        self.tree.names = self.names
+
+        ## A few keys: redraw just those rows. Many keys, such as a pasted file: build the tree again.
+        if len(changed) <= 50:
+            for key in changed:
+                self.tree.retitle(key)
+        else:
+            self.tree.fill(self.chapters)
+        self.reindex()
+        self.tree.filter(self.filter_box.text())
+        self._picked(self.tree.currentItem(), None)
 
     def _on_text_edited(self, key, text):
         """A form box was finished: update here, then tell the page."""

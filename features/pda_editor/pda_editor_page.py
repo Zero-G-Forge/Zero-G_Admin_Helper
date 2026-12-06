@@ -15,6 +15,8 @@
 ## A finished English text box in the form is copied into the CSV text, in memory, until SAVE.
 ## The chapter search finds words in a chapter's text, not only its title, and needs every word.
 ## The file dropdown keeps the chosen file name visible after you pick one.
+## Typing in the CSV tab updates the VIEW names a moment after you stop. CHANGES PREVIEW lists PDA.csv changes too. SAVE keeps the hidden BOM of the open
+## file.
 ## ==========================================
 
 # region Imports
@@ -23,7 +25,7 @@ import csv
 import os
 import re
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QCursor, QTextCursor
 from PyQt6.QtWidgets import (QWidget, QFrame, QLabel, QVBoxLayout, QHBoxLayout, QGridLayout,
                              QPushButton, QComboBox, QLineEdit, QListWidget, QListWidgetItem,
@@ -42,7 +44,7 @@ from features.shared.zah_backups import backup_copy
 from features.server_files.local_files import NO_FILES_TEXT, current_scenario_folder, list_files
 
 ## VALIDATE, the real Changes Preview and SAVE (backup first), shared by both editors.
-from features.shared.edit_tools import format_problems, has_errors, validate_text
+from features.shared.edit_tools import diff_counts, format_problems, has_errors, make_diff, validate_text
 from features.shared.editor_actions import EditorActions, LOCAL_ONLY_TEXT
 
 ## The same code editor as the ECF Editor (line numbers, current line, brace matching), with YAML colours.
@@ -109,6 +111,12 @@ class PdaEditorPage(EditorActions, QWidget):
         self.csv_entry = None
         self.csv_original = ""
         self.csv_bom = ""
+
+        ## The downloaded PDA.csv text (no BOM), so CHANGES PREVIEW can show what the CSV tab changed.
+        self.csv_download_text = ""
+
+        ## The hidden BOM at the start of the open file, if it had one. utf-8-sig and Qt both drop it, so SAVE and UPLOAD put it back (EditorActions).
+        self.code_bom = ""
 
         ## The Mission Editor pop-up, created the first time the button is used.
         self.mission_editor = None
@@ -216,6 +224,14 @@ class PdaEditorPage(EditorActions, QWidget):
         self.csv_editor.show_line_outline = False
         self.csv_editor.setPlaceholderText("Pick a file to see its PDA.csv.")
         csv_layout.addWidget(self.csv_editor, stretch=1)
+
+        ## Typing in the CSV text updates the VIEW names, but only once the typing stops for a moment, so a 4.5 MB file is not read on every key.
+        self.csv_names_timer = QTimer(self)
+        self.csv_names_timer.setSingleShot(True)
+        self.csv_names_timer.setInterval(700)
+        self.csv_names_timer.timeout.connect(self._refresh_csv_names)
+        self.csv_editor.textChanged.connect(lambda: self._on_csv_typed(self.csv_editor))
+        self.code_editor.textChanged.connect(lambda: self._on_csv_typed(self.code_editor))
 
         # endregion
 
@@ -399,6 +415,9 @@ class PdaEditorPage(EditorActions, QWidget):
         else:
             self.code_editor.load_text(file_text)
         self.original_text = file_text
+
+        ## Remember the hidden BOM of the downloaded file, so SAVE writes it back.
+        self.code_bom = file_bom(file_path)
 
         ## Shows the saved edit instead, if there is one (EditorActions); chapters follow the shown text.
         file_text = self._after_file_opened()
@@ -666,6 +685,18 @@ class PdaEditorPage(EditorActions, QWidget):
         text = text[len(self.csv_bom):]
         self.csv_editor.load_text(text)
         self.csv_original = text
+
+        ## The downloaded copy, for CHANGES PREVIEW. A local folder has no edited copy, so it is the same file.
+        download_path = csv_path
+        if self.csv_entry:
+            download_path = str(self.csv_entry.get("full") or csv_path)
+        try:
+            download = edit_store.read_text(download_path) if os.path.isfile(download_path) else ""
+        except OSError:
+            download = ""
+        if download.startswith("\ufeff"):
+            download = download[1:]
+        self.csv_download_text = download
         self.csv_editor.setPlaceholderText("No PDA.csv next to this file.")
 
     def _on_csv_text_edited(self, key, text):
@@ -688,6 +719,61 @@ class PdaEditorPage(EditorActions, QWidget):
             if item.toolTip() == key:
                 plain = STYLE_TAG_PATTERN.sub("", text)
                 item.setText(plain.strip() or key)
+
+    def _on_csv_typed(self, editor):
+        """The CSV text changed in an editor. If that editor holds the PDA.csv text, update the VIEW names after a short pause."""
+
+        ## getattr: an editor can say textChanged while the page is still being built, before current_entry exists.
+        if getattr(self, "current_entry", None) is None:
+            return
+        if editor is not self._csv_target():
+            return
+        self.csv_names_timer.start()
+
+    def _refresh_csv_names(self):
+        """Read the names again from the PDA.csv text, and redraw what changed: the VIEW tree, the Mission Editor tree and the CODE chapter list."""
+        try:
+            names = csv_names(self._csv_target().toPlainText())
+        except csv.Error:
+            return
+        old = self.pda_view.names
+        changed = [key for key in set(old) | set(names) if old.get(key) != names.get(key)]
+        if not changed:
+            return
+        views = [self.pda_view]
+        if self.mission_editor is not None:
+            views.append(self.mission_editor.pda_view)
+        for view in views:
+            view.update_names(names, changed)
+        for row in range(self.lst_chapters.count()):
+            item = not_none(self.lst_chapters.item(row))
+            key = item.toolTip()
+            if key in changed:
+                plain = STYLE_TAG_PATTERN.sub("", names.get(key, ""))
+                item.setText(plain.strip() or key)
+        self._filter_chapters(self.txt_chapter_search.text())
+
+    def _csv_changes(self):
+        """Diff lines from the downloaded PDA.csv to the CSV tab, or [] when nothing changed. When PDA.csv is the open file, the normal preview has it."""
+        if self._csv_target() is not self.csv_editor:
+            return []
+        return make_diff(self.csv_download_text, self.csv_editor.toPlainText(), PDA_TEXT_FILE)
+
+    def _refresh_changes(self):
+        """CHANGES PREVIEW for the open file, as before, with the PDA.csv changes from the CSV tab added under it. Returns the open file's diff only, as
+        before."""
+        diff_lines = super()._refresh_changes()
+        csv_lines = self._csv_changes()
+        if csv_lines:
+            added, removed = diff_counts(csv_lines)
+            head = PDA_TEXT_FILE + ": " + str(added) + " line(s) added, " + str(removed) + " line(s) removed"
+            parts = []
+            shown = self.txt_changes.toPlainText()
+            if shown:
+                parts.append(shown)
+            parts.append(head + "\n\n" + "\n".join(csv_lines))
+            self.txt_changes.setPlainText("\n\n".join(parts))
+        return diff_lines
 
     def _on_save_clicked(self):
         """SAVE as before for the open file, then the CSV tab too when it has changes."""
@@ -805,6 +891,22 @@ class PdaEditorPage(EditorActions, QWidget):
         return btn
 
     # endregion
+
+# endregion
+
+
+# region Helpers
+
+def file_bom(path):
+    """The hidden UTF-8 BOM if this file starts with one, otherwise an empty string."""
+    try:
+        with open(path, "rb") as handle:
+            start = handle.read(3)
+    except OSError:
+        return ""
+    if start == b"\xef\xbb\xbf":
+        return "\ufeff"
+    return ""
 
 # endregion
 
