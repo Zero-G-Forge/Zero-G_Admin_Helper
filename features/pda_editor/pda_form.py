@@ -103,6 +103,9 @@ def value_choice(choices, text):
     box.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
     box.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
 
+    ## A long list, such as the 50 Checks, scrolls after 15 rows instead of filling the screen.
+    box.setMaxVisibleItems(15)
+
     ## Add the current value if it is not in the list, so nothing is lost.
     items = list(choices)
     if text not in items:

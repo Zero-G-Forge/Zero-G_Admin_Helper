@@ -27,6 +27,60 @@ ACTIVATION_MESSAGE_TYPE = ("None", "Info", "MessageBox", "Auto")
 ## eWPDA guide pages 26 and 35.
 NEED_ONE_OR_ALL = ("NeedOne", "NeedAll")
 
+## The 50 Check types an action can wait for, in eWPDA guide order. eWPDA guide pages 26 to 28.
+CHECKS = (
+    "ArmorEquipped",
+    "ArmorUnequipped",
+    "ArmorBoostEquipped",
+    "ArmorBoostUnequipped",
+    "BiomeChanged",
+    "BlockDestroyed",
+    "BlocksPlaced",
+    "BlocksRemoved",
+    "ConstructionQueueContains",
+    "DayNightChange",
+    "DeviceNamePowered",
+    "DeviceUsed",
+    "DialogOption",
+    "HoldingItem",
+    "InventoryContains",
+    "InventoryContainsCountOfItem",
+    "InventoryEmptied",
+    "InventoryOpened",
+    "InventoryClosed",
+    "InventoryOpenedPoi",
+    "InventoryClosedPoi",
+    "ItemsConsumed",
+    "ItemsCrafted",
+    "ItemsPickedUp",
+    "ItemsUnlocked",
+    "MainPowerSwitched",
+    "NearPoi",
+    "NearResource",
+    "NearUnit",
+    "PlantHarvested",
+    "PlayerLevelUp",
+    "PlayerStatChanged",
+    "PlayfieldEntered",
+    "PlayfieldLeft",
+    "PlayfieldTypeEntered",
+    "PlayfieldTypeLeft",
+    "PoiDiscovered",
+    "ResourceDiscovered",
+    "Signal",
+    "StarClassEntered",
+    "StatusEffectApplied",
+    "StatusEffectRemoved",
+    "StructureProduced",
+    "StructureSpawned",
+    "SubjectKilled",
+    "ToolbarContains",
+    "ViewSelected",
+    "WaitAction",
+    "WindowOpened",
+    "WindowClosed",
+)
+
 ## Yes/no fields in PDA.yaml.
 YES_NO = ("true", "false")
 
@@ -125,6 +179,7 @@ FIELD_CHOICES = {
     "ActivationMessageType": ACTIVATION_MESSAGE_TYPE,
     "Required": NEED_ONE_OR_ALL,
     "NamesRequired": NEED_ONE_OR_ALL,
+    "Check": CHECKS,
 }
 
 for _name in YES_NO_FIELDS:

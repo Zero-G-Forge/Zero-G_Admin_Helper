@@ -20,6 +20,7 @@ from features.pda_editor.pda_choices import (
     ACTIVATION_MESSAGE_TYPE,
     AMOUNT_RANGE,
     CATEGORY,
+    CHECKS,
     FIELD_CHOICES,
     GUIDING_DISTANCE_RANGE,
     NEED_ONE_OR_ALL,
@@ -65,6 +66,17 @@ def test_required_fields_use_need_one_or_all():
     assert NEED_ONE_OR_ALL == ("NeedOne", "NeedAll")
     assert FIELD_CHOICES["Required"] == NEED_ONE_OR_ALL
     assert FIELD_CHOICES["NamesRequired"] == NEED_ONE_OR_ALL
+
+
+def test_checks_match_ewpda():
+    assert len(CHECKS) == 50
+    assert len(set(CHECKS)) == 50
+    assert CHECKS[0] == "ArmorEquipped"
+
+    ## WaitAction is number 48 in the guide, so index 47.
+    assert CHECKS[47] == "WaitAction"
+    assert CHECKS[-1] == "WindowClosed"
+    assert FIELD_CHOICES["Check"] == CHECKS
 
 
 def test_yes_no_fields_use_true_false():

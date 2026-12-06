@@ -31,7 +31,7 @@ from PyQt6.QtCore import Qt
 
 from PyQt6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QSizePolicy, QSpinBox
 
-from features.pda_editor.pda_choices import ACTIVATABLE, NOTIFY_DURATION_RANGE, PLAYER_LEVEL_RANGE
+from features.pda_editor.pda_choices import ACTIVATABLE, CHECKS, NOTIFY_DURATION_RANGE, PLAYER_LEVEL_RANGE
 from features.pda_editor.pda_form import NodeForm
 from features.shared.clickable_label import ClickableLabel
 
@@ -455,6 +455,20 @@ def test_free_text_fields_stay_edit_boxes(qapp):
     assert cell(form, 0, 1).text() == "Main"
     assert isinstance(cell(form, 1, 1), QLineEdit)
     assert cell(form, 1, 1).text() == "note"
+
+
+def test_check_is_a_dropdown_of_the_50_checks(qapp):
+    form = NodeForm()
+    node = {"ActionTitle": "pda_a", "Check": "NearPoi"}
+    form.show_node(node, {"pda_a": "Alpha"})
+    box = combo(form, 1, 1)
+    items = [box.itemText(i) for i in range(box.count())]
+    assert items == list(CHECKS)
+    assert box.currentText() == "NearPoi"
+    assert box.maxVisibleItems() == 15
+    box.setCurrentText("WaitAction")
+    assert node["Check"] == "WaitAction"
+    assert form.dirty is True
 
 # endregion
 
