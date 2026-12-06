@@ -3,7 +3,7 @@
 ## Splits one Ops string, such as 'DevicePower: Communications Relay 451; PirateWave1; true', into its kind and its parts, and joins them back.
 ## The spaces around each part are kept, so an unchanged part writes back exactly as it was. Part names follow the eWPDA guide pages 22 and 23.
 ## InventoryOp is a list of Item#Count#Meta#Max entries joined by |. Effect is a + or - sign stuck to the effect name.
-## A part the guide does not name, such as the later SpawnDrone parts, is called Part N. No files are written.
+## A part the guide does not name is called Part N. SpawnDrone and SpawnOPV follow the order this scenario writes, which differs from the guide list.
 ## A StatChange condition, such as Food < 100, splits into its stat, sign, and number the same way.
 ## ==========================================
 
@@ -27,8 +27,9 @@ OP_PARTS = {
     "InventoryOp": ("Item", "Count", "Meta", "Max"),
     "SpawnEnemy": ("Count", "SpawnEnemyType", "SpawnEnemyMaxDistance", "Faction"),
 
-    ## This scenario writes 7 SpawnDrone parts, such as 1; SpaceDroneLaser; NearPlayer; dummy; false;false;false. Only the first 3 match the guide.
-    "SpawnDrone": ("Count", "SpawnDroneType", "SpawnDroneBehavior"),
+    ## This scenario writes Count, Type, Behavior, NamedPOI (PolSurveyStory, or dummy when unused), Faction (or false when unused), then two bools.
+    ## The last two bools are never true here; their names follow the guide's InPlayerViewCone then IgnoreOtherTarget.
+    "SpawnDrone": ("Count", "SpawnDroneType", "SpawnDroneBehavior", "NamedPOI", "Faction", "InPlayerViewCone", "IgnoreOtherTarget"),
     "DeviceUnlock": ("StructureName", "DeviceName", "Code"),
     "DeviceUnlockMulti": ("StructureName", "DeviceName", "Code"),
     "DevicePower": ("StructureName", "DeviceName", "Powered"),
@@ -134,7 +135,9 @@ def join_stat(stat, sign, number):
 def op_choices(kind, label, text):
     """The dropdown list for one part, or None for a type-in box."""
     choices = OP_CHOICES.get((kind, label))
-    if choices is None and text in YES_NO:
+
+    ## Faction is sometimes written as false when unused, but it is still a name, not a yes/no.
+    if choices is None and text in YES_NO and label != "Faction":
         choices = YES_NO
     return choices
 

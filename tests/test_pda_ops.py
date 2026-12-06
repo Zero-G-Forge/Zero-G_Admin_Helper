@@ -66,10 +66,20 @@ def test_effect_sign_is_its_own_part():
     assert join_op(op) == "Effect: -Asc_Status_ExtendedLevel_27"
 
 
-def test_unknown_parts_are_called_part_n():
+def test_spawndrone_labels_follow_this_scenario():
     op = parse_op("SpawnDrone: 1; SpaceDroneLaser; NearPlayer; dummy; false;false;false")
     assert op is not None
-    assert op_labels(op) == ["Count", "SpawnDroneType", "SpawnDroneBehavior", "Part 4", "Part 5", "Part 6", "Part 7"]
+    assert op_labels(op) == ["Count", "SpawnDroneType", "SpawnDroneBehavior", "NamedPOI", "Faction", "InPlayerViewCone", "IgnoreOtherTarget"]
+    assert op_choices("SpawnDrone", "Faction", "false") is None
+    assert op_choices("SpawnDrone", "InPlayerViewCone", "false") == YES_NO
+
+    ## A shorter string, such as AttackNamedPOI with only the POI name, still uses the same labels for the parts it has.
+    op = parse_op("SpawnDrone: 2; LightBomberBase; AttackNamedPOI; PolSurveyStory")
+    assert op is not None
+    assert op_labels(op) == ["Count", "SpawnDroneType", "SpawnDroneBehavior", "NamedPOI"]
+
+
+def test_unknown_parts_are_called_part_n():
     op = parse_op("Mystery: a; b")
     assert op is not None
     assert op_labels(op) == ["Part 1", "Part 2"]

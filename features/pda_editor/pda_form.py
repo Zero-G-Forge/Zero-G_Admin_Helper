@@ -166,10 +166,8 @@ def value_display(kind):
 
 
 class TextBox(QPlainTextEdit):
-    """A wrapping box to edit the English text of a key. It
-    says text_edited when the user finishes: Enter, or
-    clicking away. A real line break is never typed, because
-    the game's text uses \\n for a new line."""
+    """A wrapping box to edit the English text of a key. It says text_edited when the user finishes: Enter, or clicking away. A real line
+    break is never typed, because the game's text uses \\n for a new line."""
 
     ## The text, once the user has finished editing it.
     text_edited = pyqtSignal(str)
