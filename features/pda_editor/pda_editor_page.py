@@ -18,6 +18,7 @@
 ## Typing in the CSV tab updates the VIEW names a moment after you stop. CHANGES PREVIEW lists PDA.csv changes too. SAVE keeps the hidden BOM of the open
 ## file.
 ## The + and - buttons on a list in VIEW add or remove that item's line in the CODE tab YAML.
+## Ctrl+F opens a Find bar on the CODE and CSV tabs (next, previous, Esc). On VIEW it focuses the chapter filter.
 ## ==========================================
 
 # region Imports
@@ -27,7 +28,7 @@ import os
 import re
 
 from PyQt6.QtCore import Qt, QTimer
-from PyQt6.QtGui import QCursor, QTextCursor
+from PyQt6.QtGui import QCursor, QKeySequence, QShortcut, QTextCursor
 from PyQt6.QtWidgets import (QWidget, QFrame, QLabel, QVBoxLayout, QHBoxLayout, QGridLayout,
                              QPushButton, QComboBox, QLineEdit, QListWidget, QListWidgetItem,
                              QPlainTextEdit, QSizePolicy, QDialog, QStackedWidget, QButtonGroup, QMessageBox, QMenu)
@@ -56,6 +57,7 @@ from features.pda_editor.pda_yaml_highlighter import PdaCsvHighlighter, PdaYamlH
 from features.pda_editor.mission_editor import MissionEditor
 from features.pda_editor.pda_data import (csv_key_line, csv_names, load_csv, load_yaml, search_matches, write_csv_field, write_yaml_field, yaml_key_line)
 from features.pda_editor.pda_data import add_yaml_item, parse_yaml, remove_yaml_item, write_yaml_sub
+from features.pda_editor.find_bar import FindBar
 from features.pda_editor.pda_view import PdaView
 
 ## Qt calls that may return None, wrapped once.
@@ -218,6 +220,8 @@ class PdaEditorPage(EditorActions, QWidget):
         code_card, code_layout = make_card("CODE")
         self.code_editor = EcfCodeEditor(highlighter_class=PdaYamlHighlighter)
         self.code_editor.show_line_outline = False
+        self.code_find = FindBar(self.code_editor)
+        code_layout.addWidget(self.code_find)
         code_layout.addWidget(self.code_editor, stretch=1)
 
         ## The PDA.csv text, editable like the YAML. It stays a local copy until SAVE.
@@ -225,6 +229,8 @@ class PdaEditorPage(EditorActions, QWidget):
         self.csv_editor = EcfCodeEditor(highlighter_class=PdaCsvHighlighter)
         self.csv_editor.show_line_outline = False
         self.csv_editor.setPlaceholderText("Pick a file to see its PDA.csv.")
+        self.csv_find = FindBar(self.csv_editor)
+        csv_layout.addWidget(self.csv_find)
         csv_layout.addWidget(self.csv_editor, stretch=1)
 
         ## Typing in the CSV text updates the VIEW names, but only once the typing stops for a moment, so a 4.5 MB file is not read on every key.
@@ -287,6 +293,11 @@ class PdaEditorPage(EditorActions, QWidget):
         view_layout.addWidget(self.view_stack, stretch=1)
         page_grid.addWidget(view_card, 1, 0, 1, 2)
         self._on_view_clicked("view")
+
+
+        ## Ctrl+F opens Find on the CODE or CSV tab. On VIEW it focuses the chapter filter, which is already the search for that tab.
+        self.find_shortcut = QShortcut(QKeySequence.StandardKey.Find, self)
+        self.find_shortcut.activated.connect(self._open_find)
 
         # endregion
 
@@ -907,6 +918,17 @@ class PdaEditorPage(EditorActions, QWidget):
         self.changes_dialog.show()
         self.changes_dialog.raise_()
         self.changes_dialog.activateWindow()
+
+    def _open_find(self):
+        """Show the Find bar for the CODE or CSV tab, or focus the chapter filter when VIEW is open."""
+        index = self.view_stack.currentIndex()
+        if index == 1:
+            self.code_find.open()
+        elif index == 2:
+            self.csv_find.open()
+        else:
+            self.pda_view.filter_box.setFocus()
+            self.pda_view.filter_box.selectAll()
 
     def _on_view_clicked(self, view_key):
         """Switches the middle card between the VIEW and CODE tabs and updates its title."""

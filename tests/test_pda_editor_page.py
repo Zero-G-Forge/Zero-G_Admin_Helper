@@ -14,6 +14,7 @@
 ## So does a Names item inside ChapterActivation.
 ## A StatChange Sign change rewrites just the StatChange line.
 ## The + and - list buttons add or remove one item line in the CODE tab.
+## Ctrl+F opens a Find bar on the CODE and CSV tabs. On VIEW it focuses the chapter filter.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -883,6 +884,35 @@ def test_list_buttons_add_and_remove_yaml_lines(tmp_path, qapp):
     minus.click()
     assert page.code_editor.toPlainText() == LIST_YAML
     page.deleteLater()
+
+
+def test_ctrl_f_opens_find_on_code_and_csv_and_focuses_the_view_filter(tmp_path, qapp):
+    page, folder = open_server_page(tmp_path)
+
+    ## isHidden is the bar's own flag. isVisible is also False when the page itself has not been shown.
+    assert page.code_find.isHidden() is True
+    page._on_view_clicked("code")
+    page.find_shortcut.activated.emit()
+    assert page.code_find.isHidden() is False
+    page.code_find.box.setText("ChapterTitle")
+    assert "ChapterTitle" in page.code_editor.textCursor().selectedText()
+    page.code_find.close_bar()
+    assert page.code_find.isHidden() is True
+
+    page._on_view_clicked("csv")
+    page.find_shortcut.activated.emit()
+    assert page.csv_find.isHidden() is False
+    page.csv_find.box.setText("English")
+    assert page.csv_editor.textCursor().selectedText() == "English"
+    page.csv_find.close_bar()
+
+    page._on_view_clicked("view")
+    page.pda_view.filter_box.setText("was selected")
+    page.find_shortcut.activated.emit()
+    assert page.code_find.isHidden() is True
+    assert page.csv_find.isHidden() is True
+    assert page.pda_view.filter_box.selectedText() == "was selected"
+    close_page(page, qapp)
 
 
 def test_view_is_read_from_the_code_tab(tmp_path, qapp):
