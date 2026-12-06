@@ -3,6 +3,8 @@
 ## Fixed lists for PDA form fields that only have a few options. The lists follow the eWPDA guide. NodeForm uses a dropdown when the field name is in
 ## FIELD_CHOICES. If the current value is not in the list, it is added so nothing is lost. Integer fields, such as PlayerLevel, use a spin box.
 ## If the YAML value is not an int, the form keeps a type-in box so nothing is lost. No files are written.
+## BLOCK_FIELDS are blocks and lists the form opens up into indented rows, such as RepeatConditions. CONTEXT_CHOICES gives a dropdown for a field that
+## means something different inside one block, such as Type inside OnCompleteSignal.
 ## ==========================================
 
 # region Lists
@@ -80,6 +82,9 @@ CHECKS = (
     "WindowOpened",
     "WindowClosed",
 )
+
+## A signal sent to a structure: OnCompleteSignal and the other signal blocks. eWPDA guide pages 21 and 24.
+SIGNAL_TYPES = ("On", "Off", "OnOff")
 
 ## Yes/no fields in PDA.yaml.
 YES_NO = ("true", "false")
@@ -172,6 +177,15 @@ NUMBER_FIELDS = {
 
 # region Lookup
 
+## Blocks and lists the form opens up into indented rows. Anything else that is a block or a list is still skipped, such as Tasks.
+## eWPDA guide pages 20, 21 and 24: RepeatConditions, and the signal blocks (Name plus Type).
+BLOCK_FIELDS = (
+    "RepeatConditions",
+    "OnActivateSignal",
+    "OnDeactivateSignal",
+    "OnCompleteSignal",
+)
+
 FIELD_CHOICES = {
     "Category": CATEGORY,
     "Activatable": ACTIVATABLE,
@@ -184,6 +198,13 @@ FIELD_CHOICES = {
 
 for _name in YES_NO_FIELDS:
     FIELD_CHOICES[_name] = YES_NO
+
+## (block, field): choices. Used before FIELD_CHOICES, for a field whose choices depend on the block it is in.
+CONTEXT_CHOICES = {
+    ("OnActivateSignal", "Type"): SIGNAL_TYPES,
+    ("OnDeactivateSignal", "Type"): SIGNAL_TYPES,
+    ("OnCompleteSignal", "Type"): SIGNAL_TYPES,
+}
 
 
 def choice_text(value):

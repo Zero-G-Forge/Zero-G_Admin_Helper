@@ -3,6 +3,7 @@
 ## The VIEW tab: a splitter with the chapter tree and its filter box on the left, and the field form on the right. Clicking a chapter, task, or action
 ## fills the form.
 ## A typed field is sent out with its YAML path, so the page can update the CODE tab.
+## A value inside a block, such as RepeatConditions > NumRepeats, is sent out with its YAML path and the steps to it.
 ## Clicking a key box is sent out with its YAML path and the key, so the page can open that line in CODE.
 ## A finished English text edit is sent out with its key, so the page can write it into the CSV. The names map and the tree titles are updated here.
 ## update_names takes a whole new names map, such as after typing in the CSV tab, and redraws only what changed.
@@ -33,6 +34,9 @@ class PdaView(QWidget):
 
     ## key, text. The page writes this English text into the CSV.
     csv_text_edited = pyqtSignal(str, str)
+
+    ## path, steps, value. A value inside a block or a list; the page writes it into the CODE tab YAML.
+    yaml_sub_edited = pyqtSignal(list, list, object)
 
     def __init__(self, names=None, chapters=None, parent=None):
         super().__init__(parent)
@@ -65,6 +69,7 @@ class PdaView(QWidget):
         self.form.field_edited.connect(self._on_field_edited)
         self.form.key_clicked.connect(self._on_key_clicked)
         self.form.text_edited.connect(self._on_text_edited)
+        self.form.sub_edited.connect(self._on_sub_edited)
         self.chapters = chapters or []
         if chapters:
             self.tree.fill(chapters)
@@ -118,6 +123,14 @@ class PdaView(QWidget):
         if not path:
             return
         self.yaml_field_edited.emit(path, field, value)
+
+    def _on_sub_edited(self, node, steps, value):
+        """Forward an edit inside a block or a list, with the path of the current tree item."""
+        item = self.tree.currentItem()
+        path = self.node_path(item)
+        if not path:
+            return
+        self.yaml_sub_edited.emit(path, steps, value)
 
     def _on_key_clicked(self, field, key):
         """Forward a key-box click, with the path of the current tree item."""

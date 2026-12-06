@@ -9,6 +9,7 @@
 ## A finished text box in the form is copied into the CSV text.
 ## The chapter search finds words inside a chapter, in the CODE list and in the VIEW tree.
 ## SAVE keeps the open file's hidden BOM. Typing in the CSV tab updates the VIEW names. CHANGES PREVIEW lists PDA.csv changes too.
+## A VIEW edit inside a block, such as RepeatConditions > NumRepeats, changes just that line in the CODE tab. VIEW is read from the CODE tab text.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -29,7 +30,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit
+from PyQt6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QSpinBox
 
 from features.pda_editor.mission_editor import MissionEditor
 from features.pda_editor.pda_editor_page import PdaEditorPage
@@ -721,6 +722,47 @@ def test_changes_preview_without_csv_changes_is_as_before(tmp_path, qapp):
     page, folder = open_server_page(tmp_path)
     page._refresh_changes()
     assert page.txt_changes.toPlainText() == ""
+    page.deleteLater()
+
+# endregion
+
+
+# region Blocks
+
+REPEAT_YAML = ("Chapters:\n  - ChapterTitle: pda_a\n    Category: FAQ\n    RepeatConditions:\n      NumRepeats: 1\n      Delay: 720\n")
+
+
+def test_a_block_edit_changes_one_yaml_line(tmp_path, qapp):
+    folder = write_pda_folder(tmp_path)
+    with open(os.path.join(folder, "PDA.yaml"), "w", encoding="utf-8") as handle:
+        handle.write(REPEAT_YAML)
+    page = PdaEditorPage()
+    names = page.load_local_folder(folder)
+    page.cmb_file.setCurrentIndex(names.index("PDA.yaml"))
+    tree = page.pda_view.tree
+    tree.setCurrentItem(child_item(tree, 0, 0))
+    form = page.pda_view.form
+    item = form.grid.itemAtPosition(field_row(form, "    NumRepeats"), 1)
+    assert item is not None
+    box = item.widget()
+    assert isinstance(box, QSpinBox)
+    box.setValue(4)
+    box.editingFinished.emit()
+    assert page.code_editor.toPlainText() == REPEAT_YAML.replace("NumRepeats: 1", "NumRepeats: 4")
+    page.deleteLater()
+
+
+def test_view_is_read_from_the_code_tab(tmp_path, qapp):
+    page, folder = open_server_page(tmp_path)
+    edits = folder / "_edits" / "scenario" / "Extras" / "PDA"
+    edits.mkdir(parents=True)
+    (edits / "PDA.yaml").write_text(YAML_TEXT.replace("FAQ", "Tutorial"), encoding="utf-8")
+
+    ## Pick the file again: CODE shows the saved edit, and VIEW follows it.
+    page.cmb_file.setCurrentIndex(-1)
+    page.cmb_file.setCurrentIndex(0)
+    assert "Category: Tutorial" in page.code_editor.toPlainText()
+    assert page.pda_view.chapters[0]["Category"] == "Tutorial"
     page.deleteLater()
 
 # endregion

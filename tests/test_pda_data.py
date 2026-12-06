@@ -4,6 +4,7 @@
 ## write_yaml_field changes one plain field in YAML text and leaves the rest of the file as it is.
 ## yaml_key_line finds the line of a localisation key in that YAML text.
 ## chapter_index and search_matches build and use the text the chapter search looks in.
+## write_yaml_sub changes one value inside a block or a list, such as RepeatConditions > NumRepeats, and nothing else.
 ## Run from the app root:
 ##   .venv/bin/python -m pytest
 ##   tests/test_pda_data.py -q
@@ -21,7 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from features.pda_editor.pda_data import (chapter_index, chapter_search_text, csv_key_line, csv_names, load_csv, load_yaml, node_strings, search_matches,
-                                          write_csv_field, write_yaml_field, yaml_key_line, yaml_plain_value)
+                                          write_csv_field, write_yaml_field, write_yaml_sub, yaml_key_line, yaml_plain_value, yaml_scalar)
 
 # endregion
 
@@ -407,3 +408,123 @@ def test_csv_key_line_is_none_for_an_unknown_key():
     assert csv_key_line(CSV_SAMPLE, "pda_zzz") is None
 
 # endregion
+
+
+# region Values inside blocks and lists
+
+## A chapter shaped like the real PDA.yaml: a RepeatConditions block, a task with a signal, Rewards, and a folded Ops line.
+SUB_YAML = (
+    "Chapters:\n"
+    "  - ChapterTitle: pda_a\n"
+    "    Category: FAQ\n"
+    "    Tasks:\n"
+    "      - TaskTitle: pda_t\n"
+    "        OnCompleteSignal:\n"
+    "          Type: 'On'\n"
+    "          Name: SelfDestruct\n"
+    "        OnActivatePlayfieldOps:\n"
+    "          - >-\n"
+    "            SpawnDrone: 10; SpaceDroneLaser; NearPlayer; dummy;\n"
+    "            false;false;false\n"
+    "          - 'DevicePower: Relay; Door; true'\n"
+    "    Rewards:\n"
+    "      - Item: ExplorerToken\n"
+    "        Count: 1\n"
+    "      - Type: Reputation\n"
+    "        Faction:\n"
+    "          - Talon\n"
+    "        Count: 500\n"
+    "    RepeatConditions:\n"
+    "      NumRepeats: 1\n"
+    "      NoReminder: 'true'\n"
+    "  - ChapterTitle: pda_b\n"
+    "    RepeatConditions:\n"
+    "      NumRepeats: 7\n"
+)
+CHAPTER_A = [("ChapterTitle", "pda_a")]
+TASK_T = [("ChapterTitle", "pda_a"), ("TaskTitle", "pda_t")]
+
+
+def changed_lines(old, new):
+    """The lines that differ, as (old line, new line) pairs. Both texts must have the same number of lines."""
+    old_lines = old.splitlines()
+    new_lines = new.splitlines()
+    assert len(old_lines) == len(new_lines)
+    return [(a, b) for a, b in zip(old_lines, new_lines) if a != b]
+
+
+def test_write_yaml_sub_changes_a_block_field():
+    new = write_yaml_sub(SUB_YAML, CHAPTER_A, ["RepeatConditions", "NumRepeats"], 3)
+    assert changed_lines(SUB_YAML, new) == [("      NumRepeats: 1", "      NumRepeats: 3")]
+
+
+def test_write_yaml_sub_keeps_quotes():
+    new = write_yaml_sub(SUB_YAML, CHAPTER_A, ["RepeatConditions", "NoReminder"], "false")
+    assert changed_lines(SUB_YAML, new) == [("      NoReminder: 'true'", "      NoReminder: 'false'")]
+    new = write_yaml_sub(SUB_YAML, TASK_T, ["OnCompleteSignal", "Type"], "OnOff")
+    assert changed_lines(SUB_YAML, new) == [("          Type: 'On'", "          Type: 'OnOff'")]
+
+
+def test_write_yaml_sub_finds_the_right_chapter():
+    new = write_yaml_sub(SUB_YAML, [("ChapterTitle", "pda_b")], ["RepeatConditions", "NumRepeats"], 8)
+    assert changed_lines(SUB_YAML, new) == [("      NumRepeats: 7", "      NumRepeats: 8")]
+
+
+def test_write_yaml_sub_changes_a_field_of_a_list_item():
+    new = write_yaml_sub(SUB_YAML, CHAPTER_A, ["Rewards", 1, "Count"], 750)
+    assert changed_lines(SUB_YAML, new) == [("        Count: 500", "        Count: 750")]
+
+    ## The first field of an item shares the dash line.
+    new = write_yaml_sub(SUB_YAML, CHAPTER_A, ["Rewards", 0, "Item"], "Token")
+    assert changed_lines(SUB_YAML, new) == [("      - Item: ExplorerToken", "      - Item: Token")]
+
+
+def test_write_yaml_sub_changes_a_list_in_a_list_item():
+    new = write_yaml_sub(SUB_YAML, CHAPTER_A, ["Rewards", 1, "Faction", 0], "Zirax")
+    assert changed_lines(SUB_YAML, new) == [("          - Talon", "          - Zirax")]
+
+
+def test_write_yaml_sub_writes_a_folded_text_on_one_line():
+    value = "SpawnDrone: 2; SpaceDroneLaser; NearPlayer; dummy; false;false;false"
+    new = write_yaml_sub(SUB_YAML, TASK_T, ["OnActivatePlayfieldOps", 0], value)
+    assert "          - 'SpawnDrone: 2; SpaceDroneLaser; NearPlayer; dummy; false;false;false'\n" in new
+    assert len(new.splitlines()) == len(SUB_YAML.splitlines()) - 2
+    assert "          - 'DevicePower: Relay; Door; true'\n" in new
+
+
+def test_write_yaml_sub_leaves_blocks_and_unknown_places_alone():
+    assert write_yaml_sub(SUB_YAML, CHAPTER_A, ["RepeatConditions"], 1) == SUB_YAML
+    assert write_yaml_sub(SUB_YAML, CHAPTER_A, ["Rewards", 5, "Count"], 1) == SUB_YAML
+    assert write_yaml_sub(SUB_YAML, CHAPTER_A, ["Nope", "NumRepeats"], 1) == SUB_YAML
+    assert write_yaml_sub(SUB_YAML, [("ChapterTitle", "pda_zz")], ["RepeatConditions", "NumRepeats"], 1) == SUB_YAML
+
+
+def test_write_yaml_sub_keeps_crlf():
+    text = SUB_YAML.replace("\n", "\r\n")
+    new = write_yaml_sub(text, CHAPTER_A, ["RepeatConditions", "NumRepeats"], 2)
+    assert "      NumRepeats: 2\r\n" in new
+    assert new.count("\r\n") == text.count("\r\n")
+
+
+def test_yaml_scalar_quotes_only_when_needed():
+    assert yaml_scalar(5) == "5"
+    assert yaml_scalar(True) == "true"
+    assert yaml_scalar("Talon") == "Talon"
+    assert yaml_scalar("On") == "'On'"
+    assert yaml_scalar("true") == "'true'"
+    assert yaml_scalar("a: b") == "'a: b'"
+    assert yaml_scalar("it's") == "it's"
+    assert yaml_scalar("it's", "'x'") == "'it''s'"
+    assert yaml_scalar("x", '"y"') == '"x"'
+    assert yaml_scalar("") == "''"
+
+# endregion
+
+
+def test_write_yaml_sub_keeps_a_comment_after_the_value():
+    text = "Chapters:\n  - ChapterTitle: pda_a\n    Names:\n      - Transponder   # also the Com-Link POI\n      - 'x' # quoted\n"
+    new = write_yaml_sub(text, [("ChapterTitle", "pda_a")], ["Names", 0], "Beacon")
+    assert "      - Beacon   # also the Com-Link POI\n" in new
+    new = write_yaml_sub(text, [("ChapterTitle", "pda_a")], ["Names", 1], "y")
+    assert "      - 'y' # quoted\n" in new
+    assert write_yaml_sub(text, [("ChapterTitle", "pda_a")], ["Names", 0], "Transponder") == text

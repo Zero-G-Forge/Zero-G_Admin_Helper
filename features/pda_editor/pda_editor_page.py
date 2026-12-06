@@ -54,6 +54,7 @@ from features.pda_editor.pda_yaml_highlighter import PdaCsvHighlighter, PdaYamlH
 ## VIEW tab: the splitter with the chapter tree and the field form.
 from features.pda_editor.mission_editor import MissionEditor
 from features.pda_editor.pda_data import (csv_key_line, csv_names, load_csv, load_yaml, search_matches, write_csv_field, write_yaml_field, yaml_key_line)
+from features.pda_editor.pda_data import parse_yaml, write_yaml_sub
 from features.pda_editor.pda_view import PdaView
 
 ## Qt calls that may return None, wrapped once.
@@ -267,6 +268,7 @@ class PdaEditorPage(EditorActions, QWidget):
         self.pda_view.yaml_field_edited.connect(self._on_yaml_field_edited)
         self.pda_view.yaml_key_clicked.connect(self._on_key_link_clicked)
         self.pda_view.csv_text_edited.connect(self._on_csv_text_edited)
+        self.pda_view.yaml_sub_edited.connect(self._on_yaml_sub_edited)
         self.view_stack.addWidget(self.pda_view)
 
         code_page = QWidget()
@@ -506,7 +508,12 @@ class PdaEditorPage(EditorActions, QWidget):
         chapters = []
         if os.path.isfile(yaml_path) and yaml_path.lower().endswith((".yaml", ".yml")):
             try:
-                data = load_yaml(yaml_path)
+
+                ## The open YAML is read from the CODE tab, so VIEW shows a saved edit too, and a VIEW edit lands on the lines VIEW was built from.
+                if os.path.normpath(yaml_path) == os.path.normpath(file_path):
+                    data = parse_yaml(self.code_editor.toPlainText())
+                else:
+                    data = load_yaml(yaml_path)
             except Exception:
                 data = {}
             if isinstance(data, dict):
@@ -525,6 +532,18 @@ class PdaEditorPage(EditorActions, QWidget):
             return
         text = self.code_editor.toPlainText()
         new_text = write_yaml_field(text, path, field, value)
+        if new_text != text:
+            self.code_editor.setPlainText(new_text)
+
+    def _on_yaml_sub_edited(self, path, steps, value):
+        """Copy a VIEW edit inside a block or a list, such as RepeatConditions > NumRepeats, into the CODE tab YAML. Only that line changes. Nothing is
+        saved to disk here."""
+        entry = self.current_entry or {}
+        name = str(entry.get("path") or "")
+        if not name.lower().endswith((".yaml", ".yml")):
+            return
+        text = self.code_editor.toPlainText()
+        new_text = write_yaml_sub(text, path, steps, value)
         if new_text != text:
             self.code_editor.setPlainText(new_text)
 
@@ -848,6 +867,7 @@ class PdaEditorPage(EditorActions, QWidget):
             self.mission_editor.yaml_field_edited.connect(self._on_yaml_field_edited)
             self.mission_editor.yaml_key_clicked.connect(self._on_mission_key_clicked)
             self.mission_editor.csv_text_edited.connect(self._on_csv_text_edited)
+            self.mission_editor.yaml_sub_edited.connect(self._on_yaml_sub_edited)
         else:
             self.mission_editor.set_data(names, chapters, scenario)
         self.mission_editor.show()

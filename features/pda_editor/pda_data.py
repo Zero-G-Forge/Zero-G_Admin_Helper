@@ -5,10 +5,12 @@
 ##   load_csv(path)  ->  {KEY: English}
 ##   csv_names(text)  ->  {KEY: English}, from text in memory
 ##   load_yaml(path)  ->  parsed dict with a Chapters list
+##   parse_yaml(text)  ->  the same, from text in memory (the CODE tab)
 ##   write_yaml_field(text, path, field, value)  ->  new text
 ##   write_csv_field(text, key, value)  ->  new text
 ##   csv_key_line(text, key)  ->  line of that key's row
 ##   yaml_key_line(text, path, field, key) -> line number
+##   write_yaml_sub(text, path, steps, value)  ->  new text, for a value inside a block or a list, such as RepeatConditions > NumRepeats
 ##   chapter_index(chapters, names)  ->  {chapter key: search text}
 ##   search_matches(text, query)  ->  True if every word is in it
 ## ==========================================
@@ -186,6 +188,15 @@ def load_yaml(path):
         data = yaml.load(text_file.read(), Loader=loader)
     return data or {}
 
+
+def parse_yaml(text):
+    """Parsed PDA.yaml text that is already in memory, such as the CODE tab, as a dict with a 'Chapters' list. A BOM at the start is dropped."""
+    if text.startswith("\ufeff"):
+        text = text[1:]
+    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    data = yaml.load(text, Loader=loader)
+    return data or {}
+
 # endregion
 
 
@@ -304,6 +315,212 @@ def write_yaml_field(text, path, field, value):
         lines[i] = new_core + ending
         return "".join(lines)
     return text
+
+
+## A value inside a block or a list, such as RepeatConditions > NumRepeats, Rewards > 2nd item > Count, or Names > 1st item.
+
+def yaml_scalar(value, old_raw=""):
+    """One YAML value written the way PDA.yaml writes it. A number or a yes/no stays plain. Text keeps the quote style it had before ('true' stays
+    quoted). New text is only quoted when YAML would read it as something else, such as true, On, or a colon followed by a space."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, int):
+        return str(value)
+    text = str(value)
+    old = old_raw.strip()
+    if old.startswith("'"):
+        return "'" + text.replace("'", "''") + "'"
+    if old.startswith('"'):
+        return json.dumps(text)
+
+    ## Plain only when YAML reads it back as the same text.
+    plain = bool(text) and text == text.strip() and "#" not in text and not text.startswith(("'", '"', "-", "[", "{", "&", "*", "!", "|", ">", "%", "@"))
+    if plain:
+        try:
+            plain = yaml.safe_load(text) == text
+        except yaml.YAMLError:
+            plain = False
+    if plain:
+        return text
+    return "'" + text.replace("'", "''") + "'"
+
+
+def _is_content(line):
+    """True for a line that holds YAML, not a blank line or a # comment."""
+    body, unused = _split_ending(line)
+    stripped = body.strip()
+    return bool(stripped) and not stripped.startswith("#")
+
+
+def _span_end(lines, first, end, indent, allow_dash=False):
+    """The line after a value that starts above first: the first content line indented indent or less. With allow_dash, a '- ' line at exactly indent
+    still belongs to the value (a list written under its key without extra spaces)."""
+    for i in range(first, end):
+        if not _is_content(lines[i]):
+            continue
+        line_indent = _line_indent(lines[i])
+        if line_indent > indent:
+            continue
+        stripped = _split_ending(lines[i])[0].lstrip(" ")
+        if allow_dash and line_indent == indent and stripped.startswith("-"):
+            continue
+        return i
+    return end
+
+
+def _find_key(lines, start, end, key_col, key):
+    """Find key: in a mapping whose keys start at column key_col, between start and end. The key can be on its own line, or right after the - of a list
+    item. Returns (line, rest after the colon, end of its value), or (None, None, None)."""
+    prefix = key + ":"
+    for i in range(start, end):
+        body, unused = _split_ending(lines[i])
+        indent = _line_indent(lines[i])
+        stripped = body.lstrip(" ")
+        rest = None
+        if indent == key_col and stripped.startswith(prefix):
+            rest = stripped[len(prefix):]
+        elif indent == key_col - 2 and stripped.startswith("- " + prefix):
+            rest = stripped[len(prefix) + 2:]
+        if rest is None:
+            continue
+        if rest and rest[0] not in " \t":
+            continue
+        has_value = bool(rest.strip())
+        return i, rest, _span_end(lines, i + 1, end, key_col, allow_dash=not has_value)
+    return None, None, None
+
+
+def _first_indent(lines, start, end):
+    """The indent of the first content line, and that line's text without spaces, or (None, "")."""
+    for i in range(start, end):
+        if _is_content(lines[i]):
+            return _line_indent(lines[i]), _split_ending(lines[i])[0].lstrip(" ")
+    return None, ""
+
+
+def _find_item(lines, start, end, dash_col, index):
+    """The index-th '- ' item of a list whose dashes are at column dash_col. Returns (line, rest after the dash, end of the item) or (None, None,
+    None)."""
+    count = 0
+    for i in range(start, end):
+        if not _is_content(lines[i]):
+            continue
+        body, unused = _split_ending(lines[i])
+        stripped = body.lstrip(" ")
+        if _line_indent(lines[i]) != dash_col or not (stripped == "-" or stripped.startswith("- ")):
+            continue
+        if count == index:
+            return i, stripped[1:], _span_end(lines, i + 1, end, dash_col)
+        count += 1
+    return None, None, None
+
+
+def yaml_sub_span(text, path, steps):
+    """Where a value inside a node sits in YAML text. path finds the node, as for write_yaml_field. steps walk into it: a name for a block field, a
+    number (from 0) for a list item, such as ["Rewards", 1, "Count"]. Returns (lines, first line, end line, kind, column, rest) where kind is "key"
+    or "item", or None when it is not found."""
+    lines = text.splitlines(keepends=True)
+    start, end, dash_indent = _find_block(lines, path)
+    if start is None or end is None or dash_indent is None or not steps:
+        return None
+    region_start, region_end = start, end
+    key_col = dash_indent + 2
+    dash_col = None
+    found = None
+    for number, step in enumerate(steps):
+        last = number == len(steps) - 1
+        if isinstance(step, str):
+            if key_col is None:
+                return None
+            line, rest, stop = _find_key(lines, region_start, region_end, key_col, step)
+            if line is None or rest is None or stop is None:
+                return None
+            found = (line, stop, "key", key_col, rest)
+            if last:
+                break
+
+            ## Go inside: the next step is a field of a block, or an item of a list.
+            indent, first_text = _first_indent(lines, line + 1, stop)
+            if indent is None:
+                return None
+            region_start, region_end = line + 1, stop
+            if first_text.startswith("-"):
+                key_col, dash_col = None, indent
+            else:
+                key_col, dash_col = indent, None
+        else:
+            if dash_col is None:
+                return None
+            line, rest, stop = _find_item(lines, region_start, region_end, dash_col, step)
+            if line is None or rest is None or stop is None:
+                return None
+            found = (line, stop, "item", dash_col, rest)
+            if last:
+                break
+
+            ## Inside a list item: its fields start two columns after the dash, and the first one shares the dash line.
+            region_start, region_end = line, stop
+            key_col, dash_col = dash_col + 2, None
+    if found is None:
+        return None
+    line, stop, kind, column, rest = found
+    return lines, line, stop, kind, column, rest
+
+
+def _split_comment(raw):
+    """A YAML value and a # comment after it, such as 'Transponder   # note' -> ('Transponder', '   # note'). The comment keeps its spaces."""
+    if raw.startswith(("'", '"')):
+        mark = raw[0]
+        i = 1
+        while i < len(raw):
+            if raw[i] == mark:
+                if mark == "'" and raw[i + 1:i + 2] == "'":
+                    i += 2
+                    continue
+                break
+            if mark == '"' and raw[i] == "\\":
+                i += 1
+            i += 1
+        value_end = i + 1
+    else:
+        match = re.search(r"\s#", raw)
+        value_end = match.start() if match else len(raw)
+    rest = raw[value_end:]
+    if "#" not in rest:
+        return raw, ""
+    value_text = raw[:value_end].rstrip()
+    return value_text, raw[len(value_text):].rstrip()
+
+
+def write_yaml_sub(text, path, steps, value):
+    """Replace one value inside a block or a list, such as RepeatConditions > NumRepeats. Only that value's line changes (a long folded text becomes one
+    line). A block or a list is never replaced. If the place is not found, the text comes back unchanged. Nothing is written to disk."""
+    span = yaml_sub_span(text, path, steps)
+    if span is None:
+        return text
+    lines, line, stop, kind, column, rest = span
+    old_raw = rest.strip()
+
+    ## Only a value that is on the line (or a folded text, > or |) can be replaced, not a nested block.
+    if not old_raw:
+        return text
+    body, ending = _split_ending(lines[line])
+    if not ending:
+        ending = _split_ending(lines[stop - 1])[1]
+    if old_raw.startswith((">", "|")):
+        old_raw = ""
+
+    ## A # comment after the value stays on the line.
+    old_raw, comment = _split_comment(old_raw)
+    scalar = yaml_scalar(value, old_raw) + comment
+    stripped = body.lstrip(" ")
+    if kind == "item":
+        new_line = " " * column + "- " + scalar
+    elif stripped.startswith("- "):
+        new_line = body[:len(body) - len(stripped)] + "- " + str(steps[-1]) + ": " + scalar
+    else:
+        new_line = " " * column + str(steps[-1]) + ": " + scalar
+    return "".join(lines[:line] + [new_line + ending] + lines[stop:])
 
 
 def _line_has_key(body, key):

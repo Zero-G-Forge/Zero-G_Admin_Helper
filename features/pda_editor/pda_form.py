@@ -9,6 +9,8 @@
 ## Clicking a key box, such as pda_a, asks the page to show that key, in the CSV or in the YAML.
 ## A key row also has a small edit box under its coloured text. When you finish it, the form says text_edited with the key and the new English text, and
 ## the page copies it into the PDA.csv text.
+## Blocks such as RepeatConditions and OnCompleteSignal open up into indented rows. A change inside one says sub_edited with the steps to it, such as
+## ["RepeatConditions", "NumRepeats"], so the page can change just that line in the CODE tab YAML.
 ## ==========================================
 
 # region Imports
@@ -16,7 +18,8 @@
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QComboBox, QGridLayout, QLabel, QLineEdit, QPlainTextEdit, QScrollArea, QSizePolicy, QSpinBox, QVBoxLayout, QWidget
 
-from features.pda_editor.pda_choices import FIELD_CHOICES, NOTIFY_DURATION_RANGE, NUMBER_FIELDS, choice_text, int_value, spin_range
+from features.pda_editor.pda_choices import (BLOCK_FIELDS, CONTEXT_CHOICES, FIELD_CHOICES, NOTIFY_DURATION_RANGE, NUMBER_FIELDS, YES_NO, choice_text,
+                                             int_value, spin_range)
 
 from features.pda_editor.pda_tags import (tags_to_html)
 from features.shared.clickable_label import (ClickableLabel)
@@ -244,6 +247,9 @@ class NodeForm(QScrollArea):
     ## key, text. The page copies this English text into the CSV.
     text_edited = pyqtSignal(str, str)
 
+    ## node, steps, value. A value inside a block or a list changed, such as RepeatConditions > NumRepeats. The page copies it into the CODE tab YAML.
+    sub_edited = pyqtSignal(object, list, object)
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWidgetResizable(True)
@@ -288,11 +294,12 @@ class NodeForm(QScrollArea):
             self.grid.addWidget(box, self.row, 2, Qt.AlignmentFlag.AlignTop)
         self.row += 1
 
-    def add_notify_rows(self, node, field, value, names):
-        """Split a notify string into Display, Duration, and Message rows under the field name."""
+    def add_notify_rows(self, node, field, value, names, indent=0, steps=None):
+        """Split a notify string into Display, Duration, and Message rows under the field name. indent and steps are for a notify string inside a block
+        or a list, such as a ChapterActivation NotifyMessage; then a change is sent with sub_edited."""
         pos, rest = value.split("|", 1)
         kind, secs = pos.split(";", 1)
-        self.add_row(field, value_label(""))
+        self.add_row(field, value_label(""), indent=indent)
 
         ## parts holds the current pieces, so each box can rebuild the whole string.
         parts = {"kind": kind, "secs": secs, "rest": rest}
@@ -301,10 +308,10 @@ class NodeForm(QScrollArea):
         ## currentIndexChanged runs when the user picks a different Display.
         def apply_display(unused=0):
             parts["kind"] = display.currentData()
-            self._apply_notify(node, field, parts)
+            self._apply_notify(node, field, parts, steps)
 
         display.currentIndexChanged.connect(apply_display)
-        self.add_row("Display", display, indent=1)
+        self.add_row("Display", display, indent=indent + 1)
 
         ## A dlg string keeps a dialogue name here instead of seconds, so only a number gets a spin box.
         if secs.isdigit():
@@ -315,12 +322,12 @@ class NodeForm(QScrollArea):
             ## editingFinished runs when the user presses Enter or leaves the box.
             def apply_duration():
                 parts["secs"] = str(duration.value())
-                self._apply_notify(node, field, parts)
+                self._apply_notify(node, field, parts, steps)
 
             duration.editingFinished.connect(apply_duration)
-            self.add_row("Duration", duration, indent=1)
+            self.add_row("Duration", duration, indent=indent + 1)
         else:
-            self.add_row("Duration", value_label(secs), indent=1)
+            self.add_row("Duration", value_label(secs), indent=indent + 1)
         for part in rest.split("|"):
             if not part:
                 continue
@@ -328,7 +335,7 @@ class NodeForm(QScrollArea):
                 widget = self.text_row(part, names[part])
             else:
                 widget = value_label(part)
-            self.add_row("Message", widget, key=part, indent=1)
+            self.add_row("Message", widget, key=part, indent=indent + 1)
 
     def add_edit_row(self, node, field, value):
         """A plain string field the user can type in. The change is written back into the node in memory."""
@@ -365,6 +372,88 @@ class NodeForm(QScrollArea):
         box.editingFinished.connect(apply)
         self.add_row(field, box)
 
+    def add_block_rows(self, node, steps, label, value, names, indent):
+        """A block or a list, such as RepeatConditions: a title row, then one indented row for each value inside. steps is the path from the node to
+        this block, such as ["RepeatConditions"]."""
+        self.add_row(label, value_label(""), indent=indent)
+        if isinstance(value, dict):
+            for key, child in value.items():
+                self.add_value_rows(node, steps + [key], key, child, names, indent + 1, label)
+        elif isinstance(value, list):
+            for number, child in enumerate(value):
+
+                ## List items are numbered from 1 on screen. Their steps count from 0.
+                self.add_value_rows(node, steps + [number], "#" + str(number + 1), child, names, indent + 1, label)
+
+    def add_value_rows(self, node, steps, label, value, names, indent, parent):
+        """One value inside a block: a nested block or list opens up again, anything else gets one row."""
+        if isinstance(value, (dict, list)):
+            self.add_block_rows(node, steps, label, value, names, indent)
+        else:
+            self.add_sub_row(node, steps, label, value, names, indent, parent)
+
+    def add_sub_row(self, node, steps, label, value, names, indent, parent):
+        """One editable value inside a block, picked the same way as a top-level field: a dropdown, a spin box, a text row for a key, or a type-in box.
+        parent is the block name, for CONTEXT_CHOICES."""
+        field = label
+        choices = CONTEXT_CHOICES.get((parent, field)) or FIELD_CHOICES.get(field)
+
+        ## A yes/no stored as a real true or false also gets the yes/no dropdown.
+        if choices is None and isinstance(value, bool):
+            choices = YES_NO
+        if is_notify(value):
+            self.add_notify_rows(node, field, value, names, indent=indent, steps=steps)
+        elif choices is not None:
+            box = value_choice(choices, choice_text(value))
+
+            def apply_choice(unused="", box=box):
+                self._apply_sub(node, steps, box.currentText())
+
+            box.currentTextChanged.connect(apply_choice)
+            self.add_row(field, box, indent=indent)
+        elif field in NUMBER_FIELDS and int_value(value) is not None:
+            number = int_value(value) or 0
+            low, high = spin_range(field, number)
+            spin = value_spin(low, high, number)
+
+            ## editingFinished runs when the user presses Enter or leaves the box, not on every tick.
+            def apply_spin(spin=spin):
+                self._apply_sub(node, steps, spin.value())
+
+            spin.editingFinished.connect(apply_spin)
+            self.add_row(field, spin, indent=indent)
+        elif isinstance(value, str) and value in names:
+            self.add_row(field, self.text_row(value, names[value]), key=value, indent=indent)
+        elif isinstance(value, str):
+            edit = value_edit(value)
+
+            def apply_edit(edit=edit):
+                self._apply_sub(node, steps, edit.text())
+
+            edit.editingFinished.connect(apply_edit)
+            self.add_row(field, edit, indent=indent)
+        else:
+            self.add_row(field, value_label(str(value)), indent=indent)
+
+    def _apply_sub(self, node, steps, value):
+        """Write a value inside a block or a list into the node if it changed, mark the form dirty, and say sub_edited. Nothing is saved to disk."""
+        holder = node
+        for step in steps[:-1]:
+            holder = holder[step]
+        last = steps[-1]
+        old = holder[last]
+
+        ## A real true or false stays a real one, so the YAML keeps it plain.
+        if isinstance(old, bool) and value in YES_NO:
+            value = value == "true"
+        if old == value and type(old) is type(value):
+            return
+        if isinstance(value, str) and not isinstance(old, bool) and choice_text(old) == value:
+            return
+        holder[last] = value
+        self.dirty = True
+        self.sub_edited.emit(node, list(steps), value)
+
     def text_row(self, key, text):
         """The preview and edit box for a key's English text. Finishing the box says text_edited for that key."""
         row = TextRow(text)
@@ -400,9 +489,14 @@ class NodeForm(QScrollArea):
         self.dirty = True
         self.field_edited.emit(node, field, text)
 
-    def _apply_notify(self, node, field, parts):
+    def _apply_notify(self, node, field, parts, steps=None):
         """Join the notify parts and write the new string into the node if it changed. Nothing is saved to disk."""
         text = notify_string(parts["kind"], parts["secs"], parts["rest"])
+
+        ## Inside a block or a list, the steps say where the string sits.
+        if steps is not None:
+            self._apply_sub(node, steps, text)
+            return
         if node.get(field) == text:
             return
         node[field] = text
@@ -418,6 +512,10 @@ class NodeForm(QScrollArea):
             return
         for field, value in node.items():
             if isinstance(value, (list, dict)):
+
+                ## Blocks such as RepeatConditions open up into indented rows. Other blocks and lists, such as Tasks, are still skipped.
+                if field in BLOCK_FIELDS:
+                    self.add_block_rows(node, [field], field, value, names, 0)
                 continue
 
             ## New: notify strings get their own Display/Duration/Message rows.

@@ -19,8 +19,10 @@ from features.pda_editor.pda_choices import (
     ACTIVATABLE,
     ACTIVATION_MESSAGE_TYPE,
     AMOUNT_RANGE,
+    BLOCK_FIELDS,
     CATEGORY,
     CHECKS,
+    CONTEXT_CHOICES,
     FIELD_CHOICES,
     GUIDING_DISTANCE_RANGE,
     NEED_ONE_OR_ALL,
@@ -28,6 +30,7 @@ from features.pda_editor.pda_choices import (
     PLAYER_CREDITS_RANGE,
     PLAYER_LEVEL_RANGE,
     REPUTATION_LEVEL_RANGE,
+    SIGNAL_TYPES,
     START_DELAY_RANGE,
     VISIBILITY,
     YES_NO,
@@ -127,5 +130,21 @@ def test_spin_range_grows_for_an_out_of_range_value():
     assert spin_range("PlayerLevel", 150) == (1, 150)
     assert spin_range("PlayerLevel", 0) == (0, 100)
     assert spin_range("GuidingDistance", -1) == (-1, 100000)
+
+# endregion
+
+
+# region Blocks
+
+def test_signal_blocks_open_up_with_an_on_off_type():
+    assert SIGNAL_TYPES == ("On", "Off", "OnOff")
+    for block in ("OnActivateSignal", "OnDeactivateSignal", "OnCompleteSignal"):
+        assert block in BLOCK_FIELDS
+        assert CONTEXT_CHOICES[(block, "Type")] == SIGNAL_TYPES
+    assert "RepeatConditions" in BLOCK_FIELDS
+
+    ## Tasks and Actions are never opened up in the form; the tree shows them.
+    assert "Tasks" not in BLOCK_FIELDS
+    assert "Actions" not in BLOCK_FIELDS
 
 # endregion

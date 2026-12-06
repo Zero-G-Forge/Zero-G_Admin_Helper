@@ -9,6 +9,7 @@
 ## No files are written.
 ## Clicking a key box sends the field name and the key out of the form.
 ## A key row has a preview and an edit box (TextRow). Finishing the box says text_edited with the key and the new text.
+## Blocks such as RepeatConditions and OnCompleteSignal open up into indented rows; a change says sub_edited with the steps to the value.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -33,7 +34,7 @@ from PyQt6.QtGui import QKeyEvent
 
 from PyQt6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QSizePolicy, QSpinBox
 
-from features.pda_editor.pda_choices import ACTIVATABLE, CHECKS, NOTIFY_DURATION_RANGE, PLAYER_LEVEL_RANGE
+from features.pda_editor.pda_choices import ACTIVATABLE, CHECKS, NOTIFY_DURATION_RANGE, PLAYER_LEVEL_RANGE, SIGNAL_TYPES
 from features.pda_editor.pda_form import NodeForm, TextBox, TextRow
 from features.shared.clickable_label import ClickableLabel
 
@@ -119,7 +120,7 @@ def test_plain_values_have_no_key_box(qapp):
 def test_lists_and_dicts_are_skipped(qapp):
     form = NodeForm()
     form.show_node(
-        {"ChapterTitle": "pda_a", "Tasks": [{"TaskTitle": "pda_t"}], "Rewards": [{"Item": "X"}], "RepeatConditions": {"NumRepeats": 1}, "PlayerLevel": 3},
+        {"ChapterTitle": "pda_a", "Tasks": [{"TaskTitle": "pda_t"}], "Unknown": [{"Item": "X"}], "Other": {"NumRepeats": 1}, "PlayerLevel": 3},
         {"pda_a": "Alpha"},
     )
     assert form.row == 2
@@ -643,5 +644,73 @@ def test_each_notify_message_part_is_editable(qapp):
 
     ## The notify string itself is not touched.
     assert node["Notify"] == "high;5|pda_a|pda_b"
+
+# endregion
+
+
+# region Blocks
+
+def sub_edits(form):
+    """Collect every sub_edited as (steps, value)."""
+    got = []
+    form.sub_edited.connect(lambda node, steps, value: got.append((steps, value)))
+    return got
+
+
+def test_repeat_conditions_open_into_rows(qapp):
+    form = NodeForm()
+    got = sub_edits(form)
+    node = {"ChapterTitle": "pda_a", "RepeatConditions": {"NumRepeats": 1, "Delay": 720, "NoReminder": "true"}}
+    form.show_node(node, {"pda_a": "Alpha"})
+    assert form.row == 5
+    assert cell(form, 1, 0).text() == "RepeatConditions"
+
+    ## The rows inside the block are indented under it.
+    assert cell(form, 2, 0).text() == "    NumRepeats"
+    assert spin(form, 2, 1).value() == 1
+    assert spin(form, 3, 1).value() == 720
+    assert combo(form, 4, 1).currentText() == "true"
+    box = spin(form, 2, 1)
+    box.setValue(3)
+    box.editingFinished.emit()
+    assert node["RepeatConditions"]["NumRepeats"] == 3
+    assert got == [(["RepeatConditions", "NumRepeats"], 3)]
+    assert form.dirty is True
+
+
+def test_signal_type_is_a_dropdown_and_name_a_type_in_box(qapp):
+    form = NodeForm()
+    got = sub_edits(form)
+    node = {"TaskTitle": "pda_t", "OnCompleteSignal": {"Type": "On", "Name": "SelfDestruct"}}
+    form.show_node(node, {})
+    box = combo(form, 2, 1)
+    assert [box.itemText(i) for i in range(box.count())] == list(SIGNAL_TYPES)
+    box.setCurrentText("OnOff")
+    edit = cell(form, 3, 1)
+    assert isinstance(edit, QLineEdit)
+    edit.setText("Door")
+    edit.editingFinished.emit()
+    assert node["OnCompleteSignal"] == {"Type": "OnOff", "Name": "Door"}
+    assert got == [(["OnCompleteSignal", "Type"], "OnOff"), (["OnCompleteSignal", "Name"], "Door")]
+
+
+def test_a_real_yes_no_in_a_block_stays_a_real_one(qapp):
+    form = NodeForm()
+    got = sub_edits(form)
+    node = {"RepeatConditions": {"NoReminder": True}}
+    form.show_node(node, {})
+    combo(form, 1, 1).setCurrentText("false")
+    assert node["RepeatConditions"]["NoReminder"] is False
+    assert got == [(["RepeatConditions", "NoReminder"], False)]
+
+
+def test_an_unchanged_block_value_says_nothing(qapp):
+    form = NodeForm()
+    got = sub_edits(form)
+    node = {"RepeatConditions": {"NumRepeats": 1}}
+    form.show_node(node, {})
+    spin(form, 1, 1).editingFinished.emit()
+    assert got == []
+    assert form.dirty is False
 
 # endregion
