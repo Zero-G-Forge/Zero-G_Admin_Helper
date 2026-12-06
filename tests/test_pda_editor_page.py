@@ -10,6 +10,7 @@
 ## The chapter search finds words inside a chapter, in the CODE list and in the VIEW tree.
 ## SAVE keeps the open file's hidden BOM. Typing in the CSV tab updates the VIEW names. CHANGES PREVIEW lists PDA.csv changes too.
 ## A VIEW edit inside a block, such as RepeatConditions > NumRepeats, changes just that line in the CODE tab. VIEW is read from the CODE tab text.
+## A reward Count edit changes just that line too.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -749,6 +750,33 @@ def test_a_block_edit_changes_one_yaml_line(tmp_path, qapp):
     box.setValue(4)
     box.editingFinished.emit()
     assert page.code_editor.toPlainText() == REPEAT_YAML.replace("NumRepeats: 1", "NumRepeats: 4")
+    page.deleteLater()
+
+
+REWARD_YAML = ("Chapters:\n  - ChapterTitle: pda_a\n    Category: FAQ\n    Rewards:\n      - Type: UP\n        Count: 1\n"
+               "      - Item: ExplorerToken  # token\n        Count: 2\n")
+
+
+def test_a_reward_count_edit_changes_one_yaml_line(tmp_path, qapp):
+    folder = write_pda_folder(tmp_path)
+    with open(os.path.join(folder, "PDA.yaml"), "w", encoding="utf-8") as handle:
+        handle.write(REWARD_YAML)
+    page = PdaEditorPage()
+    names = page.load_local_folder(folder)
+    page.cmb_file.setCurrentIndex(names.index("PDA.yaml"))
+    tree = page.pda_view.tree
+    tree.setCurrentItem(child_item(tree, 0, 0))
+    form = page.pda_view.form
+
+    ## The second reward's Count is the last Count row.
+    rows = [row for row in range(form.row) if cell(form, row, 0).text() == "        Count"]
+    item = form.grid.itemAtPosition(rows[-1], 1)
+    assert item is not None
+    box = item.widget()
+    assert isinstance(box, QSpinBox)
+    box.setValue(7)
+    box.editingFinished.emit()
+    assert page.code_editor.toPlainText() == REWARD_YAML.replace("Count: 2", "Count: 7")
     page.deleteLater()
 
 

@@ -5,6 +5,7 @@
 ## If the YAML value is not an int, the form keeps a type-in box so nothing is lost. No files are written.
 ## BLOCK_FIELDS are blocks and lists the form opens up into indented rows, such as RepeatConditions. CONTEXT_CHOICES gives a dropdown for a field that
 ## means something different inside one block, such as Type inside OnCompleteSignal.
+## Rewards is a block too, with REWARD_TYPES as the dropdown for its Type.
 ## ==========================================
 
 # region Lists
@@ -86,6 +87,9 @@ CHECKS = (
 ## A signal sent to a structure: OnCompleteSignal and the other signal blocks. eWPDA guide pages 21 and 24.
 SIGNAL_TYPES = ("On", "Off", "OnOff")
 
+## A Rewards item Type. eWPDA guide page 22. Reputation and ReputationTarget also have a Faction list. An item reward has Item, Count and Meta instead.
+REWARD_TYPES = ("XP", "UP", "LevelIncrease", "LevelTarget", "Reputation", "ReputationTarget", "DropBox")
+
 ## Yes/no fields in PDA.yaml.
 YES_NO = ("true", "false")
 
@@ -144,11 +148,11 @@ TRIGGER_DISTANCE_RANGE = (0, 99999)
 GUIDING_DISTANCE_RANGE = (-1, 100000)
 
 ## eWPDA page 20, usually inside
-## RepeatConditions, which the form still skips.
+## RepeatConditions, which the form opens up into rows.
 NUM_REPEATS_RANGE = (0, 9999)
 DELAY_RANGE = (0, 99999)
 
-## eWPDA page 22, usually inside Rewards, which the form still skips. Meta for Tokens is 1-9999.
+## eWPDA page 22, usually inside Rewards, which the form opens up into rows. Meta for Tokens is 1-9999.
 COUNT_RANGE = (0, 999999)
 META_RANGE = (1, 9999)
 
@@ -184,6 +188,9 @@ BLOCK_FIELDS = (
     "OnActivateSignal",
     "OnDeactivateSignal",
     "OnCompleteSignal",
+
+    ## eWPDA guide page 22: a list of rewards, each with a Type and a Count, or an Item and a Count.
+    "Rewards",
 )
 
 FIELD_CHOICES = {
@@ -204,6 +211,7 @@ CONTEXT_CHOICES = {
     ("OnActivateSignal", "Type"): SIGNAL_TYPES,
     ("OnDeactivateSignal", "Type"): SIGNAL_TYPES,
     ("OnCompleteSignal", "Type"): SIGNAL_TYPES,
+    ("Rewards", "Type"): REWARD_TYPES,
 }
 
 

@@ -30,6 +30,7 @@ from features.pda_editor.pda_choices import (
     PLAYER_CREDITS_RANGE,
     PLAYER_LEVEL_RANGE,
     REPUTATION_LEVEL_RANGE,
+    REWARD_TYPES,
     SIGNAL_TYPES,
     START_DELAY_RANGE,
     VISIBILITY,
@@ -146,5 +147,12 @@ def test_signal_blocks_open_up_with_an_on_off_type():
     ## Tasks and Actions are never opened up in the form; the tree shows them.
     assert "Tasks" not in BLOCK_FIELDS
     assert "Actions" not in BLOCK_FIELDS
+
+
+def test_rewards_open_up_with_the_reward_types():
+    assert "Rewards" in BLOCK_FIELDS
+    assert CONTEXT_CHOICES[("Rewards", "Type")] == REWARD_TYPES
+    assert "ReputationTarget" in REWARD_TYPES
+    assert NUMBER_FIELDS["Count"] and NUMBER_FIELDS["Meta"]
 
 # endregion

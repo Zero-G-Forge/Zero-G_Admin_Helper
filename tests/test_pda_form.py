@@ -10,6 +10,7 @@
 ## Clicking a key box sends the field name and the key out of the form.
 ## A key row has a preview and an edit box (TextRow). Finishing the box says text_edited with the key and the new text.
 ## Blocks such as RepeatConditions and OnCompleteSignal open up into indented rows; a change says sub_edited with the steps to the value.
+## Rewards opens up into numbered rewards, each with a Type dropdown and Count spin box.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -34,7 +35,7 @@ from PyQt6.QtGui import QKeyEvent
 
 from PyQt6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QSizePolicy, QSpinBox
 
-from features.pda_editor.pda_choices import ACTIVATABLE, CHECKS, NOTIFY_DURATION_RANGE, PLAYER_LEVEL_RANGE, SIGNAL_TYPES
+from features.pda_editor.pda_choices import ACTIVATABLE, CHECKS, NOTIFY_DURATION_RANGE, PLAYER_LEVEL_RANGE, REWARD_TYPES, SIGNAL_TYPES
 from features.pda_editor.pda_form import NodeForm, TextBox, TextRow
 from features.shared.clickable_label import ClickableLabel
 
@@ -712,5 +713,29 @@ def test_an_unchanged_block_value_says_nothing(qapp):
     spin(form, 1, 1).editingFinished.emit()
     assert got == []
     assert form.dirty is False
+
+
+def test_rewards_open_into_numbered_rewards(qapp):
+    form = NodeForm()
+    got = sub_edits(form)
+    node = {"Rewards": [{"Type": "Reputation", "Count": 10, "Faction": ["Zirax"]}, {"Item": "ExplorerToken", "Count": 1, "Meta": 5}]}
+    form.show_node(node, {})
+    assert cell(form, 0, 0).text() == "Rewards"
+    assert cell(form, 1, 0).text() == "    #1"
+    box = combo(form, 2, 1)
+    assert [box.itemText(i) for i in range(box.count())] == list(REWARD_TYPES)
+    assert box.currentText() == "Reputation"
+    assert spin(form, 3, 1).value() == 10
+    assert cell(form, 4, 0).text() == "        Faction"
+    assert cell(form, 5, 1).text() == "Zirax"
+    assert cell(form, 6, 0).text() == "    #2"
+    assert cell(form, 7, 1).text() == "ExplorerToken"
+    assert spin(form, 9, 1).value() == 5
+    box.setCurrentText("ReputationTarget")
+    count = spin(form, 8, 1)
+    count.setValue(3)
+    count.editingFinished.emit()
+    assert got == [(["Rewards", 0, "Type"], "ReputationTarget"), (["Rewards", 1, "Count"], 3)]
+    assert node["Rewards"][1]["Count"] == 3
 
 # endregion

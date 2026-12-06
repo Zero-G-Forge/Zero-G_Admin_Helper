@@ -11,6 +11,7 @@
 ## the page copies it into the PDA.csv text.
 ## Blocks such as RepeatConditions and OnCompleteSignal open up into indented rows. A change inside one says sub_edited with the steps to it, such as
 ## ["RepeatConditions", "NumRepeats"], so the page can change just that line in the CODE tab YAML.
+## Rewards opens up too: each reward is a numbered row with its Type dropdown, Count and Meta spin boxes, Item box and Faction list.
 ## ==========================================
 
 # region Imports
@@ -372,22 +373,27 @@ class NodeForm(QScrollArea):
         box.editingFinished.connect(apply)
         self.add_row(field, box)
 
-    def add_block_rows(self, node, steps, label, value, names, indent):
+    def add_block_rows(self, node, steps, label, value, names, indent, context=None):
         """A block or a list, such as RepeatConditions: a title row, then one indented row for each value inside. steps is the path from the node to
         this block, such as ["RepeatConditions"]."""
+
+        ## context is the block name for CONTEXT_CHOICES. A list item such as Rewards #1 keeps the list's name, so its Type still gets REWARD_TYPES.
+        context = context or label
         self.add_row(label, value_label(""), indent=indent)
         if isinstance(value, dict):
             for key, child in value.items():
-                self.add_value_rows(node, steps + [key], key, child, names, indent + 1, label)
+                self.add_value_rows(node, steps + [key], key, child, names, indent + 1, context)
         elif isinstance(value, list):
             for number, child in enumerate(value):
 
                 ## List items are numbered from 1 on screen. Their steps count from 0.
-                self.add_value_rows(node, steps + [number], "#" + str(number + 1), child, names, indent + 1, label)
+                self.add_value_rows(node, steps + [number], "#" + str(number + 1), child, names, indent + 1, context)
 
     def add_value_rows(self, node, steps, label, value, names, indent, parent):
         """One value inside a block: a nested block or list opens up again, anything else gets one row."""
-        if isinstance(value, (dict, list)):
+        if isinstance(value, dict) and isinstance(steps[-1], int):
+            self.add_block_rows(node, steps, label, value, names, indent, parent)
+        elif isinstance(value, (dict, list)):
             self.add_block_rows(node, steps, label, value, names, indent)
         else:
             self.add_sub_row(node, steps, label, value, names, indent, parent)
