@@ -13,6 +13,7 @@
 ## ["RepeatConditions", "NumRepeats"], so the page can change just that line in the CODE tab YAML.
 ## Rewards opens up too: each reward is a numbered row with its Type dropdown, Count and Meta spin boxes, Item box and Faction list.
 ## Ops lists, such as OnCompletePlayfieldOps, open up too. Each Ops string splits into its named parts; a change joins the string back together.
+## ChapterActivation opens up into its Checks, and plain lists such as RewardedChapters, Names, and Types into one type-in box per item.
 ## ==========================================
 
 # region Imports
@@ -20,8 +21,8 @@
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QComboBox, QGridLayout, QLabel, QLineEdit, QPlainTextEdit, QScrollArea, QSizePolicy, QSpinBox, QVBoxLayout, QWidget
 
-from features.pda_editor.pda_choices import (BLOCK_FIELDS, CONTEXT_CHOICES, FIELD_CHOICES, NOTIFY_DURATION_RANGE, NUMBER_FIELDS, YES_NO, choice_text,
-                                             int_value, spin_range)
+from features.pda_editor.pda_choices import (BLOCK_FIELDS, CONTEXT_CHOICES, FIELD_CHOICES, KEY_LIST_FIELDS, NOTIFY_DURATION_RANGE, NUMBER_FIELDS, YES_NO,
+                                             choice_text, int_value, spin_range)
 
 from features.pda_editor.pda_ops import OPS_FIELDS, join_op, op_choices, op_labels, parse_op, set_op_part
 from features.pda_editor.pda_tags import (tags_to_html)
@@ -407,6 +408,19 @@ class NodeForm(QScrollArea):
         ## One string in an Ops list, such as DevicePower: Relay; PirateWave1; true, opens up into its named parts.
         if parent in OPS_FIELDS and parse_op(value) is not None:
             self.add_op_rows(node, steps, label, value, indent)
+            return
+
+        ## A chapter or task key in a list such as RewardedChapters: the key itself is typed in, and the English title shows as a tooltip.
+        if parent in KEY_LIST_FIELDS and isinstance(value, str):
+            edit = value_edit(value)
+            edit.setToolTip(names.get(value, ""))
+
+            def apply_key(edit=edit):
+                self._apply_sub(node, steps, edit.text())
+                edit.setToolTip(names.get(edit.text(), ""))
+
+            edit.editingFinished.connect(apply_key)
+            self.add_row(label, edit, indent=indent)
             return
         field = label
         choices = CONTEXT_CHOICES.get((parent, field)) or FIELD_CHOICES.get(field)

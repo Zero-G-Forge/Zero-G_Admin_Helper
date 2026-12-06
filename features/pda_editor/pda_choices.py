@@ -6,6 +6,7 @@
 ## BLOCK_FIELDS are blocks and lists the form opens up into indented rows, such as RepeatConditions. CONTEXT_CHOICES gives a dropdown for a field that
 ## means something different inside one block, such as Type inside OnCompleteSignal.
 ## Rewards is a block too, with REWARD_TYPES as the dropdown for its Type.
+## ChapterActivation and the plain lists, such as RewardedChapters and Names, open up too. KEY_LIST_FIELDS hold chapter or task keys.
 ## ==========================================
 
 # region Lists
@@ -191,7 +192,20 @@ BLOCK_FIELDS = (
 
     ## eWPDA guide page 22: a list of rewards, each with a Type and a Count, or an Item and a Count.
     "Rewards",
+
+    ## eWPDA guide pages 17 to 19 and 26: ChapterActivation is a list of Checks, each with its own values. The rest are plain lists of names or keys.
+    "ChapterActivation",
+    "RewardedChapters",
+    "RewardedChaptersOnSkip",
+    "RewardedTasks",
+    "PlayfieldTypes",
+    "VisibleOnStartPlayfields",
+    "Names",
+    "Types",
 )
+
+## Lists of chapter or task keys, such as RewardedChapters. Each item is a type-in box for the key, with the English title as its tooltip.
+KEY_LIST_FIELDS = ("RewardedChapters", "RewardedChaptersOnSkip", "RewardedTasks")
 
 FIELD_CHOICES = {
     "Category": CATEGORY,

@@ -11,6 +11,7 @@
 ## SAVE keeps the open file's hidden BOM. Typing in the CSV tab updates the VIEW names. CHANGES PREVIEW lists PDA.csv changes too.
 ## A VIEW edit inside a block, such as RepeatConditions > NumRepeats, changes just that line in the CODE tab. VIEW is read from the CODE tab text.
 ## A reward Count edit changes just that line too, and so does an Ops part edit, which keeps the quotes.
+## So does a Names item inside ChapterActivation.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -800,6 +801,35 @@ def test_an_ops_part_edit_changes_one_yaml_line(tmp_path, qapp):
     box.setText("MBoom2")
     box.editingFinished.emit()
     assert page.code_editor.toPlainText() == OPS_YAML.replace("MBoom", "MBoom2")
+    page.deleteLater()
+
+
+ACTIVATION_YAML = ("Chapters:\n  - ChapterTitle: pda_a\n    Category: FAQ\n    ChapterActivation:   # start here\n      - Check: StarClassEntered\n"
+                   "        Names:\n          - ZiraxHomeSystem\n        NoSkip: 'true'\n")
+
+
+def test_a_chapter_activation_name_edit_changes_one_yaml_line(tmp_path, qapp):
+    folder = write_pda_folder(tmp_path)
+    with open(os.path.join(folder, "PDA.yaml"), "w", encoding="utf-8") as handle:
+        handle.write(ACTIVATION_YAML)
+    page = PdaEditorPage()
+    names = page.load_local_folder(folder)
+    page.cmb_file.setCurrentIndex(names.index("PDA.yaml"))
+    tree = page.pda_view.tree
+    tree.setCurrentItem(child_item(tree, 0, 0))
+    form = page.pda_view.form
+    item = form.grid.itemAtPosition(field_row(form, "            #1"), 1)
+    assert item is not None
+    box = item.widget()
+    assert isinstance(box, QLineEdit)
+    box.setText("Sol")
+    box.editingFinished.emit()
+    item = form.grid.itemAtPosition(field_row(form, "        NoSkip"), 1)
+    assert item is not None
+    choice = item.widget()
+    assert isinstance(choice, QComboBox)
+    choice.setCurrentText("false")
+    assert page.code_editor.toPlainText() == ACTIVATION_YAML.replace("ZiraxHomeSystem", "Sol").replace("'true'", "'false'")
     page.deleteLater()
 
 

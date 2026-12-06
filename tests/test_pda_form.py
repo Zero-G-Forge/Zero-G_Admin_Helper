@@ -12,6 +12,7 @@
 ## Blocks such as RepeatConditions and OnCompleteSignal open up into indented rows; a change says sub_edited with the steps to the value.
 ## Rewards opens up into numbered rewards, each with a Type dropdown and Count spin box.
 ## Ops strings open up into named parts; a change joins the whole string back together.
+## ChapterActivation opens up into its Checks; RewardedChapters items are key boxes with the English title as a tooltip.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -757,6 +758,45 @@ def test_an_ops_string_opens_into_its_parts(qapp):
     assert node["OnCompletePlayfieldOps"] == ["DevicePower: Relay 451; PirateWave1; false"]
     assert got == [(["OnCompletePlayfieldOps", 0], "DevicePower: Relay 451; PirateWave1; false"),
                    (["OnCompletePlayerOps", 0], "InventoryOp: Salmon#3#0#9|fish#4#0#9")]
+
+
+def test_chapter_activation_opens_into_its_checks(qapp):
+    form = NodeForm()
+    got = sub_edits(form)
+    node = {"ChapterActivation": [{"Check": "StarClassEntered", "Names": ["ZiraxHomeSystem"], "NoSkip": "true", "NotifyMessage": "high;5|pda_m",
+                                   "Amount": 3}]}
+    form.show_node(node, {"pda_m": "Msg"})
+    assert combo(form, 2, 1).currentText() == "StarClassEntered"
+    assert cell(form, 3, 0).text() == "        Names"
+    assert cell(form, 4, 1).text() == "ZiraxHomeSystem"
+    assert cell(form, 6, 0).text() == "        NotifyMessage"
+    assert spin(form, 8, 1).value() == 5
+    assert spin(form, 10, 1).value() == 3
+    combo(form, 5, 1).setCurrentText("false")
+    edit = cell(form, 4, 1)
+    assert isinstance(edit, QLineEdit)
+    edit.setText("Sol")
+    edit.editingFinished.emit()
+
+    ## NoSkip was the string 'true', so it stays a string.
+    assert node["ChapterActivation"][0]["NoSkip"] == "false"
+    assert got == [(["ChapterActivation", 0, "NoSkip"], "false"), (["ChapterActivation", 0, "Names", 0], "Sol")]
+
+
+def test_rewarded_chapters_are_key_boxes_with_the_title_as_tooltip(qapp):
+    form = NodeForm()
+    got = sub_edits(form)
+    node = {"RewardedChapters": ["pda_b"], "PlayfieldTypes": ["Planet"]}
+    form.show_node(node, {"pda_b": "Bee", "pda_c": "Sea"})
+    edit = cell(form, 1, 1)
+    assert isinstance(edit, QLineEdit)
+    assert edit.text() == "pda_b"
+    assert edit.toolTip() == "Bee"
+    edit.setText("pda_c")
+    edit.editingFinished.emit()
+    assert edit.toolTip() == "Sea"
+    assert cell(form, 3, 1).text() == "Planet"
+    assert got == [(["RewardedChapters", 0], "pda_c")]
 
 
 def test_an_ops_string_without_a_kind_is_a_type_in_box(qapp):

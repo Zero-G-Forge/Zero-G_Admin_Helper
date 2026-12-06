@@ -31,6 +31,7 @@ from features.pda_editor.pda_choices import (
     PLAYER_LEVEL_RANGE,
     REPUTATION_LEVEL_RANGE,
     REWARD_TYPES,
+    KEY_LIST_FIELDS,
     SIGNAL_TYPES,
     START_DELAY_RANGE,
     VISIBILITY,
@@ -154,5 +155,11 @@ def test_rewards_open_up_with_the_reward_types():
     assert CONTEXT_CHOICES[("Rewards", "Type")] == REWARD_TYPES
     assert "ReputationTarget" in REWARD_TYPES
     assert NUMBER_FIELDS["Count"] and NUMBER_FIELDS["Meta"]
+
+
+def test_chapter_activation_and_plain_lists_open_up():
+    for field in ("ChapterActivation", "RewardedChapters", "PlayfieldTypes", "VisibleOnStartPlayfields", "Names", "Types"):
+        assert field in BLOCK_FIELDS
+    assert KEY_LIST_FIELDS == ("RewardedChapters", "RewardedChaptersOnSkip", "RewardedTasks")
 
 # endregion
