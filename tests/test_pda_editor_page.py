@@ -2,7 +2,7 @@
 ## TEST: tests/test_pda_editor_page.py
 ## DESCRIPTION: Checks that PdaEditorPage has VIEW and CODE tabs, starts on VIEW, and loads the chapter tree when a PDA folder is opened.
 ## A VIEW edit of a plain field is copied into the CODE tab YAML, but not into an open CSV.
-## Clicking a key box opens PDA.yaml in the CODE tab at that key line.
+## Clicking a key box asks where to show it: the CSV tab at that row, or PDA.yaml in the CODE tab at that key line.
 ## The file dropdown keeps the chosen file name visible after you pick one.
 ## The MISSION EDITOR button opens a pop-up that reuses the VIEW tree and form. Nothing is written to disk until SAVE.
 ## A CSV tab shows PDA.csv. SAVE writes a changed CSV tab as a local edited copy, with a backup.
@@ -45,6 +45,12 @@ from features.pda_editor.pda_view import PdaView
 @pytest.fixture
 def qapp():
     return QApplication.instance() or QApplication([])
+
+
+@pytest.fixture(autouse=True)
+def yaml_key_choice(monkeypatch):
+    """A clicked key box opens a menu, which waits for a mouse click. Unless a test says otherwise, the answer is Show in YAML, as a click always was."""
+    monkeypatch.setattr(PdaEditorPage, "_ask_key_target", lambda self: "yaml")
 
 
 def write_pda_folder(tmp_path):
@@ -792,6 +798,108 @@ def test_the_view_trees_search_the_text(tmp_path, qapp):
     mission_tree = dialog.pda_view.tree
     assert not child_item(mission_tree, 0, 0).isHidden()
     assert child_item(mission_tree, 0, 1).isHidden()
+    close_page(page, qapp)
+
+# endregion
+
+
+# region Key menu
+
+def answer_with(page, monkeypatch, choice):
+    """Make the key menu of this page answer with that choice."""
+    monkeypatch.setattr(page, "_ask_key_target", lambda: choice)
+
+
+def click_key(form, field="ChapterTitle"):
+    """Click the key box of a row, such as ChapterTitle."""
+    box = cell(form, field_row(form, field), 2)
+    assert isinstance(box, ClickableLabel)
+    box.clicked.emit()
+
+
+def open_two_chapter_page(tmp_path):
+    folder = write_two_chapter_folder(tmp_path)
+    page = PdaEditorPage()
+    names = page.load_local_folder(folder)
+    page.cmb_file.setCurrentIndex(names.index("PDA.yaml"))
+    tree = page.pda_view.tree
+    tree.setCurrentItem(child_item(tree, 0, 1))
+    return page, names
+
+
+def test_the_key_menu_has_two_choices(qapp):
+    page = PdaEditorPage()
+    menu, show_csv, show_yaml = page._key_menu()
+    assert not_none(show_csv).text() == "Show in CSV"
+    assert not_none(show_yaml).text() == "Show in YAML"
+    assert menu.actions() == [show_csv, show_yaml]
+    page.deleteLater()
+
+
+def test_a_key_click_asks_where_to_show_the_key(tmp_path, qapp, monkeypatch):
+    page, names = open_two_chapter_page(tmp_path)
+    asked = []
+
+    def ask():
+        asked.append(1)
+        return "yaml"
+
+    monkeypatch.setattr(page, "_ask_key_target", ask)
+    click_key(page.pda_view.form)
+    assert asked == [1]
+    assert page.view_stack.currentIndex() == 1
+    assert page.code_editor.textCursor().blockNumber() == 4
+    page.deleteLater()
+
+
+def test_show_in_csv_selects_the_row_on_the_csv_tab(tmp_path, qapp, monkeypatch):
+    page, names = open_two_chapter_page(tmp_path)
+    answer_with(page, monkeypatch, "csv")
+    click_key(page.pda_view.form)
+    assert page.view_stack.currentIndex() == 2
+    cursor = page.csv_editor.textCursor()
+    assert cursor.blockNumber() == 2
+    assert cursor.selectedText() == "pda_b,Beta"
+    page.deleteLater()
+
+
+def test_show_in_csv_uses_the_code_tab_when_the_csv_is_open(tmp_path, qapp, monkeypatch):
+    page, names = open_two_chapter_page(tmp_path)
+    page.cmb_file.setCurrentIndex(names.index("PDA.csv"))
+    tree = page.pda_view.tree
+    tree.setCurrentItem(child_item(tree, 0, 0))
+    answer_with(page, monkeypatch, "csv")
+    click_key(page.pda_view.form)
+    assert page.view_stack.currentIndex() == 1
+    cursor = page.code_editor.textCursor()
+    assert cursor.blockNumber() == 1
+    assert cursor.selectedText() == "pda_a,Alpha"
+    page.deleteLater()
+
+
+def test_a_closed_menu_does_nothing(tmp_path, qapp, monkeypatch):
+    page, names = open_two_chapter_page(tmp_path)
+    answer_with(page, monkeypatch, "")
+    click_key(page.pda_view.form)
+    assert page.view_stack.currentIndex() == 0
+    assert page.csv_editor.textCursor().blockNumber() == 0
+    assert page.code_editor.textCursor().blockNumber() == 0
+    page.deleteLater()
+
+
+def test_a_mission_editor_key_click_can_show_in_csv(tmp_path, qapp, monkeypatch):
+    page, names = open_two_chapter_page(tmp_path)
+    answer_with(page, monkeypatch, "csv")
+    page.btn_mission.click()
+    qapp.processEvents()
+    dialog = not_none(page.mission_editor)
+    tree = dialog.pda_view.tree
+    tree.setCurrentItem(child_item(tree, 0, 0))
+    click_key(dialog.pda_view.form)
+    assert page.view_stack.currentIndex() == 2
+    picked = page.csv_editor.textCursor().selectedText()
+    assert picked == "pda_a,Alpha"
+    assert dialog.isVisible()
     close_page(page, qapp)
 
 # endregion

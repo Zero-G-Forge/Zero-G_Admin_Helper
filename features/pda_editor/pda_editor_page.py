@@ -9,6 +9,7 @@
 ## (Nov 22, 2026: the file dropdown now lists the .yaml and .csv files in the downloaded PDA folders, through load_server_files. With nothing downloaded it
 ## says how to download them.)
 ## The MISSION EDITOR button opens a pop-up that reuses the VIEW tree and form.
+## Clicking a key box opens a small menu: Show in CSV, or Show in YAML.
 ## A CSV tab shows the PDA.csv text next to the open file.
 ## SAVE writes a changed CSV too, on this PC only.
 ## A finished English text box in the form is copied into the CSV text, in memory, until SAVE.
@@ -23,9 +24,10 @@ import os
 import re
 
 from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QCursor, QTextCursor
 from PyQt6.QtWidgets import (QWidget, QFrame, QLabel, QVBoxLayout, QHBoxLayout, QGridLayout,
                              QPushButton, QComboBox, QLineEdit, QListWidget, QListWidgetItem,
-                             QPlainTextEdit, QSizePolicy, QDialog, QStackedWidget, QButtonGroup, QMessageBox)
+                             QPlainTextEdit, QSizePolicy, QDialog, QStackedWidget, QButtonGroup, QMessageBox, QMenu)
 
 ## The card and letter-spacing helpers are shared with the dashboard, so every page looks the same.
 from features.dashboard.dashboard_page import make_card, spread_letters
@@ -46,7 +48,7 @@ from features.pda_editor.pda_yaml_highlighter import PdaCsvHighlighter, PdaYamlH
 
 ## VIEW tab: the splitter with the chapter tree and the field form.
 from features.pda_editor.mission_editor import MissionEditor
-from features.pda_editor.pda_data import (csv_names, load_csv, load_yaml, search_matches, write_csv_field, write_yaml_field, yaml_key_line)
+from features.pda_editor.pda_data import (csv_key_line, csv_names, load_csv, load_yaml, search_matches, write_csv_field, write_yaml_field, yaml_key_line)
 from features.pda_editor.pda_view import PdaView
 
 ## Qt calls that may return None, wrapped once.
@@ -244,7 +246,7 @@ class PdaEditorPage(EditorActions, QWidget):
         self.view_stack = QStackedWidget()
         self.pda_view = PdaView()
         self.pda_view.yaml_field_edited.connect(self._on_yaml_field_edited)
-        self.pda_view.yaml_key_clicked.connect(self._on_yaml_key_clicked)
+        self.pda_view.yaml_key_clicked.connect(self._on_key_link_clicked)
         self.pda_view.csv_text_edited.connect(self._on_csv_text_edited)
         self.view_stack.addWidget(self.pda_view)
 
@@ -529,18 +531,20 @@ class PdaEditorPage(EditorActions, QWidget):
                 return True
         return False
 
-    def _goto_editor_line(self, line_number):
-        """Put the cursor on that line and scroll it near the top."""
-        document = not_none(self.code_editor.document())
+    def _goto_editor_line(self, line_number, editor=None):
+        """Put the cursor on that line and scroll it near the top. The editor is the CODE editor, unless another one, such as the CSV tab, is given."""
+        if editor is None:
+            editor = self.code_editor
+        document = not_none(editor.document())
         block = document.findBlockByNumber(line_number)
         if not block.isValid():
             return
-        cursor = self.code_editor.textCursor()
+        cursor = editor.textCursor()
         cursor.setPosition(block.position())
-        self.code_editor.setTextCursor(cursor)
-        scroll = not_none(self.code_editor.verticalScrollBar())
+        editor.setTextCursor(cursor)
+        scroll = not_none(editor.verticalScrollBar())
         scroll.setValue(max(0, line_number - 2))
-        self.code_editor.setFocus()
+        editor.setFocus()
 
     def _on_yaml_key_clicked(self, path, field, key):
         """Switch to the CODE tab, open PDA.yaml, and put the cursor on the line for that key. Nothing is written to disk."""
@@ -552,6 +556,53 @@ class PdaEditorPage(EditorActions, QWidget):
             return
         self._on_view_clicked("code")
         self._goto_editor_line(line)
+
+    def _key_menu(self):
+        """The small menu for a clicked key, and its two actions."""
+        menu = QMenu(self)
+        show_csv = menu.addAction("Show in CSV")
+        show_yaml = menu.addAction("Show in YAML")
+        return menu, show_csv, show_yaml
+
+    def _ask_key_target(self):
+        """Ask where to show a clicked key, with a small menu at the mouse. Gives "csv" or "yaml", or "" when the menu is closed without a choice. Tests
+        replace this method, because a menu waits for a mouse click."""
+        menu, show_csv, show_yaml = self._key_menu()
+        chosen = menu.exec(QCursor.pos())
+        if chosen is None:
+            return ""
+        if chosen is show_csv:
+            return "csv"
+        if chosen is show_yaml:
+            return "yaml"
+        return ""
+
+    def _on_key_link_clicked(self, path, field, key):
+        """A key box was clicked. Ask where to show it: in the CSV text, or in the YAML. A closed menu does nothing."""
+        choice = self._ask_key_target()
+        if choice == "csv":
+            self._on_csv_key_clicked(key)
+        elif choice == "yaml":
+            self._on_yaml_key_clicked(path, field, key)
+
+    def _on_csv_key_clicked(self, key):
+        """Show the row of a key in the PDA.csv text and select it. The CSV tab shows it, or the CODE tab when PDA.csv is the open file. Nothing is
+        written."""
+        target = self._csv_target()
+        line = csv_key_line(target.toPlainText(), key)
+        if line is None:
+            return
+        if target is self.code_editor:
+            self._on_view_clicked("code")
+        else:
+            self._on_view_clicked("csv")
+        self._goto_editor_line(line, target)
+
+        ## Select the whole row, so it is easy to see.
+        cursor = target.textCursor()
+        whole_line = QTextCursor.SelectionType.LineUnderCursor
+        cursor.select(whole_line)
+        target.setTextCursor(cursor)
 
     def _on_chapter_clicked(self, chapter_item):
         """Moves the editor's cursor to the chapter's line and scrolls it near the top."""
@@ -713,8 +764,8 @@ class PdaEditorPage(EditorActions, QWidget):
         self.mission_editor.activateWindow()
 
     def _on_mission_key_clicked(self, path, field, key):
-        """Jump to the key in the CODE tab and raise the main window. The Mission Editor stays open."""
-        self._on_yaml_key_clicked(path, field, key)
+        """Ask where to show the key, then raise the main window. The Mission Editor stays open."""
+        self._on_key_link_clicked(path, field, key)
         window = self.window()
         if window is not None:
             window.raise_()

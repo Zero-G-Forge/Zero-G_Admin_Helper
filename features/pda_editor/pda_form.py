@@ -6,7 +6,7 @@
 ## Plain string fields, such as Category, can be typed in. Changes stay in the node in memory; this form does not write any files.
 ## Fields with a short fixed list, such as Category or Activatable, use a dropdown instead of a type-in box.
 ## Integer fields, such as PlayerLevel, use a spin box with up and down arrows. If the YAML value is not an int, the form keeps a type-in box.
-## Clicking a key box, such as pda_a, asks the page to open that key in the CODE tab YAML.
+## Clicking a key box, such as pda_a, asks the page to show that key, in the CSV or in the YAML.
 ## A key row also has a small edit box under its coloured text. When you finish it, the form says text_edited with the key and the new English text, and
 ## the page copies it into the PDA.csv text.
 ## ==========================================

@@ -20,7 +20,7 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from features.pda_editor.pda_data import (chapter_index, chapter_search_text, csv_names, load_csv, load_yaml, node_strings, search_matches,
+from features.pda_editor.pda_data import (chapter_index, chapter_search_text, csv_key_line, csv_names, load_csv, load_yaml, node_strings, search_matches,
                                           write_csv_field, write_yaml_field, yaml_key_line, yaml_plain_value)
 
 # endregion
@@ -385,5 +385,25 @@ def test_search_matches_needs_every_word():
     ## A blank query matches everything.
     assert search_matches(text, "")
     assert search_matches(text, "   ")
+
+# endregion
+
+
+# region CSV key line
+
+def test_csv_key_line_finds_the_row():
+    assert csv_key_line(CSV_SAMPLE, "KEY") == 0
+    assert csv_key_line(CSV_SAMPLE, "pda_a") == 2
+    assert csv_key_line(CSV_SAMPLE, "pda_e") == 6
+
+
+def test_csv_key_line_counts_a_row_over_two_lines():
+    text = ("KEY,English\r\n" 'pda_a,"line one\nline two"\r\n' "pda_b,Beta\r\n")
+    assert csv_key_line(text, "pda_a") == 1
+    assert csv_key_line(text, "pda_b") == 3
+
+
+def test_csv_key_line_is_none_for_an_unknown_key():
+    assert csv_key_line(CSV_SAMPLE, "pda_zzz") is None
 
 # endregion

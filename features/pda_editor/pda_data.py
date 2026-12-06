@@ -7,6 +7,7 @@
 ##   load_yaml(path)  ->  parsed dict with a Chapters list
 ##   write_yaml_field(text, path, field, value)  ->  new text
 ##   write_csv_field(text, key, value)  ->  new text
+##   csv_key_line(text, key)  ->  line of that key's row
 ##   yaml_key_line(text, path, field, key) -> line number
 ##   chapter_index(chapters, names)  ->  {chapter key: search text}
 ##   search_matches(text, query)  ->  True if every word is in it
@@ -114,6 +115,11 @@ def write_csv_field(text, key, value):
         first, last = match.span(3)
         new_row = row_text[:first] + cell + row_text[last:]
     return "".join(lines[:start] + [new_row] + lines[end:])
+
+
+def csv_key_line(text, key):
+    """The 0-based line where the row for a key starts in PDA.csv text, or None if the key is not there."""
+    return csv_row_span(text, key)[0]
 
 
 # endregion
