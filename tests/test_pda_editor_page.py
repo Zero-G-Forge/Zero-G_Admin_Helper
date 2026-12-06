@@ -10,7 +10,7 @@
 ## The chapter search finds words inside a chapter, in the CODE list and in the VIEW tree.
 ## SAVE keeps the open file's hidden BOM. Typing in the CSV tab updates the VIEW names. CHANGES PREVIEW lists PDA.csv changes too.
 ## A VIEW edit inside a block, such as RepeatConditions > NumRepeats, changes just that line in the CODE tab. VIEW is read from the CODE tab text.
-## A reward Count edit changes just that line too.
+## A reward Count edit changes just that line too, and so does an Ops part edit, which keeps the quotes.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -777,6 +777,29 @@ def test_a_reward_count_edit_changes_one_yaml_line(tmp_path, qapp):
     box.setValue(7)
     box.editingFinished.emit()
     assert page.code_editor.toPlainText() == REWARD_YAML.replace("Count: 2", "Count: 7")
+    page.deleteLater()
+
+
+OPS_YAML = ("Chapters:\n  - ChapterTitle: pda_a\n    Category: FAQ\n    OnActivatePlayfieldOps:\n      - 'SignalStructure: Medic Bay;MBoom;true'\n")
+
+
+def test_an_ops_part_edit_changes_one_yaml_line(tmp_path, qapp):
+    folder = write_pda_folder(tmp_path)
+    with open(os.path.join(folder, "PDA.yaml"), "w", encoding="utf-8") as handle:
+        handle.write(OPS_YAML)
+    page = PdaEditorPage()
+    names = page.load_local_folder(folder)
+    page.cmb_file.setCurrentIndex(names.index("PDA.yaml"))
+    tree = page.pda_view.tree
+    tree.setCurrentItem(child_item(tree, 0, 0))
+    form = page.pda_view.form
+    item = form.grid.itemAtPosition(field_row(form, "        SignalName"), 1)
+    assert item is not None
+    box = item.widget()
+    assert isinstance(box, QLineEdit)
+    box.setText("MBoom2")
+    box.editingFinished.emit()
+    assert page.code_editor.toPlainText() == OPS_YAML.replace("MBoom", "MBoom2")
     page.deleteLater()
 
 

@@ -11,6 +11,7 @@
 ## A key row has a preview and an edit box (TextRow). Finishing the box says text_edited with the key and the new text.
 ## Blocks such as RepeatConditions and OnCompleteSignal open up into indented rows; a change says sub_edited with the steps to the value.
 ## Rewards opens up into numbered rewards, each with a Type dropdown and Count spin box.
+## Ops strings open up into named parts; a change joins the whole string back together.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -737,5 +738,30 @@ def test_rewards_open_into_numbered_rewards(qapp):
     count.editingFinished.emit()
     assert got == [(["Rewards", 0, "Type"], "ReputationTarget"), (["Rewards", 1, "Count"], 3)]
     assert node["Rewards"][1]["Count"] == 3
+
+
+def test_an_ops_string_opens_into_its_parts(qapp):
+    form = NodeForm()
+    got = sub_edits(form)
+    node = {"OnCompletePlayfieldOps": ["DevicePower: Relay 451; PirateWave1; true"], "OnCompletePlayerOps": ["InventoryOp: Salmon#3#0#9|fish#1#0#9"]}
+    form.show_node(node, {})
+    assert cell(form, 1, 1).text() == "DevicePower"
+    assert cell(form, 2, 0).text() == "        StructureName"
+    assert cell(form, 3, 1).text() == "PirateWave1"
+    combo(form, 4, 1).setCurrentText("false")
+    assert cell(form, 12, 0).text() == "        #2 Count"
+    edit = cell(form, 12, 1)
+    assert isinstance(edit, QLineEdit)
+    edit.setText("4")
+    edit.editingFinished.emit()
+    assert node["OnCompletePlayfieldOps"] == ["DevicePower: Relay 451; PirateWave1; false"]
+    assert got == [(["OnCompletePlayfieldOps", 0], "DevicePower: Relay 451; PirateWave1; false"),
+                   (["OnCompletePlayerOps", 0], "InventoryOp: Salmon#3#0#9|fish#4#0#9")]
+
+
+def test_an_ops_string_without_a_kind_is_a_type_in_box(qapp):
+    form = NodeForm()
+    form.show_node({"OnCompleteUIOps": ["just words"]}, {})
+    assert cell(form, 1, 1).text() == "just words"
 
 # endregion

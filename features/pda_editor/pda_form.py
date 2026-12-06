@@ -12,6 +12,7 @@
 ## Blocks such as RepeatConditions and OnCompleteSignal open up into indented rows. A change inside one says sub_edited with the steps to it, such as
 ## ["RepeatConditions", "NumRepeats"], so the page can change just that line in the CODE tab YAML.
 ## Rewards opens up too: each reward is a numbered row with its Type dropdown, Count and Meta spin boxes, Item box and Faction list.
+## Ops lists, such as OnCompletePlayfieldOps, open up too. Each Ops string splits into its named parts; a change joins the string back together.
 ## ==========================================
 
 # region Imports
@@ -22,6 +23,7 @@ from PyQt6.QtWidgets import QComboBox, QGridLayout, QLabel, QLineEdit, QPlainTex
 from features.pda_editor.pda_choices import (BLOCK_FIELDS, CONTEXT_CHOICES, FIELD_CHOICES, NOTIFY_DURATION_RANGE, NUMBER_FIELDS, YES_NO, choice_text,
                                              int_value, spin_range)
 
+from features.pda_editor.pda_ops import OPS_FIELDS, join_op, op_choices, op_labels, parse_op, set_op_part
 from features.pda_editor.pda_tags import (tags_to_html)
 from features.shared.clickable_label import (ClickableLabel)
 
@@ -401,6 +403,11 @@ class NodeForm(QScrollArea):
     def add_sub_row(self, node, steps, label, value, names, indent, parent):
         """One editable value inside a block, picked the same way as a top-level field: a dropdown, a spin box, a text row for a key, or a type-in box.
         parent is the block name, for CONTEXT_CHOICES."""
+
+        ## One string in an Ops list, such as DevicePower: Relay; PirateWave1; true, opens up into its named parts.
+        if parent in OPS_FIELDS and parse_op(value) is not None:
+            self.add_op_rows(node, steps, label, value, indent)
+            return
         field = label
         choices = CONTEXT_CHOICES.get((parent, field)) or FIELD_CHOICES.get(field)
 
@@ -440,6 +447,45 @@ class NodeForm(QScrollArea):
             self.add_row(field, edit, indent=indent)
         else:
             self.add_row(field, value_label(str(value)), indent=indent)
+
+    def add_op_rows(self, node, steps, label, value, indent):
+        """An Ops string: a title row with its kind, then one indented row for each part. InventoryOp entries are numbered, such as #2 Count."""
+        op = parse_op(value)
+        assert op is not None
+        self.add_row(label, value_label(op["kind"]), indent=indent)
+        labels = op_labels(op)
+        many = len(op["groups"]) > 1
+        for group, parts in enumerate(op["groups"]):
+            for index, raw in enumerate(parts):
+                name = labels[index]
+                text = raw.strip()
+                choices = op_choices(op["kind"], name, text)
+                if choices is not None:
+                    widget = value_choice(choices, text)
+
+                    def apply_choice(unused="", box=widget, group=group, index=index):
+                        self._apply_op(node, steps, group, index, box.currentText())
+
+                    widget.currentTextChanged.connect(apply_choice)
+                else:
+                    widget = value_edit(text)
+
+                    def apply_edit(edit=widget, group=group, index=index):
+                        self._apply_op(node, steps, group, index, edit.text())
+
+                    widget.editingFinished.connect(apply_edit)
+                self.add_row(("#" + str(group + 1) + " " if many else "") + name, widget, indent=indent + 1)
+
+    def _apply_op(self, node, steps, group, index, text):
+        """Change one part of the Ops string now in the node, join it back, and pass it on like any value inside a block."""
+        holder = node
+        for step in steps:
+            holder = holder[step]
+        op = parse_op(holder)
+        if op is None:
+            return
+        set_op_part(op, group, index, text)
+        self._apply_sub(node, steps, join_op(op))
 
     def _apply_sub(self, node, steps, value):
         """Write a value inside a block or a list into the node if it changed, mark the form dirty, and say sub_edited. Nothing is saved to disk."""
@@ -520,7 +566,7 @@ class NodeForm(QScrollArea):
             if isinstance(value, (list, dict)):
 
                 ## Blocks such as RepeatConditions open up into indented rows. Other blocks and lists, such as Tasks, are still skipped.
-                if field in BLOCK_FIELDS:
+                if field in BLOCK_FIELDS or field in OPS_FIELDS:
                     self.add_block_rows(node, [field], field, value, names, 0)
                 continue
 
