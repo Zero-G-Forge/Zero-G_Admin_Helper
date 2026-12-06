@@ -7,6 +7,7 @@
 ## The MISSION EDITOR button opens a pop-up that reuses the VIEW tree and form. Nothing is written to disk until SAVE.
 ## A CSV tab shows PDA.csv. SAVE writes a changed CSV tab as a local edited copy, with a backup.
 ## A finished text box in the form is copied into the CSV text.
+## The chapter search finds words inside a chapter, in the CODE list and in the VIEW tree.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -691,6 +692,106 @@ def test_a_mission_text_edit_reaches_the_csv(tmp_path, qapp):
     box.finish()
     assert page.csv_editor.toPlainText() == BETA
     assert page.pda_view.names["pda_a"] == "Beta"
+    close_page(page, qapp)
+
+# endregion
+
+
+# region Chapter search
+
+def write_search_folder(tmp_path):
+    """Chapter A has a description with its own text."""
+    folder = tmp_path / "search"
+    folder.mkdir()
+    (folder / "PDA.yaml").write_text(
+        "Chapters:\n"
+        "  - ChapterTitle: pda_a\n"
+        "    Category: FAQ\n"
+        "    Description: pda_d\n"
+        "  - ChapterTitle: pda_b\n"
+        "    Category: FAQ\n",
+        encoding="utf-8")
+    (folder / "PDA.csv").write_text("KEY,English\npda_a,Alpha\npda_b,Beta\npda_d,Hidden words here\n", encoding="utf-8")
+    return str(folder)
+
+
+def open_search_page(tmp_path):
+    page = PdaEditorPage()
+    folder = write_search_folder(tmp_path)
+    names = page.load_local_folder(folder)
+    page.cmb_file.setCurrentIndex(names.index("PDA.yaml"))
+    return page
+
+
+def hidden_rows(page):
+    """Which CODE tab list rows are hidden, in order."""
+    rows = []
+    for row in range(page.lst_chapters.count()):
+        item = not_none(page.lst_chapters.item(row))
+        rows.append(item.isHidden())
+    return rows
+
+
+def test_search_finds_text_inside_a_chapter(tmp_path, qapp):
+    page = open_search_page(tmp_path)
+    page.txt_chapter_search.setText("hidden words")
+    assert hidden_rows(page) == [False, True]
+    page.txt_chapter_search.setText("")
+    assert hidden_rows(page) == [False, False]
+    page.deleteLater()
+
+
+def test_search_finds_the_chapter_of_a_key(tmp_path, qapp):
+    page = open_search_page(tmp_path)
+    page.txt_chapter_search.setText("pda_d")
+    assert hidden_rows(page) == [False, True]
+    page.deleteLater()
+
+
+def test_search_needs_every_word(tmp_path, qapp):
+    page = open_search_page(tmp_path)
+    page.txt_chapter_search.setText("alpha hidden")
+    assert hidden_rows(page) == [False, True]
+    page.txt_chapter_search.setText("alpha zzz")
+    assert hidden_rows(page) == [True, True]
+    page.deleteLater()
+
+
+def test_a_search_typed_first_still_applies(tmp_path, qapp):
+    page = PdaEditorPage()
+    page.txt_chapter_search.setText("hidden")
+    folder = write_search_folder(tmp_path)
+    names = page.load_local_folder(folder)
+    page.cmb_file.setCurrentIndex(names.index("PDA.yaml"))
+    assert hidden_rows(page) == [False, True]
+    page.deleteLater()
+
+
+def test_search_finds_words_after_a_text_edit(tmp_path, qapp):
+    page = open_search_page(tmp_path)
+    tree = page.pda_view.tree
+    tree.setCurrentItem(child_item(tree, 0, 1))
+    box = text_box(page.pda_view.form, "ChapterTitle")
+    box.setPlainText("Zebra crossing")
+    box.finish()
+    page.txt_chapter_search.setText("zebra")
+    assert hidden_rows(page) == [True, False]
+    page.deleteLater()
+
+
+def test_the_view_trees_search_the_text(tmp_path, qapp):
+    page = open_search_page(tmp_path)
+    page.pda_view.filter_box.setText("hidden words")
+    tree = page.pda_view.tree
+    assert not child_item(tree, 0, 0).isHidden()
+    assert child_item(tree, 0, 1).isHidden()
+    page.btn_mission.click()
+    qapp.processEvents()
+    dialog = not_none(page.mission_editor)
+    dialog.pda_view.filter_box.setText("hidden words")
+    mission_tree = dialog.pda_view.tree
+    assert not child_item(mission_tree, 0, 0).isHidden()
+    assert child_item(mission_tree, 0, 1).isHidden()
     close_page(page, qapp)
 
 # endregion

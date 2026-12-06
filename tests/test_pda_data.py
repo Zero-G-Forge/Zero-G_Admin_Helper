@@ -3,6 +3,7 @@
 ## DESCRIPTION: Checks that load_csv and load_yaml read small fixture files, drop the BOM, and skip junk CSV rows.
 ## write_yaml_field changes one plain field in YAML text and leaves the rest of the file as it is.
 ## yaml_key_line finds the line of a localisation key in that YAML text.
+## chapter_index and search_matches build and use the text the chapter search looks in.
 ## Run from the app root:
 ##   .venv/bin/python -m pytest
 ##   tests/test_pda_data.py -q
@@ -19,7 +20,8 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from features.pda_editor.pda_data import (csv_names, load_csv, load_yaml, write_csv_field, write_yaml_field, yaml_key_line, yaml_plain_value)
+from features.pda_editor.pda_data import (chapter_index, chapter_search_text, csv_names, load_csv, load_yaml, node_strings, search_matches,
+                                          write_csv_field, write_yaml_field, yaml_key_line, yaml_plain_value)
 
 # endregion
 
@@ -332,5 +334,56 @@ def test_write_csv_field_adds_a_missing_cell():
 def test_write_csv_field_unknown_key_is_unchanged():
     new = write_csv_field(CSV_SAMPLE, "pda_zzz", "x")
     assert new == CSV_SAMPLE
+
+# endregion
+
+
+# region Search
+
+SEARCH_CHAPTER = {"ChapterTitle": "pda_a", "Category": "FAQ", "Tasks": [{"TaskTitle": "pda_t", "Actions": [{"Notify": "high;5|pda_m"}]}]}
+SEARCH_NAMES = {"pda_a": "[ff0000]Alpha[-] Title", "pda_t": "Task", "pda_m": "Hello there"}
+
+
+def test_node_strings_walks_tasks_and_actions():
+    got = node_strings(SEARCH_CHAPTER)
+    assert "pda_a" in got
+    assert "FAQ" in got
+    assert "pda_t" in got
+    assert "high;5|pda_m" in got
+
+
+def test_chapter_search_text_has_keys_and_english_text():
+    text = chapter_search_text(SEARCH_CHAPTER, SEARCH_NAMES)
+    assert text == text.lower()
+    assert "pda_a" in text
+    assert "alpha title" in text
+    assert "faq" in text
+    assert "task" in text
+
+    ## A key in a notify string counts, and so does its text.
+    assert "pda_m" in text
+    assert "hello there" in text
+    assert "[ff0000]" not in text
+
+
+def test_chapter_index_is_keyed_by_chapter_title():
+    other = {"ChapterTitle": "pda_b", "Category": "FAQ"}
+    nameless = {"Category": "FAQ"}
+    index = chapter_index([SEARCH_CHAPTER, other, nameless], SEARCH_NAMES)
+    assert sorted(index) == ["pda_a", "pda_b"]
+    assert "hello there" in index["pda_a"]
+    assert "hello there" not in index["pda_b"]
+
+
+def test_search_matches_needs_every_word():
+    text = "Alpha Title hello there"
+    assert search_matches(text, "alpha title")
+    assert search_matches(text, "title alpha")
+    assert search_matches(text, "HELLO")
+    assert not search_matches(text, "alpha zzz")
+
+    ## A blank query matches everything.
+    assert search_matches(text, "")
+    assert search_matches(text, "   ")
 
 # endregion

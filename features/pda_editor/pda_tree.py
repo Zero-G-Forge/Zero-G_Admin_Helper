@@ -10,6 +10,7 @@
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QLabel, QTreeWidget, QTreeWidgetItem, QTreeWidgetItemIterator, QLineEdit
 
+from features.pda_editor.pda_data import search_matches
 from features.pda_editor.pda_tags import plain_text, tags_to_html
 
 # endregion
@@ -40,6 +41,10 @@ class ChapterTree(QTreeWidget):
     def __init__(self, names, parent=None):
         super().__init__(parent)
         self.names = names
+
+        ## Chapter key -> the lowercase text to search.
+        ## PdaView fills it.
+        self.index = {}
 
         ## The tree shows our labels, not a column header.
         self.setHeaderHidden(True)
@@ -205,7 +210,15 @@ class ChapterTree(QTreeWidget):
                 if chapter is None:
                     continue
                 title = chapter.data(0, Qt.ItemDataRole.AccessibleTextRole) or ""
-                show = (not needle) or needle in title.lower()
+
+                ## The title, the key and everything the chapter says, all in one text. Every word must be in it.
+                node = chapter.data(0, NODE)
+                key = ""
+                if isinstance(node, dict):
+                    key = str(node.get("ChapterTitle") or "")
+                text = title + " " + key + " "
+                text += self.index.get(key, "")
+                show = search_matches(text, needle)
                 chapter.setHidden(not show)
                 if show:
                     any_shown = True
@@ -215,6 +228,7 @@ class ChapterTree(QTreeWidget):
         """A search box already wired to filter(). Lesson 8 will place it above the tree."""
         box = QLineEdit(parent)
         box.setPlaceholderText("Filter chapters")
+        box.setToolTip("Type words. A chapter shows when every word is in its title, its pda_ key or any text in it.")
         box.textChanged.connect(self.filter)
         return box
 

@@ -12,6 +12,7 @@
 ## A CSV tab shows the PDA.csv text next to the open file.
 ## SAVE writes a changed CSV too, on this PC only.
 ## A finished English text box in the form is copied into the CSV text, in memory, until SAVE.
+## The chapter search finds words in a chapter's text, not only its title, and needs every word.
 ## The file dropdown keeps the chosen file name visible after you pick one.
 ## ==========================================
 
@@ -45,7 +46,7 @@ from features.pda_editor.pda_yaml_highlighter import PdaCsvHighlighter, PdaYamlH
 
 ## VIEW tab: the splitter with the chapter tree and the field form.
 from features.pda_editor.mission_editor import MissionEditor
-from features.pda_editor.pda_data import (csv_names, load_csv, load_yaml, write_csv_field, write_yaml_field, yaml_key_line)
+from features.pda_editor.pda_data import (csv_names, load_csv, load_yaml, search_matches, write_csv_field, write_yaml_field, yaml_key_line)
 from features.pda_editor.pda_view import PdaView
 
 ## Qt calls that may return None, wrapped once.
@@ -183,6 +184,7 @@ class PdaEditorPage(EditorActions, QWidget):
         self.txt_chapter_search.setObjectName("EcfSearchBox")
         self.txt_chapter_search.setPlaceholderText("Search chapters")
         self.txt_chapter_search.setClearButtonEnabled(True)
+        self.txt_chapter_search.setToolTip("Type words. A chapter shows when every word is in its title, its pda_ key or any text in it.")
         self.txt_chapter_search.textChanged.connect(self._filter_chapters)
         chapters_layout.addWidget(self.txt_chapter_search)
         self.lst_chapters = QListWidget()
@@ -433,12 +435,16 @@ class PdaEditorPage(EditorActions, QWidget):
     def _filter_chapters(self, search_text):
         """Hides chapters that don't contain the search text (upper/lower case doesn't matter)."""
         search_text = search_text.strip().lower()
+        index = self.pda_view.tree.index
         for row in range(self.lst_chapters.count()):
             chapter_item = not_none(self.lst_chapters.item(row))
 
-            ## Search finds a chapter by its name or by its pda_ id.
-            searchable_text = (chapter_item.text() + " " + chapter_item.toolTip()).lower()
-            chapter_item.setHidden(bool(search_text) and search_text not in searchable_text)
+            ## Search finds a chapter by its name, its pda_ id, or any text in it, its tasks and its actions.
+            key = chapter_item.toolTip()
+            searchable_text = chapter_item.text() + " " + key
+            searchable_text += " " + index.get(key, "")
+            found = search_matches(searchable_text, search_text)
+            chapter_item.setHidden(not found)
 
     def _read_pda_names(self):
         """Reads PDA.csv from the local folder into {text id: English name}. Empty if it's missing."""
@@ -482,6 +488,9 @@ class PdaEditorPage(EditorActions, QWidget):
             if isinstance(data, dict):
                 chapters = data.get("Chapters") or []
         self.pda_view.set_data(names, chapters)
+
+        ## The list was filled before the VIEW built its search text, so apply the typed search again.
+        self._filter_chapters(self.txt_chapter_search.text())
 
     def _on_yaml_field_edited(self, path, field, value):
         """Copy a VIEW edit into the CODE tab YAML. CSV and other files are left alone. Nothing is saved to disk here; SAVE still uses the existing

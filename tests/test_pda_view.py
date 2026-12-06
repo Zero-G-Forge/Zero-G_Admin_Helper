@@ -5,6 +5,7 @@
 ## A typed field is sent out with its YAML path.
 ## Clicking a key box is sent out with its YAML path and the key.
 ## A finished text edit updates the names and tree titles, and is sent out with its key.
+## The tree filter finds words inside a chapter, its tasks and its actions, not only the title.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -299,5 +300,46 @@ def test_set_text_updates_names_and_tree(qapp):
     second = child_item(view.tree, 0, 1)
     assert second.data(0, role) == "Beta 2"
     assert got == []
+
+# endregion
+
+
+# region Search
+
+def search_view():
+    """Alpha has a task with a message, Beta has nothing."""
+    names = {"pda_a": "Alpha", "pda_b": "Beta", "pda_m": "Hello there"}
+    notify = {"Notify": "high;5|pda_m"}
+    chapters = [
+        {"ChapterTitle": "pda_a", "Category": "FAQ",
+         "Tasks": [{"TaskTitle": "pda_t", "Actions": [notify]}]},
+        {"ChapterTitle": "pda_b", "Category": "FAQ"},
+    ]
+    return PdaView(names, chapters)
+
+
+def test_the_filter_finds_text_inside_tasks_and_actions(qapp):
+    view = search_view()
+    view.filter_box.setText("hello there")
+    assert not child_item(view.tree, 0, 0).isHidden()
+    assert child_item(view.tree, 0, 1).isHidden()
+    view.filter_box.setText("pda_m")
+    assert child_item(view.tree, 0, 1).isHidden()
+
+
+def test_set_text_makes_the_new_words_searchable(qapp):
+    view = search_view()
+    view.set_text("pda_b", "Zebra crossing")
+    view.filter_box.setText("zebra")
+    assert child_item(view.tree, 0, 0).isHidden()
+    assert not child_item(view.tree, 0, 1).isHidden()
+
+
+def test_set_data_keeps_the_typed_filter(qapp):
+    view = search_view()
+    view.filter_box.setText("beta")
+    view.set_data(view.names, view.chapters)
+    assert child_item(view.tree, 0, 0).isHidden()
+    assert not child_item(view.tree, 0, 1).isHidden()
 
 # endregion

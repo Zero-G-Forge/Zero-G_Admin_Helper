@@ -12,7 +12,7 @@
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QSplitter, QVBoxLayout, QWidget
 
-from features.pda_editor.pda_data import TITLE_KEYS
+from features.pda_editor.pda_data import TITLE_KEYS, chapter_index
 from features.pda_editor.pda_form import NodeForm
 from features.pda_editor.pda_tree import NODE, ChapterTree
 
@@ -67,6 +67,7 @@ class PdaView(QWidget):
         self.chapters = chapters or []
         if chapters:
             self.tree.fill(chapters)
+        self.reindex()
 
     def set_data(self, names, chapters):
         """Load a new names map and chapter list, and clear the form."""
@@ -74,7 +75,16 @@ class PdaView(QWidget):
         self.chapters = chapters or []
         self.tree.names = self.names
         self.tree.fill(self.chapters)
+        self.reindex()
+
+        ## A search typed before the file opened still applies.
+        self.tree.filter(self.filter_box.text())
         self.form.clear()
+
+    def reindex(self):
+        """Rebuild the text each chapter is searched by, after the names or the chapters changed."""
+        names = self.names
+        self.tree.index = chapter_index(self.chapters, names)
 
     def _picked(self, item, previous):
         """Show the selected chapter, task, or action. A category row, or no selection, clears the form."""
@@ -123,6 +133,7 @@ class PdaView(QWidget):
         else:
             self.names.pop(key, None)
         self.tree.retitle(key)
+        self.reindex()
 
     def _on_text_edited(self, key, text):
         """A form box was finished: update here, then tell the page."""

@@ -8,6 +8,8 @@
 ##   write_yaml_field(text, path, field, value)  ->  new text
 ##   write_csv_field(text, key, value)  ->  new text
 ##   yaml_key_line(text, path, field, key) -> line number
+##   chapter_index(chapters, names)  ->  {chapter key: search text}
+##   search_matches(text, query)  ->  True if every word is in it
 ## ==========================================
 
 # region Imports
@@ -18,6 +20,9 @@ import json
 import re
 
 import yaml
+
+## Removes the colour tags, so a search sees plain words.
+from features.pda_editor.pda_tags import plain_text
 
 # endregion
 
@@ -109,6 +114,56 @@ def write_csv_field(text, key, value):
         first, last = match.span(3)
         new_row = row_text[:first] + cell + row_text[last:]
     return "".join(lines[:start] + [new_row] + lines[end:])
+
+
+# endregion
+
+
+# region Search
+
+def node_strings(node):
+    """Every text inside a chapter, task or action: its own string fields, and everything in the tasks and actions under it."""
+    found = []
+    if isinstance(node, dict):
+        for value in node.values():
+            found.extend(node_strings(value))
+    elif isinstance(node, list):
+        for value in node:
+            found.extend(node_strings(value))
+    elif isinstance(node, str):
+        found.append(node)
+    return found
+
+
+def chapter_search_text(chapter, names):
+    """One lowercase text to search for a chapter. It holds every string in the chapter, its tasks and its actions, including each pda_ key, and the
+    English text of every key (colour tags removed). A notify string such as high;12|pda_x is split on the bars, so its keys count."""
+    words = []
+    for text in node_strings(chapter):
+        words.append(text)
+        for part in text.split("|"):
+            if part in names:
+                words.append(plain_text(names[part]))
+    return " ".join(words).lower()
+
+
+def chapter_index(chapters, names):
+    """{ChapterTitle key: search text} for every chapter."""
+    index = {}
+    for chapter in chapters:
+        if not isinstance(chapter, dict):
+            continue
+        key = chapter.get("ChapterTitle")
+        if isinstance(key, str):
+            index[key] = chapter_search_text(chapter, names)
+    return index
+
+
+def search_matches(text, query):
+    """True when every word of the query is somewhere in the text, ignoring upper and lower case. An empty query matches everything."""
+    lowered = text.lower()
+    words = query.lower().split()
+    return all(word in lowered for word in words)
 
 # endregion
 

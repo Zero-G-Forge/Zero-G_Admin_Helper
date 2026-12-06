@@ -2,6 +2,7 @@
 ## TEST: tests/test_pda_tree.py
 ## DESCRIPTION: Checks that ChapterTree groups chapters by Category, uses in-game tab names and order, colours titles, and adds a (Group) prefix.
 ## retitle redraws the rows that use a key whose English text changed.
+## filter also looks at the chapter's search index and key, and needs every word.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -400,5 +401,43 @@ def test_retitle_leaves_other_rows_alone(qapp):
     role = Qt.ItemDataRole.AccessibleTextRole
     assert child_item(tree, 0, 0).data(0, role) == "Alpha 2"
     assert child_item(tree, 0, 1).data(0, role) == "Beta"
+
+# endregion
+
+
+# region Filter text
+
+def two_chapter_tree():
+    """Alpha and Beta, with an index for each."""
+    names = {"pda_a": "Alpha", "pda_b": "Beta"}
+    tree = ChapterTree(names)
+    tree.fill([{"ChapterTitle": "pda_a", "Category": "FAQ"}, {"ChapterTitle": "pda_b", "Category": "FAQ"}])
+    tree.index = {"pda_a": "alpha hello world", "pda_b": "beta"}
+    return tree
+
+
+def test_filter_finds_text_from_the_index(qapp):
+    tree = two_chapter_tree()
+    tree.filter("hello")
+    assert not child_item(tree, 0, 0).isHidden()
+    assert child_item(tree, 0, 1).isHidden()
+
+
+def test_filter_needs_every_word(qapp):
+    tree = two_chapter_tree()
+    tree.filter("world alpha")
+    assert not child_item(tree, 0, 0).isHidden()
+    tree.filter("alpha zzz")
+    assert child_item(tree, 0, 0).isHidden()
+    assert child_item(tree, 0, 1).isHidden()
+    tree.filter("")
+    assert not child_item(tree, 0, 1).isHidden()
+
+
+def test_filter_finds_a_chapter_by_its_key(qapp):
+    tree = two_chapter_tree()
+    tree.filter("pda_b")
+    assert child_item(tree, 0, 0).isHidden()
+    assert not child_item(tree, 0, 1).isHidden()
 
 # endregion
