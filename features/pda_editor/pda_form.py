@@ -14,17 +14,19 @@
 ## Rewards opens up too: each reward is a numbered row with its Type dropdown, Count and Meta spin boxes, Item box and Faction list.
 ## Ops lists, such as OnCompletePlayfieldOps, open up too. Each Ops string splits into its named parts; a change joins the string back together.
 ## ChapterActivation opens up into its Checks, and plain lists such as RewardedChapters, Names, and Types into one type-in box per item.
+## Guiding is a dropdown, and StatChange splits into Stat, Sign, and Value rows. A Name under a Check such as WindowOpened suggests the known names.
 ## ==========================================
 
 # region Imports
 
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtWidgets import QComboBox, QGridLayout, QLabel, QLineEdit, QPlainTextEdit, QScrollArea, QSizePolicy, QSpinBox, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import (QComboBox, QCompleter, QGridLayout, QLabel, QLineEdit, QPlainTextEdit, QScrollArea, QSizePolicy, QSpinBox, QVBoxLayout,
+                             QWidget)
 
-from features.pda_editor.pda_choices import (BLOCK_FIELDS, CONTEXT_CHOICES, FIELD_CHOICES, KEY_LIST_FIELDS, NOTIFY_DURATION_RANGE, NUMBER_FIELDS, YES_NO,
-                                             choice_text, int_value, spin_range)
+from features.pda_editor.pda_choices import (BLOCK_FIELDS, CONTEXT_CHOICES, FIELD_CHOICES, KEY_LIST_FIELDS, NAME_SUGGESTIONS, NOTIFY_DURATION_RANGE,
+                                             NUMBER_FIELDS, PLAYER_STATS, STAT_SIGNS, YES_NO, choice_text, int_value, spin_range)
 
-from features.pda_editor.pda_ops import OPS_FIELDS, join_op, op_choices, op_labels, parse_op, set_op_part
+from features.pda_editor.pda_ops import OPS_FIELDS, join_op, join_stat, op_choices, op_labels, parse_op, parse_stat, set_op_part
 from features.pda_editor.pda_tags import (tags_to_html)
 from features.shared.clickable_label import (ClickableLabel)
 
@@ -410,6 +412,11 @@ class NodeForm(QScrollArea):
             self.add_op_rows(node, steps, label, value, indent)
             return
 
+        ## A StatChange condition inside a block, such as a ChapterActivation Check, splits into its parts too.
+        if label == "StatChange" and parse_stat(value) is not None:
+            self.add_stat_rows(node, steps, label, value, indent)
+            return
+
         ## A chapter or task key in a list such as RewardedChapters: the key itself is typed in, and the English title shows as a tooltip.
         if parent in KEY_LIST_FIELDS and isinstance(value, str):
             edit = value_edit(value)
@@ -453,6 +460,7 @@ class NodeForm(QScrollArea):
             self.add_row(field, self.text_row(value, names[value]), key=value, indent=indent)
         elif isinstance(value, str):
             edit = value_edit(value)
+            self._suggest_names(edit, node, steps, parent)
 
             def apply_edit(edit=edit):
                 self._apply_sub(node, steps, edit.text())
@@ -489,6 +497,38 @@ class NodeForm(QScrollArea):
 
                     widget.editingFinished.connect(apply_edit)
                 self.add_row(("#" + str(group + 1) + " " if many else "") + name, widget, indent=indent + 1)
+
+    def add_stat_rows(self, node, steps, label, value, indent):
+        """A StatChange condition, such as Food < 100: a title row, then Stat and Sign dropdowns and a Value box. A change joins it back together."""
+        stat, sign, number = parse_stat(value) or ("", "", "")
+        self.add_row(label, value_label(""), indent=indent)
+        stat_box = value_choice(PLAYER_STATS, stat)
+        sign_box = value_choice(STAT_SIGNS, sign)
+        number_box = value_edit(number)
+
+        def apply(unused="", stat_box=stat_box, sign_box=sign_box, number_box=number_box):
+            self._apply_sub(node, steps, join_stat(stat_box.currentText(), sign_box.currentText(), number_box.text().strip()))
+
+        stat_box.currentTextChanged.connect(apply)
+        sign_box.currentTextChanged.connect(apply)
+        number_box.editingFinished.connect(apply)
+        self.add_row("Stat", stat_box, indent=indent + 1)
+        self.add_row("Sign", sign_box, indent=indent + 1)
+        self.add_row("Value", number_box, indent=indent + 1)
+
+    def _suggest_names(self, edit, node, steps, parent):
+        """Offer the known names while typing a Name, when its Check has a built-in list, such as WindowOpened. Any name can still be typed."""
+        if parent != "Names" or len(steps) < 2:
+            return
+        holder = node
+        for step in steps[:-2]:
+            holder = holder[step]
+        check = holder.get("Check") if isinstance(holder, dict) else None
+        names = NAME_SUGGESTIONS.get(str(check))
+        if names:
+            completer = QCompleter(list(names), edit)
+            completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+            edit.setCompleter(completer)
 
     def _apply_op(self, node, steps, group, index, text):
         """Change one part of the Ops string now in the node, join it back, and pass it on like any value inside a block."""
@@ -582,6 +622,11 @@ class NodeForm(QScrollArea):
                 ## Blocks such as RepeatConditions open up into indented rows. Other blocks and lists, such as Tasks, are still skipped.
                 if field in BLOCK_FIELDS or field in OPS_FIELDS:
                     self.add_block_rows(node, [field], field, value, names, 0)
+                continue
+
+            ## A StatChange condition splits into Stat, Sign, and Value rows. Its change goes out as sub_edited, like a value inside a block.
+            if field == "StatChange" and parse_stat(value) is not None:
+                self.add_stat_rows(node, [field], field, value, 0)
                 continue
 
             ## New: notify strings get their own Display/Duration/Message rows.

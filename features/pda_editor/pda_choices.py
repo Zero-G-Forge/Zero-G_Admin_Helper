@@ -7,6 +7,7 @@
 ## means something different inside one block, such as Type inside OnCompleteSignal.
 ## Rewards is a block too, with REWARD_TYPES as the dropdown for its Type.
 ## ChapterActivation and the plain lists, such as RewardedChapters and Names, open up too. KEY_LIST_FIELDS hold chapter or task keys.
+## NAME_SUGGESTIONS are the eWPDA built-in Names lists for a few Checks, offered while typing a Name. They are hints, not limits.
 ## ==========================================
 
 # region Lists
@@ -91,6 +92,27 @@ SIGNAL_TYPES = ("On", "Off", "OnOff")
 ## A Rewards item Type. eWPDA guide page 22. Reputation and ReputationTarget also have a Faction list. An item reward has Item, Count and Meta instead.
 REWARD_TYPES = ("XP", "UP", "LevelIncrease", "LevelTarget", "Reputation", "ReputationTarget", "DropBox")
 
+## How the waypoint behaves. eWPDA guide page 35: Waypoint stays until it triggers (the ChapterActivation default), and WaypointDiscard is removed on
+## approach (the Action default).
+GUIDING = ("Waypoint", "WaypointDiscard")
+
+## eWPDA guide page 26: the signs a StatChange condition can use, such as Food < 100.
+STAT_SIGNS = ("<", "<=", ">", ">=", "==", "!=")
+
+## eWPDA guide page 28: the built-in suggestion lists. PLAYER_STATS also fills the StatChange stat dropdown.
+WINDOWS = ("BlueprintLibrary", "ConsoleNew", "ControlPanel", "CreateOffer", "Creative", "Factions", "ItemGenerator", "Map", "GalaxyMap", "SystemMap",
+           "Marketplace", "Pda", "Player", "Registry", "StarMap", "TechTree", "VesselStatistics", "ATM", "Constructor", "Container", "FoodProcessor",
+           "FuelTank", "O2Tank", "RecursiveConstructor", "ArmorLocker", "RepairStation", "Furnace", "FridgeT1", "FridgeT2", "DifficultySettings",
+           "PlayerSetup", "SignEdit", "EscapePod", "TraderNPC", "[Fuel]", "[Oxygen]", "Logistics", "StationInterface")
+PLAYER_STATS = ("Health", "Food", "Oxygen", "ArmorO2", "Radiation", "Temperature")
+NAME_SUGGESTIONS = {
+    "WindowOpened": WINDOWS,
+    "WindowClosed": WINDOWS,
+    "DayNightChange": ("Sunrise", "Sunset"),
+    "PlayerStatChanged": PLAYER_STATS,
+    "SubjectKilled": ("Animal", "Enemy"),
+}
+
 ## Yes/no fields in PDA.yaml.
 YES_NO = ("true", "false")
 
@@ -107,6 +129,10 @@ YES_NO_FIELDS = (
     "IsOptional",
     "IsOrdered",
     "AllowManualCompletion",
+
+    ## eWPDA guide page 35: true means every name or type in the list must count.
+    "NeedAllNames",
+    "NeedAllTypes",
 )
 
 # endregion
@@ -215,6 +241,7 @@ FIELD_CHOICES = {
     "Required": NEED_ONE_OR_ALL,
     "NamesRequired": NEED_ONE_OR_ALL,
     "Check": CHECKS,
+    "Guiding": GUIDING,
 }
 
 for _name in YES_NO_FIELDS:

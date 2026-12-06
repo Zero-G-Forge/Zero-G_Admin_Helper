@@ -12,6 +12,7 @@
 ## A VIEW edit inside a block, such as RepeatConditions > NumRepeats, changes just that line in the CODE tab. VIEW is read from the CODE tab text.
 ## A reward Count edit changes just that line too, and so does an Ops part edit, which keeps the quotes.
 ## So does a Names item inside ChapterActivation.
+## A StatChange Sign change rewrites just the StatChange line.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -830,6 +831,28 @@ def test_a_chapter_activation_name_edit_changes_one_yaml_line(tmp_path, qapp):
     assert isinstance(choice, QComboBox)
     choice.setCurrentText("false")
     assert page.code_editor.toPlainText() == ACTIVATION_YAML.replace("ZiraxHomeSystem", "Sol").replace("'true'", "'false'")
+    page.deleteLater()
+
+
+STAT_YAML = ("Chapters:\n  - ChapterTitle: pda_a\n    Category: FAQ\n    StatChange: Food < 100\n    PlayerLevel: 1\n")
+
+
+def test_a_stat_change_edit_changes_one_yaml_line(tmp_path, qapp):
+    folder = write_pda_folder(tmp_path)
+    with open(os.path.join(folder, "PDA.yaml"), "w", encoding="utf-8") as handle:
+        handle.write(STAT_YAML)
+    page = PdaEditorPage()
+    names = page.load_local_folder(folder)
+    page.cmb_file.setCurrentIndex(names.index("PDA.yaml"))
+    tree = page.pda_view.tree
+    tree.setCurrentItem(child_item(tree, 0, 0))
+    form = page.pda_view.form
+    item = form.grid.itemAtPosition(field_row(form, "    Sign"), 1)
+    assert item is not None
+    box = item.widget()
+    assert isinstance(box, QComboBox)
+    box.setCurrentText(">=")
+    assert page.code_editor.toPlainText() == STAT_YAML.replace("Food < 100", "Food >= 100")
     page.deleteLater()
 
 

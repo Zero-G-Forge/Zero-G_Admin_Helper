@@ -13,6 +13,7 @@
 ## Rewards opens up into numbered rewards, each with a Type dropdown and Count spin box.
 ## Ops strings open up into named parts; a change joins the whole string back together.
 ## ChapterActivation opens up into its Checks; RewardedChapters items are key boxes with the English title as a tooltip.
+## Guiding is a dropdown, StatChange splits into Stat, Sign, and Value, and a Name under WindowOpened suggests the known window names.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -37,7 +38,8 @@ from PyQt6.QtGui import QKeyEvent
 
 from PyQt6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QSizePolicy, QSpinBox
 
-from features.pda_editor.pda_choices import ACTIVATABLE, CHECKS, NOTIFY_DURATION_RANGE, PLAYER_LEVEL_RANGE, REWARD_TYPES, SIGNAL_TYPES
+from features.pda_editor.pda_choices import (ACTIVATABLE, CHECKS, GUIDING, NOTIFY_DURATION_RANGE, PLAYER_LEVEL_RANGE, REWARD_TYPES, SIGNAL_TYPES,
+                                             STAT_SIGNS)
 from features.pda_editor.pda_form import NodeForm, TextBox, TextRow
 from features.shared.clickable_label import ClickableLabel
 
@@ -797,6 +799,53 @@ def test_rewarded_chapters_are_key_boxes_with_the_title_as_tooltip(qapp):
     assert edit.toolTip() == "Sea"
     assert cell(form, 3, 1).text() == "Planet"
     assert got == [(["RewardedChapters", 0], "pda_c")]
+
+
+def test_guiding_and_need_all_are_dropdowns(qapp):
+    form = NodeForm()
+    form.show_node({"Guiding": "WaypointDiscard", "NeedAllNames": "true", "NeedAllTypes": False}, {})
+    box = combo(form, 0, 1)
+    assert [box.itemText(i) for i in range(box.count())] == list(GUIDING)
+    assert box.currentText() == "WaypointDiscard"
+    assert combo(form, 1, 1).currentText() == "true"
+    assert combo(form, 2, 1).currentText() == "false"
+
+
+def test_stat_change_splits_into_stat_sign_and_value(qapp):
+    form = NodeForm()
+    got = sub_edits(form)
+    node = {"StatChange": "Food < 100", "ChapterActivation": [{"Check": "PlayerStatChanged", "StatChange": "Health>=5"}]}
+    form.show_node(node, {})
+    assert cell(form, 1, 0).text() == "    Stat"
+    assert combo(form, 1, 1).currentText() == "Food"
+    sign = combo(form, 2, 1)
+    assert [sign.itemText(i) for i in range(sign.count())] == list(STAT_SIGNS)
+    sign.setCurrentText("<=")
+    edit = cell(form, 10, 1)
+    assert isinstance(edit, QLineEdit)
+    assert edit.text() == "5"
+    edit.setText("10")
+    edit.editingFinished.emit()
+    assert node["StatChange"] == "Food <= 100"
+    assert got == [(["StatChange"], "Food <= 100"), (["ChapterActivation", 0, "StatChange"], "Health >= 10")]
+
+
+def test_names_under_window_opened_suggest_window_names(qapp):
+    form = NodeForm()
+    form.show_node({"Check": "WindowOpened", "Names": ["Map"], "ChapterActivation": [{"Check": "NearPoi", "Names": ["Base"]}]}, {})
+    edit = cell(form, 2, 1)
+    assert isinstance(edit, QLineEdit)
+    completer = edit.completer()
+    assert completer is not None
+    model = completer.model()
+    assert model is not None
+    assert "GalaxyMap" in [model.index(row, 0).data() for row in range(model.rowCount())]
+
+    ## NearPoi has no built-in list, so its Name has no suggestions.
+    other = cell(form, 7, 1)
+    assert isinstance(other, QLineEdit)
+    assert other.text() == "Base"
+    assert other.completer() is None
 
 
 def test_an_ops_string_without_a_kind_is_a_type_in_box(qapp):

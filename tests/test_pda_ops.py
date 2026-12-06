@@ -16,7 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from features.pda_editor.pda_choices import VISIBILITY, YES_NO
-from features.pda_editor.pda_ops import OPS_FIELDS, join_op, op_choices, op_labels, parse_op, set_op_part
+from features.pda_editor.pda_ops import OPS_FIELDS, join_op, join_stat, op_choices, op_labels, parse_op, parse_stat, set_op_part
 
 # endregion
 
@@ -98,5 +98,22 @@ def test_ops_fields_cover_each_kind_and_moment():
     assert "OnActivatePlayerOps" in OPS_FIELDS
     assert "OnCompletePdaDataOps" in OPS_FIELDS
     assert len(OPS_FIELDS) == 12
+
+# endregion
+
+
+# region StatChange
+
+def test_stat_change_splits_with_or_without_spaces():
+    assert parse_stat("Food < 100") == ("Food", "<", "100")
+    assert parse_stat("Health>=5") == ("Health", ">=", "5")
+    assert parse_stat("Radiation != 0.5") == ("Radiation", "!=", "0.5")
+    assert join_stat("Food", "<=", "100") == "Food <= 100"
+
+
+def test_text_that_is_not_a_condition_is_not_split():
+    assert parse_stat("Food") is None
+    assert parse_stat("Food = 5") is None
+    assert parse_stat(None) is None
 
 # endregion

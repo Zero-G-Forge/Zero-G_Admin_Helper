@@ -4,11 +4,14 @@
 ## The spaces around each part are kept, so an unchanged part writes back exactly as it was. Part names follow the eWPDA guide pages 22 and 23.
 ## InventoryOp is a list of Item#Count#Meta#Max entries joined by |. Effect is a + or - sign stuck to the effect name.
 ## A part the guide does not name, such as the later SpawnDrone parts, is called Part N. No files are written.
+## A StatChange condition, such as Food < 100, splits into its stat, sign, and number the same way.
 ## ==========================================
 
 # region Imports
 
-from features.pda_editor.pda_choices import VISIBILITY, YES_NO
+import re
+
+from features.pda_editor.pda_choices import STAT_SIGNS, VISIBILITY, YES_NO
 
 # endregion
 
@@ -108,6 +111,24 @@ def op_labels(op):
     names = OP_PARTS.get(op["kind"], ())
     size = max(len(group) for group in op["groups"])
     return [names[i] if i < len(names) else "Part " + str(i + 1) for i in range(size)]
+
+
+def parse_stat(text):
+    """Split a StatChange condition, such as Food < 100, into (stat, sign, number). None if it does not have that shape."""
+    if not isinstance(text, str):
+        return None
+
+    ## The two-character signs come first in the pattern, so <= is not read as < followed by =.
+    signs = "|".join(re.escape(sign) for sign in sorted(STAT_SIGNS, key=len, reverse=True))
+    match = re.fullmatch(r"\s*([^\s<>=!]+)\s*(" + signs + r")\s*(\S+)\s*", text)
+    if match is None:
+        return None
+    return match.group(1), match.group(2), match.group(3)
+
+
+def join_stat(stat, sign, number):
+    """Put a StatChange condition back together, with one space around the sign, as the guide writes it."""
+    return stat + " " + sign + " " + number
 
 
 def op_choices(kind, label, text):

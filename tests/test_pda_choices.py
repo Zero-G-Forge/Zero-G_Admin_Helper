@@ -32,6 +32,9 @@ from features.pda_editor.pda_choices import (
     REPUTATION_LEVEL_RANGE,
     REWARD_TYPES,
     KEY_LIST_FIELDS,
+    GUIDING,
+    NAME_SUGGESTIONS,
+    STAT_SIGNS,
     SIGNAL_TYPES,
     START_DELAY_RANGE,
     VISIBILITY,
@@ -161,5 +164,14 @@ def test_chapter_activation_and_plain_lists_open_up():
     for field in ("ChapterActivation", "RewardedChapters", "PlayfieldTypes", "VisibleOnStartPlayfields", "Names", "Types"):
         assert field in BLOCK_FIELDS
     assert KEY_LIST_FIELDS == ("RewardedChapters", "RewardedChaptersOnSkip", "RewardedTasks")
+
+
+def test_guiding_need_all_and_name_suggestions():
+    assert FIELD_CHOICES["Guiding"] == GUIDING == ("Waypoint", "WaypointDiscard")
+    assert FIELD_CHOICES["NeedAllNames"] == YES_NO
+    assert FIELD_CHOICES["NeedAllTypes"] == YES_NO
+    assert STAT_SIGNS == ("<", "<=", ">", ">=", "==", "!=")
+    assert "StationInterface" in NAME_SUGGESTIONS["WindowOpened"]
+    assert NAME_SUGGESTIONS["DayNightChange"] == ("Sunrise", "Sunset")
 
 # endregion
