@@ -34,6 +34,7 @@ from features.pda_editor.pda_editor_page import PdaEditorPage
 from features.pda_editor.pda_form import TextRow
 from features.pda_editor.pda_yaml_highlighter import PdaCsvHighlighter
 from features.shared.clickable_label import ClickableLabel
+from features.shared import zah_backups
 from features.shared.qt_types import not_none
 from features.pda_editor.pda_view import PdaView
 
@@ -51,6 +52,12 @@ def qapp():
 def yaml_key_choice(monkeypatch):
     """A clicked key box opens a menu, which waits for a mouse click. Unless a test says otherwise, the answer is Show in YAML, as a click always was."""
     monkeypatch.setattr(PdaEditorPage, "_ask_key_target", lambda self: "yaml")
+
+
+@pytest.fixture(autouse=True)
+def backups_in_tmp(tmp_path, monkeypatch):
+    """PDA.csv backups go in backups/ at the ZAH root. Tests use a temporary root, so the real backups/ folder is never touched."""
+    monkeypatch.setattr(zah_backups, "ZAH_ROOT", str(tmp_path))
 
 
 def write_pda_folder(tmp_path):
@@ -580,10 +587,29 @@ def test_save_writes_a_changed_csv_tab(tmp_path, qapp):
 
     ## The downloaded copy is never changed.
     assert saved(folder, "").read_bytes() == CSV_RAW
-    backups = saved(folder, "_backups").parent
+
+    ## The backup is in backups/, mirroring the path of the downloaded copy inside the (test) ZAH root. Nothing goes in _backups.
+    backups = tmp_path / "backups" / "dl" / "scenario" / "Extras" / "PDA"
     assert len(list(backups.glob("PDA.csv.*.bak"))) == 1
+    assert not saved(folder, "_backups").exists()
+    assert list(saved(folder, "_backups").parent.glob("PDA.csv*")) == []
     assert "Saved PDA.csv" in page.lbl_backup.text()
     assert page.csv_original == NEW_TEXT
+    page.deleteLater()
+
+
+def test_csv_saves_keep_only_the_newest_two_backups(tmp_path, qapp):
+    page, folder = open_server_page(tmp_path)
+    for word in ("Two", "Three", "Four", "Five"):
+        page.csv_editor.setPlainText("KEY,English\npda_a," + word + "\n")
+        page.btn_save.click()
+
+    ## The later saves back up the edited copy, in the mirrored _edits folder.
+    edits = tmp_path / "backups" / "dl" / "_edits" / "scenario" / "Extras" / "PDA"
+    kept = sorted(edits.glob("PDA.csv.*.bak"))
+    assert len(kept) == 2
+    texts = [path.read_bytes() for path in kept]
+    assert texts == [b"KEY,English\r\npda_a,Three\r\n", b"KEY,English\r\npda_a,Four\r\n"]
     page.deleteLater()
 
 

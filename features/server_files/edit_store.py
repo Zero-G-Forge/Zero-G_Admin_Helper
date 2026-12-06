@@ -96,17 +96,25 @@ def text_to_bytes(text, newline):
 
 ## SAVE: writes the edited text to the edited copy. If an edited copy already exists, it is copied to _backups first. Returns {"saved": path, "backup":
 ## path or None}. Raises OSError/ValueError on failure.
-def save_edit(folder, entry, text):
+## backup_with, when given, makes the backup instead of _backups: it gets the path of the file to copy and returns the backup path (the PDA.csv save
+## uses zah_backups.backup_copy, which follows Ray's backups/ rule).
+def save_edit(folder, entry, text, backup_with=None):
     target = edit_path(folder, entry)
     if target is None:
         raise ValueError("unsafe path")
     backup = None
     if os.path.isfile(target):
-        backup = backup_file(folder, entry, target)
+        if backup_with is not None:
+            backup = backup_with(target)
+        else:
+            backup = backup_file(folder, entry, target)
     else:
 
         ## First save of this file: remember which downloaded copy the edit started from.
-        backup = backup_file(folder, entry, entry["full"])
+        if backup_with is not None:
+            backup = backup_with(entry["full"])
+        else:
+            backup = backup_file(folder, entry, entry["full"])
         _remember_base(folder, entry, file_sha256(entry["full"]))
     write_text_atomic(target, text, detect_newline(entry["full"]))
     return {"saved": target, "backup": backup}

@@ -35,6 +35,9 @@ from features.dashboard.dashboard_page import make_card, spread_letters
 ## The same edited-copy and backup store that SAVE uses.
 from features.server_files import edit_store
 
+## PDA.csv backups go in backups/ at the ZAH root (Ray's rule), mirroring the file's path, newest 2 kept.
+from features.shared.zah_backups import backup_copy
+
 ## The downloaded server files on this PC (never the local base game).
 from features.server_files.local_files import NO_FILES_TEXT, current_scenario_folder, list_files
 
@@ -692,7 +695,7 @@ class PdaEditorPage(EditorActions, QWidget):
         self._save_csv_tab()
 
     def _save_csv_tab(self):
-        """Write a changed CSV tab as the local edited copy, with a backup of the last one, the same as the YAML. The server is not touched."""
+        """Write a changed CSV tab as the local edited copy, with a backup of the last one in backups/ (newest 2 kept). The server is not touched."""
         try:
             entry = self.csv_entry
             if entry is None or not self.server_folder:
@@ -719,7 +722,9 @@ class PdaEditorPage(EditorActions, QWidget):
                     QMessageBox.StandardButton.No)
                 if answer != QMessageBox.StandardButton.Yes:
                     return
-            result = edit_store.save_edit(self.server_folder, entry, self.csv_bom + text)
+
+            ## The backup of the last copy goes in backups/, not _backups, and only the newest 2 are kept.
+            result = edit_store.save_edit(self.server_folder, entry, self.csv_bom + text, backup_with=backup_copy)
             backup = result["backup"]
             name = "-- (first save)"
             if backup:
