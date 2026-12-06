@@ -19,7 +19,7 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from features.pda_editor.pda_data import (load_csv, load_yaml, write_yaml_field, yaml_key_line, yaml_plain_value)
+from features.pda_editor.pda_data import (csv_names, load_csv, load_yaml, write_csv_field, write_yaml_field, yaml_key_line, yaml_plain_value)
 
 # endregion
 
@@ -258,5 +258,79 @@ def test_yaml_key_line_falls_back_to_first():
     )
     assert yaml_key_line(text, [("ChapterTitle", "missing")], "Description", "pda_x") == 2
     assert yaml_key_line(text, [("ChapterTitle", "pda_a")], "Description", "pda_missing") is None
+
+# endregion
+
+
+# region CSV text
+
+CSV_SAMPLE = (
+    "\ufeffKEY,English,Deutsch\r\n"
+    "# a comment row\r\n"
+    'pda_a,Alpha,"Alpha, de"\r\n'
+    'pda_b,"Beta, two",Beta\r\n'
+    "pda_c,,Gamma\r\n"
+    "pda_d,Delta\r\n"
+    "pda_e\r\n"
+)
+
+
+def test_csv_names_reads_text_and_drops_the_bom():
+    got = csv_names(CSV_SAMPLE)
+
+    ## pda_c has no English, pda_e has no English column, and the # row is a comment, so none of them are listed.
+    assert got == {"pda_a": "Alpha", "pda_b": "Beta, two", "pda_d": "Delta"}
+
+
+def test_csv_names_matches_load_csv(tmp_path):
+    path = tmp_path / "PDA.csv"
+    text = 'KEY,English\npda_a,Alpha\npda_b,"B, b"\n'
+    write_bom(path, text)
+    assert csv_names(path.read_text(encoding="utf-8-sig")) == load_csv(str(path))
+
+
+def test_write_csv_field_changes_only_that_cell():
+    new = write_csv_field(CSV_SAMPLE, "pda_a", "Alpha 2")
+    want = CSV_SAMPLE.replace("pda_a,Alpha", "pda_a,Alpha 2")
+
+    ## The BOM, the CRLF line ends and the quoted German cell are all untouched.
+    assert new == want
+
+
+def test_write_csv_field_quotes_only_when_needed():
+    new = write_csv_field(CSV_SAMPLE, "pda_a", 'Say "hi", ok')
+    assert 'pda_a,"Say ""hi"", ok","Alpha, de"\r\n' in new
+    assert csv_names(new)["pda_a"] == 'Say "hi", ok'
+
+    ## A line break needs quotes too, and survives the trip.
+    new = write_csv_field(CSV_SAMPLE, "pda_a", "one\ntwo")
+    assert csv_names(new)["pda_a"] == "one\ntwo"
+
+    ## A quoted cell that no longer needs quotes loses them.
+    new = write_csv_field(CSV_SAMPLE, "pda_b", "Beta")
+    assert "pda_b,Beta,Beta\r\n" in new
+
+    ## Empty text empties the cell.
+    new = write_csv_field(CSV_SAMPLE, "pda_a", "")
+    assert 'pda_a,,"Alpha, de"\r\n' in new
+
+
+def test_write_csv_field_handles_a_row_with_a_line_break():
+    text = ("KEY,English\r\n" 'pda_a,"line one\nline two"\r\n' "pda_b,Beta\r\n")
+    new = write_csv_field(text, "pda_b", "Bee")
+    assert new == text.replace("pda_b,Beta", "pda_b,Bee")
+    new = write_csv_field(text, "pda_a", "x")
+    assert new == "KEY,English\r\npda_a,x\r\npda_b,Beta\r\n"
+
+
+def test_write_csv_field_adds_a_missing_cell():
+    new = write_csv_field(CSV_SAMPLE, "pda_e", "New")
+    want = CSV_SAMPLE.replace("pda_e\r\n", "pda_e,New\r\n")
+    assert new == want
+
+
+def test_write_csv_field_unknown_key_is_unchanged():
+    new = write_csv_field(CSV_SAMPLE, "pda_zzz", "x")
+    assert new == CSV_SAMPLE
 
 # endregion

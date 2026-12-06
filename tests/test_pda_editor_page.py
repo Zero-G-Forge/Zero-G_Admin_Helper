@@ -5,6 +5,7 @@
 ## Clicking a key box opens PDA.yaml in the CODE tab at that key line.
 ## The file dropdown keeps the chosen file name visible after you pick one.
 ## The MISSION EDITOR button opens a pop-up that reuses the VIEW tree and form. Nothing is written to disk until SAVE.
+## A CSV tab shows PDA.csv. SAVE writes a changed CSV tab as a local edited copy, with a backup.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -28,6 +29,7 @@ from PyQt6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit
 
 from features.pda_editor.mission_editor import MissionEditor
 from features.pda_editor.pda_editor_page import PdaEditorPage
+from features.pda_editor.pda_yaml_highlighter import PdaCsvHighlighter
 from features.shared.clickable_label import ClickableLabel
 from features.shared.qt_types import not_none
 from features.pda_editor.pda_view import PdaView
@@ -54,6 +56,40 @@ def write_pda_folder(tmp_path):
     )
     (folder / "PDA.csv").write_text("KEY,English\npda_a,Alpha\n", encoding="utf-8")
     return str(folder)
+
+
+## The fake scenario: the raw PDA.csv (CRLF, no BOM), the same text with one edit, and the PDA.yaml next to it.
+CSV_RAW = b"KEY,English\r\npda_a,Alpha\r\n"
+NEW_TEXT = "KEY,English\npda_a,Alpha 2\n"
+YAML_TEXT = ("Chapters:\n  - ChapterTitle: pda_a\n    Category: FAQ\n")
+
+
+def saved(folder, where="_edits"):
+    """A PDA.csv of the fake scenario: in _edits, in _backups, or the downloaded copy when where is empty."""
+    path = folder / where / "scenario" / "Extras" / "PDA"
+    return path / "PDA.csv"
+
+
+def open_server_page(tmp_path, raw=CSV_RAW):
+    """A page opened on a fake downloaded scenario folder, so SAVE has somewhere to write. Returns the page and the folder."""
+    folder = tmp_path / "dl"
+    pda = folder / "scenario" / "Extras" / "PDA"
+    pda.mkdir(parents=True)
+    yaml_file = pda / "PDA.yaml"
+    yaml_file.write_text(YAML_TEXT, encoding="utf-8")
+    (pda / "PDA.csv").write_bytes(raw)
+    page = PdaEditorPage()
+    page.server_folder = str(folder)
+    page.cmb_file.blockSignals(True)
+    page.cmb_file.clear()
+    for name in ("PDA.yaml", "PDA.csv"):
+        entry = {"root": "scenario", "label": name, "path": "Extras/PDA/" + name, "full": str(pda / name)}
+        page.cmb_file.addItem(name, entry)
+    page.cmb_file.setCurrentIndex(-1)
+    page.cmb_file.blockSignals(False)
+    page.cmb_file.setEnabled(True)
+    page.cmb_file.setCurrentIndex(0)
+    return page, folder
 
 
 def top_item(tree, row):
@@ -471,5 +507,102 @@ def test_close_hides_the_mission_editor(tmp_path, qapp):
     assert page.mission_editor is dialog
     assert dialog.isVisible()
     close_page(page, qapp)
+
+# endregion
+
+
+# region CSV tab
+
+def test_csv_tab_shows_the_csv_text(tmp_path, qapp):
+    folder = write_pda_folder(tmp_path)
+    page = PdaEditorPage()
+    names = page.load_local_folder(folder)
+    page.cmb_file.setCurrentIndex(names.index("PDA.yaml"))
+    page.view_buttons["csv"].click()
+    assert page.view_stack.currentIndex() == 2
+    assert page.view_buttons["csv"].isChecked()
+    assert page.lbl_view_title is not None
+    assert page.lbl_view_title.text() == "CSV"
+    text = page.csv_editor.toPlainText()
+    assert text == "KEY,English\npda_a,Alpha\n"
+    assert isinstance(page.csv_editor.highlighter, PdaCsvHighlighter)
+    page.deleteLater()
+
+
+def test_csv_tab_is_empty_without_a_csv(tmp_path, qapp):
+    folder = tmp_path / "yaml_only"
+    folder.mkdir()
+    yaml_file = folder / "PDA.yaml"
+    yaml_file.write_text(YAML_TEXT, encoding="utf-8")
+    page = PdaEditorPage()
+    names = page.load_local_folder(str(folder))
+    page.cmb_file.setCurrentIndex(names.index("PDA.yaml"))
+    assert page.csv_editor.toPlainText() == ""
+    assert page.csv_entry is None
+    page.deleteLater()
+
+
+def test_csv_target_follows_the_open_file(tmp_path, qapp):
+    folder = write_pda_folder(tmp_path)
+    page = PdaEditorPage()
+    names = page.load_local_folder(folder)
+    page.cmb_file.setCurrentIndex(names.index("PDA.yaml"))
+    assert page._csv_target() is page.csv_editor
+    page.cmb_file.setCurrentIndex(names.index("PDA.csv"))
+    assert page._csv_target() is page.code_editor
+    page.deleteLater()
+
+
+def test_the_view_names_come_from_the_csv(tmp_path, qapp):
+    page, folder = open_server_page(tmp_path)
+    assert page.pda_view.names == {"pda_a": "Alpha"}
+    assert page.csv_entry is not None
+    assert page.csv_entry["path"] == "Extras/PDA/PDA.csv"
+    page.deleteLater()
+
+
+def test_save_writes_a_changed_csv_tab(tmp_path, qapp):
+    page, folder = open_server_page(tmp_path)
+    page.csv_editor.setPlainText(NEW_TEXT)
+    page.btn_save.click()
+    assert saved(folder).read_bytes() == NEW_TEXT.replace("\n", "\r\n").encode()
+
+    ## The downloaded copy is never changed.
+    assert saved(folder, "").read_bytes() == CSV_RAW
+    backups = saved(folder, "_backups").parent
+    assert len(list(backups.glob("PDA.csv.*.bak"))) == 1
+    assert "Saved PDA.csv" in page.lbl_backup.text()
+    assert page.csv_original == NEW_TEXT
+    page.deleteLater()
+
+
+def test_save_leaves_an_unchanged_csv_alone(tmp_path, qapp):
+    page, folder = open_server_page(tmp_path)
+    page.btn_save.click()
+    assert not saved(folder).exists()
+    page.deleteLater()
+
+
+def test_save_keeps_the_bom_and_line_ends(tmp_path, qapp):
+    raw = b"\xef\xbb\xbfKEY,English\r\npda_a,Alpha\r\n"
+    page, folder = open_server_page(tmp_path, raw)
+    text = page.csv_editor.toPlainText()
+    text = text.replace("Alpha", "Alpha 2")
+    page.csv_editor.setPlainText(text)
+    page.btn_save.click()
+    want = raw.replace(b"Alpha", b"Alpha 2")
+    assert saved(folder).read_bytes() == want
+    page.deleteLater()
+
+
+def test_a_saved_csv_edit_shows_when_reopened(tmp_path, qapp):
+    page, folder = open_server_page(tmp_path)
+    page.csv_editor.setPlainText(NEW_TEXT)
+    page.btn_save.click()
+    page.cmb_file.setCurrentIndex(-1)
+    page.cmb_file.setCurrentIndex(0)
+    assert page.csv_editor.toPlainText() == NEW_TEXT
+    assert page.pda_view.names == {"pda_a": "Alpha 2"}
+    page.deleteLater()
 
 # endregion

@@ -3,14 +3,17 @@
 ## Reads PDA.csv and PDA.yaml from a folder on this computer. utf-8-sig drops the hidden BOM at the start of both files.
 ##
 ##   load_csv(path)  ->  {KEY: English}
+##   csv_names(text)  ->  {KEY: English}, from text in memory
 ##   load_yaml(path)  ->  parsed dict with a Chapters list
 ##   write_yaml_field(text, path, field, value)  ->  new text
+##   write_csv_field(text, key, value)  ->  new text
 ##   yaml_key_line(text, path, field, key) -> line number
 ## ==========================================
 
 # region Imports
 
 import csv
+import io
 import json
 import re
 
@@ -36,6 +39,76 @@ def load_csv(path):
                 continue
             names[key] = english
     return names
+
+
+def csv_names(text):
+    """{KEY: English} from PDA.csv text that is already in memory. Same rules as load_csv. A BOM at the start is dropped."""
+    if text.startswith("\ufeff"):
+        text = text[1:]
+    names = {}
+    rows = csv.DictReader(io.StringIO(text, newline=""))
+    for row in rows:
+        key = (row.get("KEY") or "").strip()
+        english = row.get("English") or ""
+        if not key or key.startswith("#"):
+            continue
+        if not english.strip():
+            continue
+        names[key] = english
+    return names
+
+
+## One CSV cell: either a quoted one, or plain text up to the next comma or line end.
+CSV_CELL = r'(?:"(?:[^"]|"")*"|[^,\r\n]*)'
+
+## The first two cells of a row: KEY, the comma, then English.
+CSV_ROW_START = re.compile("(" + CSV_CELL + ")(,?)(" + CSV_CELL + ")")
+
+
+def csv_cell(value):
+    """One CSV cell for this text. It only gets quote marks when it has to: a comma, a quote mark or a line break inside."""
+    if value == "":
+        return ""
+    if not any(mark in value for mark in ',"\r\n'):
+        return value
+    return '"' + value.replace('"', '""') + '"'
+
+
+def csv_row_span(text, key):
+    """Where the row for a key sits in PDA.csv text: its first line, the line after its last one (a quoted cell can hold a line break), and all the lines.
+    The first two are None if the key is not there."""
+    lines = io.StringIO(text, newline="").readlines()
+    reader = csv.reader(lines)
+    start = 0
+    for row in reader:
+        end = reader.line_num
+        if row and row[0].lstrip("\ufeff") == key:
+            return start, end, lines
+        start = end
+    return None, None, lines
+
+
+def write_csv_field(text, key, value):
+    """Replace the English text of one row in PDA.csv text. Only that cell changes. Every other row and column, the quoting, the BOM and the line ends stay
+    as they are. If the key is not found the text comes back unchanged. Nothing is written to disk."""
+    start, end, lines = csv_row_span(text, key)
+    if start is None or end is None:
+        return text
+    row_text = "".join(lines[start:end])
+    match = CSV_ROW_START.match(row_text)
+    if match is None:
+        return text
+    cell = csv_cell(value)
+    if match.group(2) == "":
+
+        ## A row with only a KEY: add the comma and the cell.
+        stop = match.end(1)
+        new_row = row_text[:stop] + "," + cell
+        new_row += row_text[stop:]
+    else:
+        first, last = match.span(3)
+        new_row = row_text[:first] + cell + row_text[last:]
+    return "".join(lines[:start] + [new_row] + lines[end:])
 
 # endregion
 

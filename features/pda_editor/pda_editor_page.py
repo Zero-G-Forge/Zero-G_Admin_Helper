@@ -9,6 +9,8 @@
 ## (Nov 22, 2026: the file dropdown now lists the .yaml and .csv files in the downloaded PDA folders, through load_server_files. With nothing downloaded it
 ## says how to download them.)
 ## The MISSION EDITOR button opens a pop-up that reuses the VIEW tree and form.
+## A CSV tab shows the PDA.csv text next to the open file.
+## SAVE writes a changed CSV too, on this PC only.
 ## The file dropdown keeps the chosen file name visible after you pick one.
 ## ==========================================
 
@@ -21,24 +23,28 @@ import re
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (QWidget, QFrame, QLabel, QVBoxLayout, QHBoxLayout, QGridLayout,
                              QPushButton, QComboBox, QLineEdit, QListWidget, QListWidgetItem,
-                             QPlainTextEdit, QSizePolicy, QDialog, QStackedWidget, QButtonGroup)
+                             QPlainTextEdit, QSizePolicy, QDialog, QStackedWidget, QButtonGroup, QMessageBox)
 
 ## The card and letter-spacing helpers are shared with the dashboard, so every page looks the same.
 from features.dashboard.dashboard_page import make_card, spread_letters
+
+## The same edited-copy and backup store that SAVE uses.
+from features.server_files import edit_store
 
 ## The downloaded server files on this PC (never the local base game).
 from features.server_files.local_files import NO_FILES_TEXT, current_scenario_folder, list_files
 
 ## VALIDATE, the real Changes Preview and SAVE (backup first), shared by both editors.
-from features.shared.editor_actions import EditorActions
+from features.shared.edit_tools import format_problems, has_errors, validate_text
+from features.shared.editor_actions import EditorActions, LOCAL_ONLY_TEXT
 
 ## The same code editor as the ECF Editor (line numbers, current line, brace matching), with YAML colours.
 from features.ecf_editor.ecf_code_editor import EcfCodeEditor
-from features.pda_editor.pda_yaml_highlighter import PdaYamlHighlighter
+from features.pda_editor.pda_yaml_highlighter import PdaCsvHighlighter, PdaYamlHighlighter
 
 ## VIEW tab: the splitter with the chapter tree and the field form.
 from features.pda_editor.mission_editor import MissionEditor
-from features.pda_editor.pda_data import (load_csv, load_yaml, write_yaml_field, yaml_key_line)
+from features.pda_editor.pda_data import (csv_names, load_csv, load_yaml, write_yaml_field, yaml_key_line)
 from features.pda_editor.pda_view import PdaView
 
 ## Qt calls that may return None, wrapped once.
@@ -68,7 +74,7 @@ PDA_TEXT_FILE = "PDA.csv"
 STYLE_TAG_PATTERN = re.compile(r"\[/?[a-z]\]|\[[0-9a-fA-F]{6}\]|\[-\]")
 
 ## The two ways to look at the file: (key, tab text, card title).
-VIEW_TABS = [("view", "VIEW", "VIEW"), ("code", "CODE", "CODE")]
+VIEW_TABS = [("view", "VIEW", "VIEW"), ("code", "CODE", "CODE"), ("csv", "CSV", "CSV")]
 
 # endregion
 
@@ -90,6 +96,12 @@ class PdaEditorPage(EditorActions, QWidget):
         ## The picked file: its server entry ({"root", "path", "full", "label"}) and the text it had when opened.
         self.current_entry = None
         self.original_text = ""
+
+        ## PDA.csv next to the open file: its server entry (or None), and the text it had when it was opened or last saved. The text itself lives in
+        ## csv_editor. Qt drops the hidden BOM from an editor, so csv_bom keeps it aside for SAVE.
+        self.csv_entry = None
+        self.csv_original = ""
+        self.csv_bom = ""
 
         ## The Mission Editor pop-up, created the first time the button is used.
         self.mission_editor = None
@@ -190,6 +202,13 @@ class PdaEditorPage(EditorActions, QWidget):
         self.code_editor.show_line_outline = False
         code_layout.addWidget(self.code_editor, stretch=1)
 
+        ## The PDA.csv text, editable like the YAML. It stays a local copy until SAVE.
+        csv_card, csv_layout = make_card("CSV")
+        self.csv_editor = EcfCodeEditor(highlighter_class=PdaCsvHighlighter)
+        self.csv_editor.show_line_outline = False
+        self.csv_editor.setPlaceholderText("Pick a file to see its PDA.csv.")
+        csv_layout.addWidget(self.csv_editor, stretch=1)
+
         # endregion
 
         # region Views
@@ -232,6 +251,9 @@ class PdaEditorPage(EditorActions, QWidget):
         code_row.addWidget(chapters_card, 3)
         code_row.addWidget(code_card, 10)
         self.view_stack.addWidget(code_page)
+
+        ## Page 2 is CSV, in the same order as VIEW_TABS.
+        self.view_stack.addWidget(csv_card)
 
         view_layout.addWidget(self.view_stack, stretch=1)
         page_grid.addWidget(view_card, 1, 0, 1, 2)
@@ -372,6 +394,9 @@ class PdaEditorPage(EditorActions, QWidget):
         ## Shows the saved edit instead, if there is one (EditorActions); chapters follow the shown text.
         file_text = self._after_file_opened()
         self._fill_chapters(file_text)
+
+        ## The CSV tab follows the open file's folder. It has to be ready before the VIEW reads its names.
+        self._load_csv_tab(os.path.dirname(file_path))
         self._fill_view(file_path)
         self.btn_mission.setEnabled(True)
 
@@ -439,7 +464,8 @@ class PdaEditorPage(EditorActions, QWidget):
         csv_path = os.path.join(folder, PDA_TEXT_FILE)
         if os.path.isfile(csv_path):
             try:
-                names = load_csv(csv_path)
+                target = self._csv_target()
+                names = csv_names(target.toPlainText())
             except OSError:
                 names = {}
         yaml_path = file_path
@@ -527,6 +553,102 @@ class PdaEditorPage(EditorActions, QWidget):
         self.code_editor.setTextCursor(cursor)
         not_none(self.code_editor.verticalScrollBar()).setValue(max(0, line_number - 2))
         self.code_editor.setFocus()
+
+    # endregion
+
+    # region CSV
+
+    def _csv_target(self):
+        """The editor that holds the PDA.csv text. It is the CODE editor when PDA.csv itself is the open file, otherwise the CSV tab."""
+        entry = self.current_entry or {}
+        name = str(entry.get("path") or "").replace("\\", "/")
+        name = name.split("/")[-1].lower()
+        if name == PDA_TEXT_FILE.lower():
+            return self.code_editor
+        return self.csv_editor
+
+    def _find_entry(self, full_path):
+        """The file dropdown entry for a local path, or None. A local folder has no entries."""
+        want = os.path.normpath(full_path)
+        for index in range(self.cmb_file.count()):
+            data = self.cmb_file.itemData(index)
+            if not isinstance(data, dict):
+                continue
+            have = str(data.get("full") or "")
+            if os.path.normpath(have) == want:
+                return data
+        return None
+
+    def _load_csv_tab(self, folder):
+        """Fill the CSV tab with the PDA.csv in that folder. A saved edit is shown instead of the downloaded copy, the same as the CODE tab. Nothing is
+        written."""
+        csv_path = os.path.join(folder, PDA_TEXT_FILE)
+        self.csv_entry = self._find_entry(csv_path)
+        text = ""
+        try:
+            if self.csv_entry and self.server_folder:
+                text, unused = edit_store.load_editor_text(self.server_folder, self.csv_entry)
+            elif os.path.isfile(csv_path):
+                text = edit_store.read_text(csv_path)
+        except OSError:
+            text = ""
+
+        ## Keep the BOM aside, and show the text without it.
+        if text.startswith("\ufeff"):
+            self.csv_bom = "\ufeff"
+        else:
+            self.csv_bom = ""
+        text = text[len(self.csv_bom):]
+        self.csv_editor.load_text(text)
+        self.csv_original = text
+        self.csv_editor.setPlaceholderText("No PDA.csv next to this file.")
+
+    def _on_save_clicked(self):
+        """SAVE as before for the open file, then the CSV tab too when it has changes."""
+        super()._on_save_clicked()
+        self._save_csv_tab()
+
+    def _save_csv_tab(self):
+        """Write a changed CSV tab as the local edited copy, with a backup of the last one, the same as the YAML. The server is not touched."""
+        try:
+            entry = self.csv_entry
+            if entry is None or not self.server_folder:
+                return
+            if not entry.get("root"):
+                return
+
+            ## When PDA.csv is the open file, SAVE already wrote the CODE editor. Nothing more to do.
+            if self._csv_target() is self.code_editor:
+                return
+            text = self.csv_editor.toPlainText()
+            if text == self.csv_original:
+                return
+            problems = validate_text(PDA_TEXT_FILE, text)
+            if has_errors(problems):
+                first = format_problems(problems[:1])[0]
+                answer = QMessageBox.question(
+                    self, "Save PDA.csv with errors?",
+                    "VALIDATE found errors in PDA.csv.\n"
+                    "First: " + first + "\n\n"
+                    "Save the local copy anyway?",
+                    QMessageBox.StandardButton.Yes
+                    | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.No)
+                if answer != QMessageBox.StandardButton.Yes:
+                    return
+            result = edit_store.save_edit(self.server_folder, entry, self.csv_bom + text)
+            backup = result["backup"]
+            name = "-- (first save)"
+            if backup:
+                name = os.path.basename(backup)
+            gap = "     |     "
+            self.lbl_backup.setText("Backup:  " + name + gap + "Saved " + PDA_TEXT_FILE + gap + LOCAL_ONLY_TEXT)
+            print("[SUCCESS] PdaEditorPage: Saved edit of " + entry["root"] + "/" + entry["path"])
+            self.csv_original = text
+            self.csv_editor.set_baseline(text)
+        except Exception as e:
+            print("[ERROR] PdaEditorPage: CSV save failed: " + str(e))
+            QMessageBox.warning(self, "Save failed", "PDA.csv could not be saved. Details are in the terminal.")
 
     # endregion
 

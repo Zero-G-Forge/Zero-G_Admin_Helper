@@ -3,6 +3,7 @@
 ## Colour rules for Empyrion PDA files (PDA.yaml), used by the PDA Editor's code view.
 ## Same colours as the ECF editor so both editors look alike:
 ##   keys (ChapterTitle:), list dashes (-), 'text', numbers, true/false, pda_ text ids and # comments.
+## PdaCsvHighlighter does the same for PDA.csv: it colours the KEY column, and # comment rows.
 ## ==========================================
 
 # region Imports
@@ -59,5 +60,28 @@ class PdaYamlHighlighter(QSyntaxHighlighter):
         comment_start = _find_comment_start(text)
         if comment_start >= 0:
             self.setFormat(comment_start, len(text) - comment_start, self.comment_format)
+
+# endregion
+
+
+# region PdaCsvHighlighter Class
+
+class PdaCsvHighlighter(QSyntaxHighlighter):
+    """Colours PDA.csv one line at a time: the KEY column, and # comment rows. Qt calls highlightBlock for every line that changes."""
+
+    def __init__(self, document):
+        super().__init__(document)
+        self.key_format = _make_format("block")
+        self.comment_format = _make_format("comment", italic=True)
+
+    def highlightBlock(self, text: str):
+
+        ## A # row is a comment. Any other row starts with its KEY, up to the first comma.
+        if text.startswith("#"):
+            self.setFormat(0, len(text), self.comment_format)
+            return
+        comma = text.find(",")
+        if comma > 0:
+            self.setFormat(0, comma, self.key_format)
 
 # endregion
