@@ -606,6 +606,26 @@ def test_save_writes_a_changed_csv_tab(tmp_path, qapp):
     page.deleteLater()
 
 
+def test_yaml_save_backups_go_in_backups_and_leave_old_backups_alone(tmp_path, qapp):
+    page, folder = open_server_page(tmp_path)
+    old = folder / "_backups" / "scenario" / "Extras" / "PDA" / "PDA.yaml.20200101-000000.bak"
+    old.parent.mkdir(parents=True)
+    old.write_text("keep me", encoding="utf-8")
+    page.code_editor.setPlainText(YAML_TEXT.replace("FAQ", "Tutorial"))
+    page.btn_save.click()
+    first = tmp_path / "backups" / "dl" / "scenario" / "Extras" / "PDA"
+    assert len(list(first.glob("PDA.yaml.*.bak"))) == 1
+    assert old.read_text(encoding="utf-8") == "keep me"
+    for word in ("SoloMission", "JourneyBook", "Tutorial"):
+        page.code_editor.setPlainText(YAML_TEXT.replace("FAQ", word))
+        page.btn_save.click()
+    edits = tmp_path / "backups" / "dl" / "_edits" / "scenario" / "Extras" / "PDA"
+    kept = sorted(edits.glob("PDA.yaml.*.bak"))
+    assert len(kept) == 2
+    assert list((folder / "_backups").rglob("PDA.yaml*.bak")) == [old]
+    page.deleteLater()
+
+
 def test_csv_saves_keep_only_the_newest_two_backups(tmp_path, qapp):
     page, folder = open_server_page(tmp_path)
     for word in ("Two", "Three", "Four", "Five"):

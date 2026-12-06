@@ -4,9 +4,11 @@
 ## The downloaded file is never changed by SAVE, so the Changes Preview can always compare against it:
 ##   data/server_files/<scenario>/<root>/<path>               the downloaded copy (made by the download)
 ##   data/server_files/<scenario>/_edits/<root>/<path>        the edited copy (made by SAVE)
-##   data/server_files/<scenario>/_backups/<root>/<path>.<yyyyMMdd-HHmmss>.bak   the edited copy before each SAVE
+##   backups/<mirrored path>.<yyyyMMdd-HHmmss>.bak   the edited copy before each SAVE (Ray's rule, newest 2 kept)
+##   data/server_files/<scenario>/_backups/<root>/<path>.<yyyyMMdd-HHmmss>.bak   older SAVE backups, left alone; also the downloaded copy after UPLOAD
 ##   data/server_files/<scenario>/_edits/_bases.json          sha256 of the downloaded copy each edit started from
-## Nothing here deletes a file. Writes go to a .part file first and are swapped in with os.replace, so a crash never leaves a half-written copy.
+## Writes go to a .part file first and are swapped in with os.replace, so a crash never leaves a half-written copy. SAVE keeps only the newest 2
+## backups of that file in backups/; older copies of the same file are removed. Existing files in _backups/ are never moved or deleted.
 ## =====================================================================
 
 # region Imports
@@ -17,6 +19,8 @@ import os
 from datetime import datetime
 
 from features.server_files.file_store import local_target_path, load_manifest, save_manifest
+
+from features.shared.zah_backups import backup_copy
 
 # endregion
 
@@ -94,33 +98,29 @@ def text_to_bytes(text, newline):
 
 # region Saving
 
-## SAVE: writes the edited text to the edited copy. If an edited copy already exists, it is copied to _backups first. Returns {"saved": path, "backup":
-## path or None}. Raises OSError/ValueError on failure.
-## backup_with, when given, makes the backup instead of _backups: it gets the path of the file to copy and returns the backup path (the PDA.csv save
-## uses zah_backups.backup_copy, which follows Ray's backups/ rule).
+## SAVE: writes the edited text to the edited copy. If an edited copy already exists, it is copied into backups/ first (Ray's rule, newest 2 kept).
+## Returns {"saved": path, "backup": path or None}. Raises OSError/ValueError on failure.
+## backup_with, when given, makes the backup instead: it gets the path of the file to copy and returns the backup path. The default is
+## zah_backups.backup_copy. Existing files in _backups/ are never moved or deleted; new SAVE backups are not written there.
 def save_edit(folder, entry, text, backup_with=None):
     target = edit_path(folder, entry)
     if target is None:
         raise ValueError("unsafe path")
     backup = None
+    copier = backup_with if backup_with is not None else backup_copy
     if os.path.isfile(target):
-        if backup_with is not None:
-            backup = backup_with(target)
-        else:
-            backup = backup_file(folder, entry, target)
+        backup = copier(target)
     else:
 
         ## First save of this file: remember which downloaded copy the edit started from.
-        if backup_with is not None:
-            backup = backup_with(entry["full"])
-        else:
-            backup = backup_file(folder, entry, entry["full"])
+        backup = copier(entry["full"])
         _remember_base(folder, entry, file_sha256(entry["full"]))
     write_text_atomic(target, text, detect_newline(entry["full"]))
     return {"saved": target, "backup": backup}
 
 
-## Copies a file to _backups/<root>/<path>.<stamp>.bak (a number is added if that name exists). Returns the backup path.
+## Copies a file to _backups/<root>/<path>.<stamp>.bak (a number is added if that name exists). Returns the backup path. Used after a successful UPLOAD
+## to keep the previous downloaded copy. SAVE no longer calls this.
 def backup_file(folder, entry, source_path):
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     base = local_target_path(os.path.join(folder, BACKUPS_FOLDER, entry["root"]), entry["path"] + "." + stamp)

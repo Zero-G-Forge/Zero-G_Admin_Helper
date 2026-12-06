@@ -41,3 +41,27 @@ def test_save_backup_and_download_unchanged(tmp_path):
     assert first['backup'] != second['backup']
     assert b'Mass: 2' in open(second['backup'], 'rb').read()
     assert edit_store.base_sha256(str(tmp_path), entry) == edit_store.file_sha256(str(source))
+
+def test_save_backups_go_in_backups_and_leave_old_backups_alone(tmp_path):
+    source = tmp_path / "scenario" / "Content" / "Config.ecf"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"{ Item\r\n}\r\n")
+    entry = {"root": "scenario", "path": "Content/Config.ecf", "full": str(source)}
+
+    ## An older _backups copy is left alone. New SAVE backups go in backups/, and only the newest 2 of the edited copy are kept.
+    old = tmp_path / "_backups" / "scenario" / "Content" / "Config.ecf.20200101-000000.bak"
+    old.parent.mkdir(parents=True)
+    old.write_bytes(b"keep me")
+    first = edit_store.save_edit(str(tmp_path), entry, "{ Item\n Mass: 1\n}\n")
+    assert first["backup"].startswith(str(tmp_path / "backups" / "scenario" / "Content"))
+    assert os.path.basename(first["backup"]).startswith("Config.ecf.")
+    assert not os.path.samefile(first["backup"], old)
+    for number in (2, 3, 4):
+        edit_store.save_edit(str(tmp_path), entry, "{ Item\n Mass: " + str(number) + "\n}\n")
+    folder = tmp_path / "backups" / "_edits" / "scenario" / "Content"
+    kept = sorted(folder.glob("Config.ecf.*.bak"))
+    assert len(kept) == 2
+    texts = [path.read_bytes() for path in kept]
+    assert b"Mass: 2" in texts[0] and b"Mass: 3" in texts[1]
+    assert old.read_bytes() == b"keep me"
+    assert list((tmp_path / "_backups").rglob("Config.ecf*.bak")) == [old]

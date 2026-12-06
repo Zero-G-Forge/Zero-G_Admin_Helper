@@ -307,6 +307,7 @@ class EditorActions(EditorActionsBase):
                     return
 
             ## _disk_text puts back a hidden BOM the page kept aside (the PDA Editor), so the saved file starts the same way as the downloaded one.
+            ## The previous copy is backed up in backups/ at the ZAH root (Ray's rule), not in _backups/.
             result = edit_store.save_edit(self.server_folder, entry, self._disk_text(text))
             backup_name = os.path.basename(result["backup"]) if result["backup"] else "-- (first save)"
             self.lbl_backup.setText("Backup:  " + backup_name + "     |     Saved " + file_name + "     |     " + LOCAL_ONLY_TEXT)
