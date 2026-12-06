@@ -42,6 +42,9 @@ class MissionEditor(QDialog):
     ## path, steps, value. A value inside a block or a list; the page writes it into the CODE tab YAML.
     yaml_sub_edited = pyqtSignal(list, list, object)
 
+    ## path, steps, action, value. A list item was added or removed.
+    yaml_list_edited = pyqtSignal(list, list, str, object)
+
     def __init__(self, parent=None, names=None, chapters=None, scenario=""):
         super().__init__(parent)
         self.setObjectName("MissionEditor")
@@ -83,6 +86,7 @@ class MissionEditor(QDialog):
         self.pda_view.yaml_key_clicked.connect(self.yaml_key_clicked)
         self.pda_view.csv_text_edited.connect(self.csv_text_edited)
         self.pda_view.yaml_sub_edited.connect(self.yaml_sub_edited)
+        self.pda_view.yaml_list_edited.connect(self.yaml_list_edited)
         root.addWidget(self.pda_view, stretch=1)
 
         ## Footer: unsaved-changes note and a Close button.

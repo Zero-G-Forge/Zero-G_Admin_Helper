@@ -5,6 +5,7 @@
 ## yaml_key_line finds the line of a localisation key in that YAML text.
 ## chapter_index and search_matches build and use the text the chapter search looks in.
 ## write_yaml_sub changes one value inside a block or a list, such as RepeatConditions > NumRepeats, and nothing else.
+## add_yaml_item and remove_yaml_item add or remove one plain list item line and leave the rest of the file as it is.
 ## Run from the app root:
 ##   .venv/bin/python -m pytest
 ##   tests/test_pda_data.py -q
@@ -23,6 +24,7 @@ sys.path.insert(0, ROOT)
 
 from features.pda_editor.pda_data import (chapter_index, chapter_search_text, csv_key_line, csv_names, load_csv, load_yaml, node_strings, search_matches,
                                           write_csv_field, write_yaml_field, write_yaml_sub, yaml_key_line, yaml_plain_value, yaml_scalar)
+from features.pda_editor.pda_data import add_yaml_item, remove_yaml_item
 
 # endregion
 
@@ -517,6 +519,33 @@ def test_yaml_scalar_quotes_only_when_needed():
     assert yaml_scalar("it's", "'x'") == "'it''s'"
     assert yaml_scalar("x", '"y"') == '"x"'
     assert yaml_scalar("") == "''"
+
+
+def test_add_yaml_item_copies_the_quote_style_after_that_item():
+    text = SUB_YAML
+    path = [("ChapterTitle", "pda_a"), ("TaskTitle", "pda_t")]
+    new = add_yaml_item(text, path, ["OnActivatePlayfieldOps", 1], "DevicePower: Relay; Door; false")
+    assert new == text.replace("          - 'DevicePower: Relay; Door; true'\n",
+                               "          - 'DevicePower: Relay; Door; true'\n          - 'DevicePower: Relay; Door; false'\n")
+
+
+def test_add_and_remove_a_plain_item_round_trip():
+    text = "Chapters:\n  - ChapterTitle: pda_a\n    Names:\n      - Alpha  # first\n\n      # note\n    Category: FAQ"
+    path = [("ChapterTitle", "pda_a")]
+    added = add_yaml_item(text, path, ["Names", 0], "Beta")
+    assert added == text.replace("      - Alpha  # first\n", "      - Alpha  # first\n      - Beta\n")
+    assert remove_yaml_item(added, path, ["Names", 1]) == text
+
+    ## The last line of a file may have no newline; the new item still gets its own line.
+    end = "Chapters:\n  - ChapterTitle: pda_a\n    Names:\n      - Alpha"
+    assert add_yaml_item(end, path, ["Names", 0], "Beta") == end + "\n      - Beta"
+
+
+def test_block_items_and_missing_items_are_left_alone():
+    path = [("ChapterTitle", "pda_a")]
+    assert add_yaml_item(SUB_YAML, path, ["Rewards", 0], "x") == SUB_YAML
+    assert remove_yaml_item(SUB_YAML, path, ["Rewards", 0]) == SUB_YAML
+    assert remove_yaml_item(SUB_YAML, path, ["Names", 5]) == SUB_YAML
 
 # endregion
 

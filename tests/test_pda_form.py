@@ -14,6 +14,7 @@
 ## Ops strings open up into named parts; a change joins the whole string back together.
 ## ChapterActivation opens up into its Checks; RewardedChapters items are key boxes with the English title as a tooltip.
 ## Guiding is a dropdown, StatChange splits into Stat, Sign, and Value, and a Name under WindowOpened suggests the known window names.
+## A plain list has + and - buttons: + copies the last item and says list_edited add, - removes an item, but never the last one.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -36,7 +37,7 @@ sys.path.insert(0, ROOT)
 from PyQt6.QtCore import QMimeData, Qt
 from PyQt6.QtGui import QKeyEvent
 
-from PyQt6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QSizePolicy, QSpinBox
+from PyQt6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QPushButton, QSizePolicy, QSpinBox
 
 from features.pda_editor.pda_choices import (ACTIVATABLE, CHECKS, GUIDING, NOTIFY_DURATION_RANGE, PLAYER_LEVEL_RANGE, REWARD_TYPES, SIGNAL_TYPES,
                                              STAT_SIGNS)
@@ -846,6 +847,48 @@ def test_names_under_window_opened_suggest_window_names(qapp):
     assert isinstance(other, QLineEdit)
     assert other.text() == "Base"
     assert other.completer() is None
+
+
+def button(form, row, col):
+    """The + or - button at that grid cell."""
+    item = form.grid.itemAtPosition(row, col)
+    assert item is not None
+    widget = item.widget()
+    assert isinstance(widget, QPushButton)
+    return widget
+
+
+def test_plus_copies_the_last_item_and_minus_removes_one(qapp):
+    form = NodeForm()
+    got = []
+    form.list_edited.connect(lambda node, steps, action, value: got.append((steps, action, value)))
+    node = {"Names": ["Alpha", "Beta"]}
+    form.show_node(node, {})
+    assert button(form, 0, 1).text() == "+"
+    button(form, 0, 1).click()
+    assert node["Names"] == ["Alpha", "Beta", "Beta"]
+    assert form.row == 4
+    assert form.dirty is True
+    button(form, 1, 3).click()
+    assert node["Names"] == ["Beta", "Beta"]
+    assert got == [(["Names", 1], "add", "Beta"), (["Names", 0], "remove", "Alpha")]
+
+
+def test_the_last_item_cannot_be_removed(qapp):
+    form = NodeForm()
+    got = []
+    form.list_edited.connect(lambda node, steps, action, value: got.append(action))
+    node = {"RewardedChapters": ["pda_b"], "Rewards": [{"Type": "XP", "Count": 5}]}
+    form.show_node(node, {})
+    minus = button(form, 1, 3)
+    assert minus.isEnabled() is False
+    minus.click()
+    assert node["RewardedChapters"] == ["pda_b"]
+    assert got == []
+
+    ## Rewards items are blocks, not plain values, so Rewards has no + button.
+    assert form.grid.itemAtPosition(2, 3) is None
+    assert isinstance(cell(form, 2, 1), QLabel)
 
 
 def test_an_ops_string_without_a_kind_is_a_type_in_box(qapp):

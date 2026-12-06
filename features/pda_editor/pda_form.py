@@ -15,13 +15,14 @@
 ## Ops lists, such as OnCompletePlayfieldOps, open up too. Each Ops string splits into its named parts; a change joins the string back together.
 ## ChapterActivation opens up into its Checks, and plain lists such as RewardedChapters, Names, and Types into one type-in box per item.
 ## Guiding is a dropdown, and StatChange splits into Stat, Sign, and Value rows. A Name under a Check such as WindowOpened suggests the known names.
+## A list of plain values, such as Names, has a + button that copies the last item, and a - button on each item while more than one is left.
 ## ==========================================
 
 # region Imports
 
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtWidgets import (QComboBox, QCompleter, QGridLayout, QLabel, QLineEdit, QPlainTextEdit, QScrollArea, QSizePolicy, QSpinBox, QVBoxLayout,
-                             QWidget)
+from PyQt6.QtWidgets import (QComboBox, QCompleter, QGridLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton, QScrollArea, QSizePolicy, QSpinBox,
+                             QVBoxLayout, QWidget)
 
 from features.pda_editor.pda_choices import (BLOCK_FIELDS, CONTEXT_CHOICES, FIELD_CHOICES, KEY_LIST_FIELDS, NAME_SUGGESTIONS, NOTIFY_DURATION_RANGE,
                                              NUMBER_FIELDS, PLAYER_STATS, STAT_SIGNS, YES_NO, choice_text, int_value, spin_range)
@@ -256,6 +257,9 @@ class NodeForm(QScrollArea):
     ## node, steps, value. A value inside a block or a list changed, such as RepeatConditions > NumRepeats. The page copies it into the CODE tab YAML.
     sub_edited = pyqtSignal(object, list, object)
 
+    ## node, steps, action, value. A plain list item was added ("add", after the item at steps) or removed ("remove", the item at steps).
+    list_edited = pyqtSignal(object, list, str, object)
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWidgetResizable(True)
@@ -384,15 +388,66 @@ class NodeForm(QScrollArea):
 
         ## context is the block name for CONTEXT_CHOICES. A list item such as Rewards #1 keeps the list's name, so its Type still gets REWARD_TYPES.
         context = context or label
-        self.add_row(label, value_label(""), indent=indent)
+
+        ## A list of plain values, such as Names, gets + on its title row and - on each item.
+        plain = isinstance(value, list) and bool(value) and not any(isinstance(child, (dict, list)) for child in value)
+        self.add_row(label, self.list_button("+", node, steps, names) if plain else value_label(""), indent=indent)
         if isinstance(value, dict):
             for key, child in value.items():
                 self.add_value_rows(node, steps + [key], key, child, names, indent + 1, context)
         elif isinstance(value, list):
             for number, child in enumerate(value):
+                first_row = self.row
 
                 ## List items are numbered from 1 on screen. Their steps count from 0.
                 self.add_value_rows(node, steps + [number], "#" + str(number + 1), child, names, indent + 1, context)
+                if plain:
+                    remove = self.list_button("-", node, steps + [number], names)
+
+                    ## The last item cannot be removed, so the list never ends up empty.
+                    remove.setEnabled(len(value) > 1)
+                    self.grid.addWidget(remove, first_row, 3, Qt.AlignmentFlag.AlignTop)
+
+    def list_button(self, text, node, steps, names):
+        """A small + or - button. + copies the last item of the list at steps, and - removes the item at steps."""
+        button = QPushButton(text)
+        button.setObjectName("ListAdd" if text == "+" else "ListRemove")
+        button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        button.setToolTip("Add a copy of the last item" if text == "+" else "Remove this item")
+
+        def on_click(unused=False):
+            if text == "+":
+                self._add_item(node, steps, names)
+            else:
+                self._remove_item(node, steps, names)
+
+        button.clicked.connect(on_click)
+        return button
+
+    def _add_item(self, node, steps, names):
+        """Copy the last item of the list at steps, say list_edited, and show the node again with the new row. Nothing is saved to disk."""
+        items = node
+        for step in steps:
+            items = items[step]
+        if not isinstance(items, list) or not items:
+            return
+        value = items[-1]
+        items.append(value)
+        self.list_edited.emit(node, list(steps) + [len(items) - 2], "add", value)
+        self.show_node(node, names)
+        self.dirty = True
+
+    def _remove_item(self, node, steps, names):
+        """Remove the list item at steps, unless it is the last one left, say list_edited, and show the node again. Nothing is saved to disk."""
+        items = node
+        for step in steps[:-1]:
+            items = items[step]
+        if not isinstance(items, list) or len(items) < 2:
+            return
+        value = items.pop(steps[-1])
+        self.list_edited.emit(node, list(steps), "remove", value)
+        self.show_node(node, names)
+        self.dirty = True
 
     def add_value_rows(self, node, steps, label, value, names, indent, parent):
         """One value inside a block: a nested block or list opens up again, anything else gets one row."""

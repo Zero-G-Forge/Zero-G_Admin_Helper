@@ -13,6 +13,7 @@
 ## A reward Count edit changes just that line too, and so does an Ops part edit, which keeps the quotes.
 ## So does a Names item inside ChapterActivation.
 ## A StatChange Sign change rewrites just the StatChange line.
+## The + and - list buttons add or remove one item line in the CODE tab.
 ## Run from the app root:
 ##   QT_QPA_PLATFORM=offscreen
 ##   .venv/bin/python -m pytest
@@ -33,7 +34,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QSpinBox
+from PyQt6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QPushButton, QSpinBox
 
 from features.pda_editor.mission_editor import MissionEditor
 from features.pda_editor.pda_editor_page import PdaEditorPage
@@ -853,6 +854,34 @@ def test_a_stat_change_edit_changes_one_yaml_line(tmp_path, qapp):
     assert isinstance(box, QComboBox)
     box.setCurrentText(">=")
     assert page.code_editor.toPlainText() == STAT_YAML.replace("Food < 100", "Food >= 100")
+    page.deleteLater()
+
+
+LIST_YAML = ("Chapters:\n  - ChapterTitle: pda_a\n    Category: FAQ\n    PlayfieldTypes:\n      - 'Planet'\n    PlayerLevel: 1\n")
+
+
+def test_list_buttons_add_and_remove_yaml_lines(tmp_path, qapp):
+    folder = write_pda_folder(tmp_path)
+    with open(os.path.join(folder, "PDA.yaml"), "w", encoding="utf-8") as handle:
+        handle.write(LIST_YAML)
+    page = PdaEditorPage()
+    names = page.load_local_folder(folder)
+    page.cmb_file.setCurrentIndex(names.index("PDA.yaml"))
+    tree = page.pda_view.tree
+    tree.setCurrentItem(child_item(tree, 0, 0))
+    form = page.pda_view.form
+    item = form.grid.itemAtPosition(field_row(form, "PlayfieldTypes"), 1)
+    assert item is not None
+    plus = item.widget()
+    assert isinstance(plus, QPushButton)
+    plus.click()
+    assert page.code_editor.toPlainText() == LIST_YAML.replace("      - 'Planet'\n", "      - 'Planet'\n      - 'Planet'\n")
+    item = form.grid.itemAtPosition(field_row(form, "    #1"), 3)
+    assert item is not None
+    minus = item.widget()
+    assert isinstance(minus, QPushButton)
+    minus.click()
+    assert page.code_editor.toPlainText() == LIST_YAML
     page.deleteLater()
 
 

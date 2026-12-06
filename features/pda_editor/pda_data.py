@@ -11,6 +11,7 @@
 ##   csv_key_line(text, key)  ->  line of that key's row
 ##   yaml_key_line(text, path, field, key) -> line number
 ##   write_yaml_sub(text, path, steps, value)  ->  new text, for a value inside a block or a list, such as RepeatConditions > NumRepeats
+##   add_yaml_item(text, path, steps, value) / remove_yaml_item(text, path, steps)  ->  new text, one list item added after, or removed
 ##   chapter_index(chapters, names)  ->  {chapter key: search text}
 ##   search_matches(text, query)  ->  True if every word is in it
 ## ==========================================
@@ -521,6 +522,52 @@ def write_yaml_sub(text, path, steps, value):
     else:
         new_line = " " * column + str(steps[-1]) + ": " + scalar
     return "".join(lines[:line] + [new_line + ending] + lines[stop:])
+
+
+def _item_lines(text, path, steps):
+    """The lines of one plain list item, such as RewardedChapters > #1: (lines, first line, end line, column, raw value), or None. A comment or blank
+    line after the item is not part of it."""
+    span = yaml_sub_span(text, path, steps)
+    if span is None:
+        return None
+    lines, line, stop, kind, column, rest = span
+    raw = rest.strip()
+
+    ## Only a plain item can be added or removed, not a block such as a Rewards item. An item that starts with an unquoted key: is a block.
+    if kind != "item" or not raw or re.match(r"[^'\"\s#>|][^#]*?:(\s|$)", raw):
+        return None
+    while stop > line + 1 and not _is_content(lines[stop - 1]):
+        stop -= 1
+    return lines, line, stop, column, raw
+
+
+def add_yaml_item(text, path, steps, value):
+    """Add a plain list item right after the item at steps, such as ["RewardedChapters", 0], with the same dash column and quote style. If the item is
+    not found, the text comes back unchanged. Nothing is written to disk."""
+    found = _item_lines(text, path, steps)
+    if found is None:
+        return text
+    lines, line, stop, column, raw = found
+    if raw.startswith((">", "|")):
+        raw = ""
+    raw, unused = _split_comment(raw)
+    body, ending = _split_ending(lines[stop - 1])
+
+    ## The last line of the file may have no newline. It gets one, so the new item starts on its own line.
+    newline = ending or ("\r\n" if "\r\n" in text else "\n")
+    lines = lines[:stop - 1] + [body + newline] + lines[stop:]
+    new_line = " " * column + "- " + yaml_scalar(value, raw) + (ending or "")
+    return "".join(lines[:stop] + [new_line] + lines[stop:])
+
+
+def remove_yaml_item(text, path, steps):
+    """Remove the plain list item at steps, such as ["RewardedChapters", 1]. Its lines go; the rest of the file stays the same. If the item is not
+    found, the text comes back unchanged. Nothing is written to disk."""
+    found = _item_lines(text, path, steps)
+    if found is None:
+        return text
+    lines, line, stop, unused, unused_raw = found
+    return "".join(lines[:line] + lines[stop:])
 
 
 def _line_has_key(body, key):
