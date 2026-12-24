@@ -27,9 +27,9 @@ from features.settings import app_settings
 PLAYERS = {"type": "PLAYER_CACHE", "player_list": [
     {"name": "Amy", "entityId": "1001", "status": "Online", "faction": "BBB", "playfield": "Omicron", "ping": 40, "steamId": "s1"}]}
 INVENTORY = {"type": "API_RESULT", "status": "ok", "data": {"playerId": 1001,
-                                                             "toolbelt": [{"id": 3, "count": 1, "slotIdx": 0}, {"id": 558, "count": 3, "slotIdx": 1},
+                                                             "toolbelt": [{"id": 8195, "count": 1, "slotIdx": 0}, {"id": 558, "count": 3, "slotIdx": 1},
                                                                            {"id": 8198, "count": 2, "slotIdx": 2}],
-                                                             "bag": [{"id": 8, "count": 5, "slotIdx": 0}]}}
+                                                             "bag": [{"id": 8200, "count": 5, "slotIdx": 0}]}}
 
 ITEMS_ECF = """{ +Item Id: 3, Name: Pistol
   Category: Weapons/Items
@@ -116,10 +116,12 @@ def test_catalog_names_pictures_and_item_block_overlap(downloaded_files):
     catalog = inventory_catalog.load_catalog()
 
     ## A visible item wins over a block with the same id; a hidden item gives way to the block.
-    assert inventory_catalog.describe_item(3, catalog)[0] == "M-5 Pistol"
+    ## Inventory ids: items are the ItemsConfig Id + 8192 (Pistol 3 -> 8195, Drill 8 -> 8200), blocks keep their BlocksConfig Id.
+    assert inventory_catalog.describe_item(8195, catalog)[0] == "M-5 Pistol"
+    assert inventory_catalog.describe_item(3, catalog)[0] == "StoneGrass"
     name, picture = inventory_catalog.describe_item(558, catalog)
     assert name == "Core" and picture and picture.endswith("Core.png")
-    assert inventory_catalog.describe_item(8, catalog) == ("Mechanical Drill", None)
+    assert inventory_catalog.describe_item(8200, catalog) == ("Mechanical Drill", None)
     assert inventory_catalog.describe_item(8198, catalog) == ("Item 8198", None)
 
 
@@ -143,13 +145,13 @@ def test_grid_amount_edit_reaches_save_and_reset_restores_it(qapp, monkeypatch, 
     bag_cells[0].findChild(QLineEdit, "PlayerInventoryAmount").setText("0")
     bag_cells[0].findChild(QLineEdit, "PlayerInventoryAmount").textEdited.emit("0")
     assert page.edited_inventory() == {"playerId": 1001,
-                                       "toolbelt": [{"id": 3, "count": 1, "slotIdx": 0}, {"id": 558, "count": 9, "slotIdx": 1},
+                                       "toolbelt": [{"id": 8195, "count": 1, "slotIdx": 0}, {"id": 558, "count": 9, "slotIdx": 1},
                                                     {"id": 8198, "count": 2, "slotIdx": 2}],
                                        "bag": []}
     page._on_inventory_reset()
     assert cell_texts(page, "toolbelt") == [("M-5 Pistol", "1"), ("Core", "3"), ("Item 8198", "2")]
     assert cell_texts(page, "bag") == [("Mechanical Drill", "5")]
-    assert page.edited_inventory()["bag"] == [{"id": 8, "count": 5, "slotIdx": 0}]
+    assert page.edited_inventory()["bag"] == [{"id": 8200, "count": 5, "slotIdx": 0}]
 
 
 def test_grid_bad_amount_is_refused(qapp, monkeypatch, tmp_path):
@@ -160,7 +162,7 @@ def test_grid_bad_amount_is_refused(qapp, monkeypatch, tmp_path):
 
 
 def test_virtual_backpack_shows_when_a_reply_has_it(qapp, monkeypatch, tmp_path):
-    inventory = {"type": "API_RESULT", "status": "ok", "data": dict(INVENTORY["data"], virtualBackpack=[{"id": 8, "count": 7, "slotIdx": 0}])}
+    inventory = {"type": "API_RESULT", "status": "ok", "data": dict(INVENTORY["data"], virtualBackpack=[{"id": 8200, "count": 7, "slotIdx": 0}])}
     page, bridge = grid_page(qapp, monkeypatch, tmp_path, inventory)
     assert cell_texts(page, "virtualBackpack") == [("Mechanical Drill", "7")]
     assert page.inventory_sections["virtualBackpack"][2][0].findChild(QLineEdit, "PlayerInventoryAmount").isReadOnly()

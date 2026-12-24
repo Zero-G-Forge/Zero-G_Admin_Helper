@@ -4,6 +4,8 @@
 ## Reads the downloaded server files only (ItemsConfig.ecf, BlocksConfig.ecf, Localization.csv, Images and ItemIcons). Read-only.
 ## In Empyrion an item id and a block id can be the same number. The inventory reply does not say which one a stack is, so a visible item wins, then a
 ## block, then a hidden (ShowUser: No) item.
+## (Dec 24, 2026: Empyrion 1.17 inventory ids are the ItemsConfig Id plus 8192 for items, while block ids stay the BlocksConfig Id. So an id of 8192 or
+## more is an item (id - 8192), and an id below 8192 is a block. This only changes the name and picture shown; SAVE & APPLY still sends the ids as read.)
 ## ==========================================
 
 # region Imports
@@ -22,6 +24,9 @@ from features.server_files import local_files
 
 ## Localization.csv sits in Extras in some scenarios and in Content/Extras in others.
 NAMES_LOCATIONS = (("Extras", "Localization.csv"), local_files.NAMES_FILE)
+
+## Added to an ItemsConfig Id to get the id the inventory reply uses for that item (Empyrion 1.17).
+API_ITEM_ID_OFFSET = 8192
 
 # endregion
 
@@ -68,7 +73,7 @@ def _entries(folder, blocks, kind, english_names, image_index):
 
 
 def build_catalog(folder):
-    """{item id: entry} from one downloaded scenario folder. Items and blocks are merged by the rule in the header."""
+    """{inventory id: entry} from one downloaded scenario folder. Items and blocks are merged by the rule in the header."""
     if not folder:
         return {}
     english_names = {}
@@ -90,7 +95,16 @@ def build_catalog(folder):
             catalog[item_id] = block
         else:
             catalog[item_id] = item
-    return catalog
+
+    ## Key the catalog by the inventory id: blocks keep their BlocksConfig Id, items move up by 8192.
+    api_catalog = {block_id: block for block_id, block in blocks.items() if block_id < API_ITEM_ID_OFFSET}
+    api_catalog.update({item_id + API_ITEM_ID_OFFSET: item for item_id, item in items.items()})
+
+    ## A block whose id is 8192 or more could not be told apart from an item, so it is only used if the merged rule had picked it.
+    for block_id, block in blocks.items():
+        if block_id >= API_ITEM_ID_OFFSET and catalog.get(block_id) is block:
+            api_catalog[block_id] = block
+    return api_catalog
 
 
 def load_catalog():
@@ -108,7 +122,7 @@ def load_catalog():
 
 
 def describe_item(item_id, catalog=None):
-    """(display name, picture path) for an inventory id. An unknown id keeps its number, as 'Item 8198', with no picture."""
+    """(display name, picture path) for an inventory id (items: ItemsConfig Id + 8192, blocks: BlocksConfig Id). Unknown ids show as 'Item 8198'."""
     if catalog is None:
         catalog = load_catalog()
     try:
