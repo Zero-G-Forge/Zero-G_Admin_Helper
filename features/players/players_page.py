@@ -8,9 +8,10 @@
 ## Wired (Nov 22, 2026): the list comes from plys, the detail from api:Request_Player_Info, the inventory from api:Request_Player_GetInventory (all
 ## read-only, refreshed every 15 s while the page is open).
 ## Clicking a PLAYER LIST row fills name, Steam ID, faction and playfield from that plys row, then reads live health and inventory. Request_Player_Info is
-## rejected for offline players. Offline rows can carry saved health and a saved inventory snapshot from global.db (Entities.health and the latest
-## PlayerInventory / PlayerInventoryItems rows). Oxygen, food, and max health are not stored there, so the panel says so. Saved inventory is labelled as a
-## snapshot. Live API reads stay in charge for online players.
+## rejected for offline players. Offline rows can carry saved health and a saved inventory snapshot from the bridge store
+## Logs/ZeroGBridge/save_tables.db (Entities.health and the latest PlayerInventory / PlayerInventoryItems rows). Saved health is used only when
+## healthKnown is true. Oxygen, food, and max health are not stored there, so the panel says so. Saved inventory is labelled as a snapshot. Live API
+## inventories keep the 8e7e03c API item-id lookup. Live API reads stay in charge for online players.
 ## Ping for ONLINE players is filled from Request_Player_Info (PlayerInfo.ping), in ms; OFFLINE players show "--".
 ## The list defaults to online players only. SHOW ALL PLAYERS lists everyone in the plys cache (all players registered on the server); SHOW ONLINE ONLY
 ## returns to the default. Offline ping is "--".
@@ -173,19 +174,23 @@ def is_online(player):
 
 
 def stats_from_player(player):
-    """Health / oxygen / food already on the plys row, or None when that row has none."""
+    """Saved health / oxygen / food on the plys row, or None. Health counts only when healthKnown is true."""
     player = player or {}
-    if player.get("healthKnown") or any(key in player for key in ("health", "oxygen", "food")):
+    if player.get("healthKnown") is True:
+        return player
+    if any(key in player for key in ("oxygen", "food")):
         return player
     stats = player.get("stats")
-    if isinstance(stats, dict) and any(key in stats for key in ("health", "oxygen", "food")):
+    if isinstance(stats, dict) and any(key in stats for key in ("oxygen", "food")):
         return stats
     return None
 
 
 def saved_item_id_form(inventory, stacks=None):
-    """'api' when any saved id is 8192 or more, otherwise 'config'. Live API inventories stay on the catalog rule."""
-    if isinstance(inventory, dict) and inventory.get("itemIdForm") in ("api", "config"):
+    """Item-id form for a saved global.db snapshot. Live API inventories always stay on the 8e7e03c API lookup."""
+    if not isinstance(inventory, dict) or not inventory.get("saved"):
+        return "api"
+    if inventory.get("itemIdForm") in ("api", "config"):
         return inventory.get("itemIdForm")
     ids = []
     for stack in stacks or []:
@@ -966,7 +971,7 @@ class PlayersPage(QWidget):
 
         ## The grid replaces the table on screen. The table keeps the rows and the COUNT cells that SAVE & APPLY and RESET use.
         self.tbl_inventory.setVisible(False)
-        self._inventory_id_form = saved_item_id_form(inventory, stacks=[stack for _, stack in stacks])
+        self._inventory_id_form = "api" if not inventory.get("saved") else saved_item_id_form(inventory, stacks=[stack for _, stack in stacks])
         self._fill_inventory_grid(inventory)
         self.inventory_scroll.setVisible(True)
         self.lbl_inventory_empty.setVisible(False)

@@ -35,6 +35,7 @@ Living technical contract for **Zero-G Admin Helper (ZAH)** and the **ZeroGBridg
 - Core 1.6.10 prefers the live save folder already used by `files:info` (`GameName` from the started dedicated yaml) when locating `global.db`, so membership is not read from an older or newer save. The read-only `factiondiag` command returns the table and column names plus current facid and role values by player name (no steam ids). `protocol` stays 1.
 - Core 1.6.11 clears leftover club membership on cached players who are not in this save's `LoginLogoff` roster (or uses `Entities.facid` when that entity still exists). `PlayerData` has no rank column and there is no Factions table, so offline Founder/Admin/Member ranks are read from the save's `Players` `*.ply` files when those files expose a role field. `protocol` stays 1.
 - Core 1.6.16 reads offline saved health from `Entities.health` and the latest `PlayerInventory` snapshot (`PlayerInventoryItems.item` / `count`) from the same read-only `global.db` copy, and puts those values on `plys`. Oxygen, food, and max health are not in that schema. `protocol` stays 1.
+- Core 1.6.17 keeps a regularly updated stored copy of extracted `global.db` tables in the bridge's own folder: `Logs/ZeroGBridge/save_tables.db`, next to `players.json`. The game `global.db` stays read-only. The store is refreshed when `global.db` changes. `plys` reads offline health and inventory from that store. ZAH can list or read a stored table with `savetables` / `savetables:<table>`. Later pages can add more extracted tables to the same store. `protocol` stays 1.
 - Core 1.6.2 adds the first two **write** commands, approved by Ray on Nov 22, 2026 ("make the changes on your own as long as the server itself doesn't need to be restarted"): `files:put` (replace one existing editable file, backup first) and `coreupload:put` (place a new core in `Updates/`). Both are core-only, so they install with a hot reload and never need a restart. See **Server write commands** below.
 - The server files download is **read-only** on both sides: the bridge only opens files with read access, and ZAH never deletes anything on this PC.
 
@@ -62,6 +63,7 @@ Living technical contract for **Zero-G Admin Helper (ZAH)** and the **ZeroGBridg
 | `features/mod_manager/` | Mod Manager page (hot-reload mods and startup mods; local, read-only for now) |
 | `features/zgb_portal/` | ZeroGBridge Portal window (status, hot-reload, alerts) |
 | `features/paths.py` | `APP_ROOT`, `DATA_DIR`, `ASSETS_DIR`, and path helpers |
+| Server `Logs/ZeroGBridge/save_tables.db` | Bridge-owned stored copy of extracted `global.db` tables (`Entities`, `PlayerInventory`, `PlayerInventoryItems`). Refreshed when `global.db` changes. Read with `savetables`. |
 | `login_service/` | HTTP login service and ZAH-DB user store |
 | `tools/` | `add_login_user.py`, `set_owner_login.py`, `clear_pycache.py` |
 | `assets/ZAH_main.css` | Main stylesheet, organized with CSS region markers |

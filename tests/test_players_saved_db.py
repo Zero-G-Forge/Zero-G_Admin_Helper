@@ -63,4 +63,47 @@ def test_latest_inventory_snapshot_uses_item_column_not_row_id(tmp_path):
     assert rows == [(51, 3, 2), (52, 558, 1)]
     assert all(item < 8192 for _, item, _ in rows)
 
+
+def test_store_copy_keeps_extracted_tables_and_refreshes(tmp_path):
+    source_path = os.path.join(str(tmp_path), "global.db")
+    store_path = os.path.join(str(tmp_path), "save_tables.db")
+    source = sqlite3.connect(source_path)
+    source.executescript(SCHEMA)
+    source.execute("INSERT INTO Entities (entityid, health, etype) VALUES (3003, 80, 1)")
+    source.execute("INSERT INTO PlayerInventory (piid, entityid, gametime) VALUES (2, 3003, 1200)")
+    source.execute("INSERT INTO PlayerInventoryItems (id, piid, item, count) VALUES (51, 2, 3, 2)")
+    source.commit()
+
+    store = sqlite3.connect(store_path)
+    store.execute("CREATE TABLE StoreMeta (key TEXT PRIMARY KEY, value TEXT)")
+    for table in ("Entities", "PlayerInventory", "PlayerInventoryItems"):
+        rows = source.execute(f'SELECT * FROM "{table}"').fetchall()
+        cols = [info[1] for info in source.execute(f'PRAGMA table_info("{table}")')]
+        store.execute(f'DROP TABLE IF EXISTS "{table}"')
+        store.execute(f'CREATE TABLE "{table}" ({", ".join(cols)})')
+        store.executemany(f'INSERT INTO "{table}" VALUES ({", ".join("?" for _ in cols)})', rows)
+    store.execute("INSERT OR REPLACE INTO StoreMeta (key, value) VALUES ('tables', 'Entities,PlayerInventory,PlayerInventoryItems')")
+    store.commit()
+
+    source.execute("UPDATE Entities SET health = 55 WHERE entityid = 3003")
+    source.commit()
+    rows = source.execute('SELECT * FROM "Entities"').fetchall()
+    cols = [info[1] for info in source.execute('PRAGMA table_info("Entities")')]
+    store.execute('DROP TABLE IF EXISTS "Entities"')
+    store.execute(f'CREATE TABLE "Entities" ({", ".join(cols)})')
+    store.executemany(f'INSERT INTO "Entities" VALUES ({", ".join("?" for _ in cols)})', rows)
+    store.commit()
+
+    assert store.execute("SELECT health FROM Entities WHERE entityid = 3003").fetchone()[0] == 55
+    assert store.execute("SELECT item, count FROM PlayerInventoryItems WHERE piid = 2").fetchone() == (3, 2)
+    source.close()
+    store.close()
+
+
+def test_save_tables_commands():
+    from features.shared import save_tables
+    assert save_tables.STORE_PATH == "Logs/ZeroGBridge/save_tables.db"
+    assert save_tables.list_command() == "savetables"
+    assert save_tables.table_command("PlayerInventoryItems") == "savetables:PlayerInventoryItems"
+
 # endregion

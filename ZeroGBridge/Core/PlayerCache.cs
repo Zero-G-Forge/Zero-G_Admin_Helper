@@ -966,7 +966,7 @@ namespace ZeroGBridge
 
                 var dbInfo = new FileInfo(resolvedDb);
                 string stamp = dbInfo.Length.ToString(CultureInfo.InvariantCulture) + ":" + dbInfo.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture);
-                if (!string.IsNullOrEmpty(_lastDbStamp) && stamp == _lastDbStamp)
+                if (!string.IsNullOrEmpty(_lastDbStamp) && stamp == _lastDbStamp && SaveTableStore.Exists())
                 {
                     return;
                 }
@@ -1073,7 +1073,8 @@ namespace ZeroGBridge
                     int enriched = ApplyPlayerDataFromDb(connection);
                     ZgbLog.Write($"[ZGB] -INFO- Position/credits/structure counts filled for {enriched} player(s).");
 
-                    int saved = ApplySavedOfflineDataFromDb(connection);
+                    SaveTableStore.RefreshFrom(connection, stamp);
+                    int saved = ApplySavedOfflineDataFromStore(connection);
                     ZgbLog.Write($"[ZGB] -INFO- Saved offline health/inventory filled for {saved} player(s).");
 
                     int seenCount = ApplyLastSeenFromDb(connection);
@@ -1250,6 +1251,27 @@ namespace ZeroGBridge
         /// split and no slot column. Oxygen, food, and max health are not in this schema.
         /// Online players are left alone so the live API reads stay authoritative.
         /// </summary>
+        private int ApplySavedOfflineDataFromStore(SqliteConnection scanConnection)
+        {
+            SqliteConnection store = null;
+            try
+            {
+                store = SaveTableStore.OpenRead();
+            }
+            catch (Exception ex)
+            {
+                ZgbLog.Write($"[ZGB] -WARN- save_tables.db could not be opened: {ex.Message}");
+            }
+            try
+            {
+                return ApplySavedOfflineDataFromDb(store ?? scanConnection);
+            }
+            finally
+            {
+                if (store != null) store.Dispose();
+            }
+        }
+
         private int ApplySavedOfflineDataFromDb(SqliteConnection connection)
         {
             try
