@@ -610,6 +610,8 @@ Clicking a column header sorts that column A to Z, and clicking it again sorts Z
 
 The page is three columns. PLAYER LIST is on the left. In the middle, PLAYER DETAIL is only as tall as its name, info lines and health, oxygen and food bars, so INVENTORY underneath can be larger. On the right, LOADOUT TEMPLATES sits in the same row as PLAYER DETAIL, and ACTIONS sits in the same row as INVENTORY, so the two rows line up.
 
+INVENTORY still reads the player belt and backpack from `Request_Player_GetInventory`. The VIRTUAL BACKPACK section, and the faction, origin and global backpacks, come from EmpyrionBackpackExtender JSON in the save (`backpacks:player`). An empty faction or global file shows Empty. Those sections are display only. A copied Season 4 backpack folder can be read on this PC with `features.players.virtual_backpacks.read_local_folder`; nothing writes the game save.
+
 ### Watching several servers at once
 
 Each saved server is asked the same three read-only questions on its own short connection. Nothing is kept open, so a slow or dead server cannot block the main one. A message to all servers passes the Safety Flow once, then goes to each server in turn, and each one gets its own line in the audit log.

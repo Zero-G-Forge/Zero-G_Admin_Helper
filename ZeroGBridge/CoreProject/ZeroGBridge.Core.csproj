@@ -38,7 +38,9 @@
     <!-- 1.6.13: files:put may replace .epb prefabs -->
     <!-- 1.6.14: quieter Uptime console line (every 120s) and Faction INFO (on change or 10 min) -->
     <!-- 1.6.15: hot:status no longer re-scans global.db; location/config/scan lines only on change -->
-    <ReleaseVersion Condition="'$(ReleaseVersion)' == ''">1.6.15</ReleaseVersion>
+    <!-- 1.6.16: read-only backpacks: commands for EmpyrionBackpackExtender Personal/Faction/Origin/Global JSON -->
+    <!-- PR #5 uses 1.6.17; a tree that contains both changes should ship the next unused number after both land. -->
+    <ReleaseVersion Condition="'$(ReleaseVersion)' == ''">1.6.16</ReleaseVersion>
     <BuildDate>$([System.DateTime]::UtcNow.AddHours(-5).ToString("MMdd"))</BuildDate>
     <BuildTime>$([System.DateTime]::UtcNow.AddHours(-5).ToString("HHmm"))</BuildTime>
     <Version>$(MajorVersion).$(MinorVersion).$(BuildDate).$(BuildTime)</Version>

@@ -116,6 +116,7 @@ namespace ServerFilesTest
                                 // A telemetry line first, like the real bridge sends between replies.
                                 writer.WriteLine("{\"type\":\"METRIC\",\"fps\":60}");
                                 if (!oldBridge && line.StartsWith("files:", StringComparison.OrdinalIgnoreCase)) writer.WriteLine(ServerFiles.Handle(line));
+                                else if (!oldBridge && line.StartsWith("backpacks:", StringComparison.OrdinalIgnoreCase)) writer.WriteLine(BackpackFiles.Handle(line));
                                 else if (!oldBridge && line.StartsWith("coreupload:", StringComparison.OrdinalIgnoreCase)) writer.WriteLine(ServerFileWrites.HandleCoreUpload(line));
                                 // 1.6.3: chat history, plus a harness-only line that adds a chat message: harness:chat|<channel>|<senderId>|<text>
                                 else if (!oldBridge && line.StartsWith("chat:", StringComparison.OrdinalIgnoreCase)) writer.WriteLine(ChatLog.Handle(line));
@@ -178,6 +179,22 @@ namespace ServerFilesTest
                 File.WriteAllText(Path.Combine(otherScenario, "gameoptions.yaml"), "other: scenario\n");
                 File.WriteAllText(Path.Combine(namedScenario, "Content", "Configuration", "Nemesis.ecf"), "nemesis item\n");
                 File.WriteAllText(Path.Combine(otherSave, "Content", "Configuration", "OtherSave.ecf"), "other save\n");
+                Directory.CreateDirectory(Path.Combine(save, "Mods", "EmpyrionBackpackExtender", "Personal"));
+                Directory.CreateDirectory(Path.Combine(save, "Mods", "EmpyrionBackpackExtender", "Faction"));
+                Directory.CreateDirectory(Path.Combine(save, "Mods", "EmpyrionBackpackExtender", "Origin"));
+                Directory.CreateDirectory(Path.Combine(save, "Mods", "EmpyrionBackpackExtender", "Global"));
+                File.WriteAllText(Path.Combine(save, "Mods", "EmpyrionBackpackExtender", "Personal", "76561198000000001.json"),
+                    "{\"OpendBySteamId\":null,\"OpendByName\":null,\"LastUsed\":1,\"LastAccessPlayerName\":\"E21L\",\"LastAccessFactionName\":\"MEC\",\"Backpacks\":[{\"Items\":[{\"id\":3389,\"name\":null,\"count\":2,\"slotIdx\":0,\"ammo\":0,\"decay\":0}]},{\"Items\":null},{\"Items\":[]}]}");
+                File.WriteAllText(Path.Combine(save, "Mods", "EmpyrionBackpackExtender", "Faction", "103.json"),
+                    "{\"Backpacks\":[{\"Items\":null}]}");
+                File.WriteAllText(Path.Combine(save, "Mods", "EmpyrionBackpackExtender", "Origin", "1.json"),
+                    "{\"Backpacks\":[{\"Items\":[]}]}");
+                File.WriteAllText(Path.Combine(save, "Mods", "EmpyrionBackpackExtender", "Global", "global.json"),
+                    "{\"Backpacks\":[{\"Items\":null}]}");
+                File.WriteAllText(Path.Combine(save, "Mods", "EmpyrionBackpackExtender", "Configuration.json"), "{\"secret\":true}");
+                Directory.CreateDirectory(Path.Combine(otherSave, "Mods", "EmpyrionBackpackExtender", "Personal"));
+                File.WriteAllText(Path.Combine(otherSave, "Mods", "EmpyrionBackpackExtender", "Personal", "76561198000000002.json"),
+                    "{\"Backpacks\":[{\"Items\":[{\"id\":8538,\"name\":null,\"count\":4,\"slotIdx\":1,\"ammo\":0,\"decay\":0}]}]}");
                 File.WriteAllText(Path.Combine(serverDir, "Content", "Scenarios", "not-a-folder.yaml"), "files in the parent are not catalog folders\n");
                 File.WriteAllText(Path.Combine(outside, "stolen.ecf"), "must never be readable\n");
                 // A 400 KB binary-looking image: forces chunking (budget is 192 KB per reply).
@@ -520,6 +537,30 @@ namespace ServerFilesTest
                     Check("corestatus shows the waiting dll with its sha256", status["files"].Any(f => (string)f["name"] == "ZeroGBridge.Core.dll" && (string)f["sha256"] == Sha(coreBytes)));
                 }
                 else Console.WriteLine("SKIP  real core upload (build CoreProject Release first)");
+
+                // 1.6.16: backpacks: reads only EmpyrionBackpackExtender JSON. files:get still refuses those .json files.
+                ServerFiles.RefreshRoots(fake, true);
+                JObject backpackInfo = JObject.Parse(BackpackFiles.Handle("backpacks:info"));
+                Check("backpacks:info is read-only", (bool)backpackInfo["ok"] && (bool)backpackInfo["readOnly"] && (string)backpackInfo["save"] == "TestSave");
+                Check("backpacks:info finds the four kinds", backpackInfo["kinds"].Count() == 4);
+                JObject personal = JObject.Parse(BackpackFiles.Handle("backpacks:get:{\"kind\":\"personal\",\"id\":\"76561198000000001\"}"));
+                Check("personal backpack keeps the item and skips null Items", (bool)personal["ok"] && (bool)personal["exists"] && (int)personal["itemCount"] == 1 && (int)personal["items"][0]["id"] == 3389);
+                Check("personal backpack reports three backpack slots", (int)personal["backpackCount"] == 3);
+                JObject faction = JObject.Parse(BackpackFiles.Handle("backpacks:get:{\"kind\":\"faction\",\"id\":103}"));
+                Check("empty faction backpack is empty, not missing", (bool)faction["ok"] && (bool)faction["exists"] && (bool)faction["empty"] && (int)faction["itemCount"] == 0);
+                JObject origin = JObject.Parse(BackpackFiles.Handle("backpacks:get:{\"kind\":\"origin\",\"id\":\"1\"}"));
+                Check("empty origin backpack with Items [] is empty", (bool)origin["ok"] && (bool)origin["exists"] && (bool)origin["empty"]);
+                JObject global = JObject.Parse(BackpackFiles.Handle("backpacks:get:{\"kind\":\"global\"}"));
+                Check("empty global backpack with Items null is empty", (bool)global["ok"] && (bool)global["exists"] && (bool)global["empty"]);
+                JObject missingPersonal = JObject.Parse(BackpackFiles.Handle("backpacks:get:{\"kind\":\"personal\",\"id\":\"76561198000000999\"}"));
+                Check("missing personal file is exists false and empty", (bool)missingPersonal["ok"] && !(bool)missingPersonal["exists"] && (bool)missingPersonal["empty"]);
+                JObject playerPacks = JObject.Parse(BackpackFiles.Handle("backpacks:player:{\"steamId\":\"76561198000000001\",\"factionId\":103}"));
+                Check("backpacks:player returns personal, faction, origin and global", (bool)playerPacks["ok"] && (int)playerPacks["personal"]["itemCount"] == 1 && (bool)playerPacks["faction"]["empty"] && playerPacks["origins"].Count() == 1 && (bool)playerPacks["global"]["empty"]);
+                JObject otherPersonal = JObject.Parse(BackpackFiles.Handle("backpacks:get:{\"kind\":\"personal\",\"id\":\"76561198000000002\",\"save\":\"Other Save\"}"));
+                Check("named save can read a copied backpack folder", (bool)otherPersonal["ok"] && (int)otherPersonal["items"][0]["id"] == 8538);
+                Check("backpacks refuses Configuration.json as a kind", (string)JObject.Parse(BackpackFiles.Handle("backpacks:get:{\"kind\":\"config\",\"id\":\"1\"}"))["error"] == "bad_request");
+                Check("backpacks refuses a path id", (string)JObject.Parse(BackpackFiles.Handle("backpacks:get:{\"kind\":\"personal\",\"id\":\"../Configuration\"}"))["error"] == "bad_request");
+                Check("files:get still refuses backpack json", (string)Run("files:get:{\"root\":\"save\",\"items\":[{\"path\":\"Mods/EmpyrionBackpackExtender/Personal/76561198000000001.json\"}]}")["files"][0]["error"] == "not_allowed");
             }
             finally
             {

@@ -26,6 +26,7 @@ Living technical contract for **Zero-G Admin Helper (ZAH)** and the **ZeroGBridg
 - (Nov 22, 2026: every such button is now either wired through `run_server_action` (role check and audit; major live changes also use the Safety Flow: preview, typed CONFIRM, and a 15 s countdown), or disabled with the real reason it cannot work. See **Live Pages and the Safety Flow**.)
 - Secrets (auth token, passwords, database URL, developer key, session tokens) are never printed, logged, or committed. Local secrets live under `data/`, which is git-ignored.
 - New bridge commands need explicit approval before they are written. The read-only `files:` commands (`files:info`, `files:list`, `files:get`) were approved and added in core 1.6.1. They can read, never write.
+- Core 1.6.16 adds read-only `backpacks:` commands (`backpacks:info`, `backpacks:list`, `backpacks:get`, `backpacks:player`) for EmpyrionBackpackExtender JSON under `Saves/Games/<SaveName>/Mods/EmpyrionBackpackExtender/`. `files:get` still refuses `.json`. An optional `save` folder name can read a copied Season 4 backpack folder next to the live save. Nothing is written.
 - Core 1.6.4 adds the read-only `files:catalog` command, and optional `scenario` or `save` folder names on `files:list` and `files:get`, so ZAH can list every scenario and save folder and download from a chosen pair. `files:put` still uses only the live yaml/game pair and ignores those extra names. `protocol` stays 1.
 - Core 1.6.5 widens `AllowedFolders` in `ServerFiles.cs`: a scenario also includes `Playfields`, `RandomPresets`, `Extras`, `Sectors` and `Prefabs`, and a save also includes `PDA`. `protocol` stays 1. The same lists apply to `files:put`.
 - Core 1.6.6 adds `.epb` to `AllowedExtensions` so Prefabs blueprints can be listed and downloaded. `MaxFileBytes` stays 16 MB (local scenario `.epb` files are well under 1 MB). `protocol` stays 1.
@@ -488,6 +489,10 @@ Handled in `ZeroGBridge/Network/CommandDispatcher.cs` and `ApiCommands.cs` after
 | `coreupload:status` | | 1.6.2: what core files wait in `Updates/` (size, sha256) | no |
 | `coreupload:put:<json>` | | 1.6.2: place a new `ZeroGBridge.Core.dll` / `.pdb` in `Updates/`, in chunks | yes (loads only on `hot:reload`) |
 | `chat:recent` | `chat:recent:{"since":N,"max":M}` | 1.6.3: read-only chat history kept in memory (see **Chat history** below) | no |
+| `backpacks:info` | | 1.6.16: read-only EmpyrionBackpackExtender folder listing for the live save | no |
+| `backpacks:list` | `backpacks:list:{"kind":"personal"}` | 1.6.16: read-only backpack file names and empty/item counts | no |
+| `backpacks:get` | `backpacks:get:{"kind":"faction","id":"103"}` | 1.6.16: one Personal, Faction, Origin or Global backpack file, including `Items: null` | no |
+| `backpacks:player` | `backpacks:player:{"steamId":"...","factionId":103}` | 1.6.16: the picked player's personal backpack plus faction, origin and global | no |
 
 The stub rows are left from early bridge stages. ZAH never uses them: it sends the real Eleon requests instead (`api:Request_InGameMessage_SinglePlayer`, `_Faction`, `_AllPlayers`, `api:Request_Entity_Destroy`), through `server_actions.api_command`. `api:Request_Structure_Touch` and `api:Request_Playfield_Entity_List` are planned / not used in ZAH code yet.
 
@@ -1104,7 +1109,7 @@ Page wiring:
 | --- | --- | --- | --- |
 | Players | PLAYER LIST | `plys` (every 15 s while open), then `api:Request_Player_Info` for each online player (ping and permission). The `[INFO] PlayersPage` line reports only the online count. Offline ping shows `--`. Column headers sort A-Z / Z-A (PING numerically, `--` last). Players with `permission` 3 or higher (GameMaster / Admin) stay at the top. | no |
 | Players | PLAYER DETAIL bars | `api:Request_Player_Info {"id":N}` | no |
-| Players | INVENTORY | `api:Request_Player_GetInventory {"id":N}` | no |
+| Players | INVENTORY | `api:Request_Player_GetInventory {"id":N}` plus `backpacks:player` for EmpyrionBackpackExtender personal, faction, origin and global files | no |
 | Players | MESSAGE | `api:Request_InGameMessage_SinglePlayer {"id":N,"msg":"..."}` | yes |
 | Players | WARP | `api:Request_Entity_Teleport` (same playfield) or `api:Request_Entity_ChangePlayfield` | yes |
 | Players | KICK | `con:kick <entityId> '<reason>'` | yes |

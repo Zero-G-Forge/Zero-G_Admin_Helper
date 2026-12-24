@@ -80,6 +80,9 @@ namespace ZeroGBridge
                 // 1.6.4: files:catalog and optional scenario/save names on files:list and files:get live in ServerFiles.cs.
                 if (ChatLog.IsChatLine(lowerCmd)) return ChatLog.Handle(cleanCmd);
 
+                // 1.6.16: read-only EmpyrionBackpackExtender JSON (Network/BackpackFiles.cs). files:get still refuses .json.
+                if (BackpackFiles.IsBackpackLine(lowerCmd)) return BackpackFiles.Handle(cleanCmd);
+
                 // Live server console trace. Routine polls (plys, Request_Dedi_Stats) are DEBUG.
                 bool routinePoll = lowerCmd == "plys"
                     || lowerCmd == "api:request_dedi_stats"

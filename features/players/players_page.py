@@ -41,6 +41,7 @@ from features.shared.qt_types import horizontal_header, vertical_header
 
 ## Names and pictures for the inventory grid, from the downloaded server files.
 from features.players import inventory_catalog
+from features.players import virtual_backpacks
 from features.library.item_tiles import make_fit_pixmap
 
 # endregion
@@ -87,7 +88,12 @@ INVENTORY_COLUMNS = ["WHERE", "SLOT", "ITEM", "COUNT"]
 
 ## Sections of the inventory grid, in display order: (heading, key in the Request_Player_GetInventory reply).
 ## The reply only has toolbelt and bag (Eleon Inventory: playerId, toolbelt, bag), so VIRTUAL BACKPACK shows an empty note unless a reply ever has it.
-INVENTORY_SECTIONS = [("PLAYER BELT", "toolbelt"), ("BACKPACK", "bag"), ("VIRTUAL BACKPACK", "virtualBackpack")]
+## EmpyrionBackpackExtender files fill VIRTUAL BACKPACK plus the faction, origin and global sections (backpacks:player). An empty file shows Empty.
+INVENTORY_SECTIONS = [("PLAYER BELT", "toolbelt"), ("BACKPACK", "bag"), ("VIRTUAL BACKPACK", "virtualBackpack"),
+                      ("FACTION BACKPACK", "factionBackpack"), ("ORIGIN BACKPACK", "originBackpack"), ("GLOBAL BACKPACK", "globalBackpack")]
+
+## Shared backpack sections filled from EmpyrionBackpackExtender, not from Request_Player_GetInventory.
+SHARED_BACKPACK_KEYS = ("factionBackpack", "originBackpack", "globalBackpack")
 
 ## Other names a virtual backpack list might arrive under.
 VIRTUAL_BACKPACK_KEYS = ("virtualBackpack", "virtual_backpack", "virtualBag", "virtualbackpack")
@@ -195,6 +201,8 @@ class PlayersPage(QWidget):
         self.players = []
         self.selected_player = None
         self.inventory_original = None
+        ## EmpyrionBackpackExtender files for the picked player. None until backpacks:player answers.
+        self.backpack_files = None
         self._sort_column = None
         self._sort_descending = False
         self._show_all_players = False
@@ -666,6 +674,7 @@ class PlayersPage(QWidget):
                 return
             self.selected_player = self._shown_players[row]
             player = self.selected_player
+            self.backpack_files = None
             self.lbl_player_name.setText(str(player.get("name", "--")).upper())
             self.lbl_player_status.setText(str(player.get("status", "--")).upper())
             self.lbl_steam_id.setText(f"STEAM ID:  {player.get('steamId', '--')}")
@@ -675,11 +684,16 @@ class PlayersPage(QWidget):
             entity_id = self._entity_id()
             if entity_id is None or not server_actions.bridge_is_connected(self):
                 return
-            server_actions.read_bridge_many([
+            reads = [
                 (f'api:Request_Player_Info {{"id":{entity_id}}}', ("API_RESULT", "ERROR"),
                  self._on_info_read, lambda message: None),
                 (f'api:Request_Player_GetInventory {{"id":{entity_id}}}', ("API_RESULT", "ERROR"),
-                 self._on_inventory_read, lambda message: None)])
+                 self._on_inventory_read, lambda message: None)]
+            steam_id = str(player.get("steamId") or "").strip()
+            if steam_id and steam_id != "--":
+                reads.append((virtual_backpacks.player_command(steam_id, player.get("factionId"), player.get("origin")),
+                              ("BACKPACKS", "ERROR"), self._on_backpacks_read, lambda message: None))
+            server_actions.read_bridge_many(reads)
         except Exception as e:
             print(f"[ERROR] PlayersPage: Could not show the player: {e}")
 
@@ -712,6 +726,17 @@ class PlayersPage(QWidget):
         except Exception as e:
             print(f"[ERROR] PlayersPage: Could not show inventory: {e}")
 
+    def _on_backpacks_read(self, reply):
+        """Fills VIRTUAL BACKPACK and the faction, origin and global sections from EmpyrionBackpackExtender files."""
+        try:
+            if not isinstance(reply, dict) or reply.get("type") != virtual_backpacks.REPLY_TYPE or reply.get("ok") is False:
+                return
+            self.backpack_files = reply
+            if isinstance(self.inventory_original, dict):
+                self.fill_inventory(self.inventory_original)
+        except Exception as e:
+            print(f"[ERROR] PlayersPage: Could not show virtual backpacks: {e}")
+
     def fill_inventory(self, inventory):
         """Shows toolbelt and bag stacks. COUNT is the only cell that can be changed."""
         stacks = [("TOOLBELT", stack) for stack in inventory.get("toolbelt") or []] + \
@@ -732,15 +757,51 @@ class PlayersPage(QWidget):
         self.lbl_inventory_empty.setVisible(False)
         self._refresh_buttons()
 
+    def _backpack_section_stacks(self, inventory):
+        """Personal / faction / origin / global stacks from backpacks:player, or the old inventory virtualBackpack list."""
+        files = self.backpack_files if isinstance(self.backpack_files, dict) else None
+        if files is not None:
+            personal = virtual_backpacks.file_from_reply(files.get("personal"))
+            faction = virtual_backpacks.file_from_reply(files.get("faction")) if files.get("faction") is not None else {"items": [], "empty": True}
+            origin_files = []
+            if files.get("origin") is not None:
+                origin_files = [virtual_backpacks.file_from_reply(files.get("origin"))]
+            elif isinstance(files.get("origins"), list):
+                origin_files = [virtual_backpacks.file_from_reply(row) for row in files.get("origins")]
+            origin_items = []
+            for parsed in origin_files:
+                origin_items.extend(virtual_backpacks.stacks_from_file(parsed))
+            global_file = virtual_backpacks.file_from_reply(files.get("global"))
+            return {
+                "virtualBackpack": virtual_backpacks.stacks_from_file(personal),
+                "factionBackpack": virtual_backpacks.stacks_from_file(faction),
+                "originBackpack": origin_items,
+                "globalBackpack": virtual_backpacks.stacks_from_file(global_file),
+                "loaded": True,
+            }
+        virtual_key = next((key for key in VIRTUAL_BACKPACK_KEYS if isinstance(inventory.get(key), list)), None)
+        return {
+            "virtualBackpack": list(inventory.get(virtual_key) or []) if virtual_key else [],
+            "factionBackpack": [],
+            "originBackpack": [],
+            "globalBackpack": [],
+            "loaded": False,
+            "virtual_key": virtual_key,
+        }
+
     def _fill_inventory_grid(self, inventory):
         """Rebuilds the PLAYER BELT, BACKPACK and VIRTUAL BACKPACK grids. Each cell: thumbnail, name, and an editable amount tied to its table row."""
         catalog = inventory_catalog.load_catalog()
         toolbelt = list(inventory.get("toolbelt") or [])
         bag = list(inventory.get("bag") or [])
-        virtual_key = next((key for key in VIRTUAL_BACKPACK_KEYS if isinstance(inventory.get(key), list)), None)
+        backpacks = self._backpack_section_stacks(inventory)
+        virtual_key = backpacks.get("virtual_key")
         section_stacks = {"toolbelt": [(n, stack) for n, stack in enumerate(toolbelt)],
                           "bag": [(len(toolbelt) + n, stack) for n, stack in enumerate(bag)],
-                          "virtualBackpack": [(None, stack) for stack in (inventory.get(virtual_key) or [])] if virtual_key else []}
+                          "virtualBackpack": [(None, stack) for stack in backpacks["virtualBackpack"]],
+                          "factionBackpack": [(None, stack) for stack in backpacks["factionBackpack"]],
+                          "originBackpack": [(None, stack) for stack in backpacks["originBackpack"]],
+                          "globalBackpack": [(None, stack) for stack in backpacks["globalBackpack"]]}
         for section_title, section_key in INVENTORY_SECTIONS:
             section_grid, lbl_section_note, cells = self.inventory_sections[section_key]
             for old_cell in cells:
@@ -754,7 +815,9 @@ class PlayersPage(QWidget):
                 cells.append(cell)
             if section_stacks[section_key]:
                 note = ""
-            elif section_key == "virtualBackpack" and virtual_key is None:
+            elif section_key == "virtualBackpack" and not backpacks["loaded"] and virtual_key is None:
+                note = "Not available: the server only sends the player belt and the backpack."
+            elif section_key in SHARED_BACKPACK_KEYS and not backpacks["loaded"]:
                 note = "Not available: the server only sends the player belt and the backpack."
             else:
                 note = "Empty."
