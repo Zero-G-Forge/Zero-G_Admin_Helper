@@ -200,7 +200,8 @@ namespace ZeroGBridge
             new { name = "restart", syntax = "restart:<minutes>", description = "Warns players with say, then sends saveandexit <minutes> (integer 0-15). That saves and stops the server; starting it again is the host panel's job.", changes_server = true, status = "implemented" },
             new { name = "restart:cancel", syntax = "restart:cancel", description = "Cancels a scheduled saveandexit (optional say, then saveandexit cancel).", changes_server = true, status = "implemented" },
             new { name = "save", syntax = "save", description = "Empyrion has no save-only command; the game autosaves and saveandexit saves before stopping.", changes_server = false, status = "not_available" },
-            new { name = "backup", syntax = "backup", description = "Backups are done by ZAH over sFTP after the server stops, not by the bridge.", changes_server = false, status = "not_available" }
+            new { name = "backup", syntax = "backup", description = "Backups are done by ZAH over sFTP after the server stops, not by the bridge.", changes_server = false, status = "not_available" },
+            new { name = "savetables", syntax = "savetables or savetables:<table>", description = "Read-only stored copy of extracted global.db tables in Logs/ZeroGBridge/save_tables.db. savetables lists the tables; savetables:Entities returns that table.", changes_server = false, status = "implemented" }
         };
 
         public static bool IsSaveOrBackupLine(string lower) => lower == "save" || lower == "backup";

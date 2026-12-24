@@ -38,7 +38,9 @@
     <!-- 1.6.13: files:put may replace .epb prefabs -->
     <!-- 1.6.14: quieter Uptime console line (every 120s) and Faction INFO (on change or 10 min) -->
     <!-- 1.6.15: hot:status no longer re-scans global.db; location/config/scan lines only on change -->
-    <ReleaseVersion Condition="'$(ReleaseVersion)' == ''">1.6.15</ReleaseVersion>
+    <!-- 1.6.16: plys includes offline Entities.health and the latest PlayerInventory snapshot from global.db -->
+    <!-- 1.6.17: extracted global.db tables are kept in Logs/ZeroGBridge/save_tables.db and refreshed when global.db changes -->
+    <ReleaseVersion Condition="'$(ReleaseVersion)' == ''">1.6.17</ReleaseVersion>
     <BuildDate>$([System.DateTime]::UtcNow.AddHours(-5).ToString("MMdd"))</BuildDate>
     <BuildTime>$([System.DateTime]::UtcNow.AddHours(-5).ToString("HHmm"))</BuildTime>
     <Version>$(MajorVersion).$(MinorVersion).$(BuildDate).$(BuildTime)</Version>

@@ -44,6 +44,9 @@ namespace ZeroGBridge
         public Dictionary<string, object> inventory { get; set; } = new Dictionary<string, object>();
         public string last_seen { get; set; } = "";
         public int ping { get; set; } = 0;
+        /// <summary>Entities.health from global.db. Only meaningful when <see cref="healthKnown"/> is true.</summary>
+        public int health { get; set; } = 0;
+        public bool healthKnown { get; set; } = false;
     }
 
     public class FactionTag
@@ -963,7 +966,7 @@ namespace ZeroGBridge
 
                 var dbInfo = new FileInfo(resolvedDb);
                 string stamp = dbInfo.Length.ToString(CultureInfo.InvariantCulture) + ":" + dbInfo.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture);
-                if (!string.IsNullOrEmpty(_lastDbStamp) && stamp == _lastDbStamp)
+                if (!string.IsNullOrEmpty(_lastDbStamp) && stamp == _lastDbStamp && SaveTableStore.Exists())
                 {
                     return;
                 }
@@ -1069,6 +1072,10 @@ namespace ZeroGBridge
 
                     int enriched = ApplyPlayerDataFromDb(connection);
                     ZgbLog.Write($"[ZGB] -INFO- Position/credits/structure counts filled for {enriched} player(s).");
+
+                    SaveTableStore.RefreshFrom(connection, stamp);
+                    int saved = ApplySavedOfflineDataFromStore(connection);
+                    ZgbLog.Write($"[ZGB] -INFO- Saved offline health/inventory filled for {saved} player(s).");
 
                     int seenCount = ApplyLastSeenFromDb(connection);
                     ZgbLog.Write($"[ZGB] -INFO- last_seen filled from global.db for {seenCount} player(s).");
@@ -1231,6 +1238,202 @@ namespace ZeroGBridge
             catch (Exception ex)
             {
                 ZgbLog.Write($"[ZGB] -WARN- Could not read last_seen from global.db: {ex.Message}");
+                return 0;
+            }
+        }
+
+        private static bool _loggedSavedSchema;
+
+        /// <summary>
+        /// Fills offline players from the save: Entities.health, and the latest PlayerInventory
+        /// snapshot (PlayerInventory.gametime) plus PlayerInventoryItems.item / count.
+        /// PlayerInventoryItems.id is the row key, not the item id. The snapshot has no belt/bag
+        /// split and no slot column. Oxygen, food, and max health are not in this schema.
+        /// Online players are left alone so the live API reads stay authoritative.
+        /// </summary>
+        private int ApplySavedOfflineDataFromStore(SqliteConnection scanConnection)
+        {
+            SqliteConnection store = null;
+            try
+            {
+                store = SaveTableStore.OpenRead();
+            }
+            catch (Exception ex)
+            {
+                ZgbLog.Write($"[ZGB] -WARN- save_tables.db could not be opened: {ex.Message}");
+            }
+            try
+            {
+                return ApplySavedOfflineDataFromDb(store ?? scanConnection);
+            }
+            finally
+            {
+                if (store != null) store.Dispose();
+            }
+        }
+
+        private int ApplySavedOfflineDataFromDb(SqliteConnection connection)
+        {
+            try
+            {
+                var tables = GetTables(connection);
+                var entityCols = GetColumns(connection, "Entities");
+                bool hasHealth = entityCols.Any(c => string.Equals(c, "health", StringComparison.OrdinalIgnoreCase));
+                bool hasInventory = tables.Any(t => string.Equals(t, "PlayerInventory", StringComparison.OrdinalIgnoreCase))
+                    && tables.Any(t => string.Equals(t, "PlayerInventoryItems", StringComparison.OrdinalIgnoreCase));
+                var inventoryCols = hasInventory ? GetColumns(connection, "PlayerInventory") : new List<string>();
+                var itemCols = hasInventory ? GetColumns(connection, "PlayerInventoryItems") : new List<string>();
+                bool inventoryReady = hasInventory
+                    && inventoryCols.Any(c => string.Equals(c, "piid", StringComparison.OrdinalIgnoreCase))
+                    && inventoryCols.Any(c => string.Equals(c, "entityid", StringComparison.OrdinalIgnoreCase))
+                    && inventoryCols.Any(c => string.Equals(c, "gametime", StringComparison.OrdinalIgnoreCase))
+                    && itemCols.Any(c => string.Equals(c, "piid", StringComparison.OrdinalIgnoreCase))
+                    && itemCols.Any(c => string.Equals(c, "item", StringComparison.OrdinalIgnoreCase))
+                    && itemCols.Any(c => string.Equals(c, "count", StringComparison.OrdinalIgnoreCase));
+
+                if (!_loggedSavedSchema)
+                {
+                    _loggedSavedSchema = true;
+                    ZgbLog.Write($"[ZGB] -INFO- Saved offline data: Entities.health={(hasHealth ? "yes" : "no")}, PlayerInventory={(inventoryReady ? "yes" : "no")}.");
+                    if (hasInventory)
+                    {
+                        ZgbLog.Write($"[ZGB] -INFO- PlayerInventory columns: {string.Join(",", inventoryCols)}");
+                        ZgbLog.Write($"[ZGB] -INFO- PlayerInventoryItems columns: {string.Join(",", itemCols)}");
+                    }
+                }
+
+                var healthByEntity = new Dictionary<int, int>();
+                if (hasHealth)
+                {
+                    using (var cmd = new SqliteCommand("SELECT entityid, health FROM Entities WHERE health IS NOT NULL;", connection))
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            if (reader.IsDBNull(0) || reader.IsDBNull(1)) continue;
+                            healthByEntity[Convert.ToInt32(reader.GetValue(0))] = Convert.ToInt32(reader.GetValue(1));
+                        }
+                    }
+                }
+
+                var inventoryByEntity = new Dictionary<int, Dictionary<string, object>>();
+                if (inventoryReady)
+                {
+                    var stacksByPiid = new Dictionary<int, List<Dictionary<string, object>>>();
+                    var latestPiids = new Dictionary<int, List<int>>();
+                    using (var cmd = new SqliteCommand(@"
+                        SELECT pi.entityid, pi.piid, pi.gametime
+                        FROM PlayerInventory pi
+                        INNER JOIN (
+                            SELECT entityid, MAX(gametime) AS max_gametime
+                            FROM PlayerInventory
+                            GROUP BY entityid
+                        ) latest ON pi.entityid = latest.entityid AND pi.gametime = latest.max_gametime;", connection))
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            if (reader.IsDBNull(0) || reader.IsDBNull(1)) continue;
+                            int entityId = Convert.ToInt32(reader.GetValue(0));
+                            int piid = Convert.ToInt32(reader.GetValue(1));
+                            if (!latestPiids.ContainsKey(entityId)) latestPiids[entityId] = new List<int>();
+                            latestPiids[entityId].Add(piid);
+                            stacksByPiid[piid] = new List<Dictionary<string, object>>();
+                        }
+                    }
+
+                    using (var cmd = new SqliteCommand("SELECT piid, item, count FROM PlayerInventoryItems;", connection))
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            if (reader.IsDBNull(0) || reader.IsDBNull(1)) continue;
+                            int piid = Convert.ToInt32(reader.GetValue(0));
+                            if (!stacksByPiid.ContainsKey(piid)) continue;
+                            int itemId = Convert.ToInt32(reader.GetValue(1));
+                            int count = reader.IsDBNull(2) ? 0 : Convert.ToInt32(reader.GetValue(2));
+                            if (count <= 0) continue;
+                            stacksByPiid[piid].Add(new Dictionary<string, object>
+                            {
+                                { "id", itemId },
+                                { "count", count }
+                            });
+                        }
+                    }
+
+                    foreach (var pair in latestPiids)
+                    {
+                        var stacks = new List<Dictionary<string, object>>();
+                        long gametime = 0;
+                        foreach (int piid in pair.Value)
+                        {
+                            if (stacksByPiid.ContainsKey(piid)) stacks.AddRange(stacksByPiid[piid]);
+                        }
+                        bool anyApiId = stacks.Any(stack => Convert.ToInt32(stack["id"]) >= 8192);
+                        inventoryByEntity[pair.Key] = new Dictionary<string, object>
+                        {
+                            { "playerId", pair.Key },
+                            { "toolbelt", new List<Dictionary<string, object>>() },
+                            { "bag", stacks },
+                            { "saved", true },
+                            { "source", "global.db" },
+                            { "splitKnown", false },
+                            { "itemIdForm", anyApiId ? "api" : "config" },
+                            { "gametime", gametime }
+                        };
+                    }
+
+                    using (var cmd = new SqliteCommand(@"
+                        SELECT entityid, MAX(gametime)
+                        FROM PlayerInventory
+                        GROUP BY entityid;", connection))
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            if (reader.IsDBNull(0)) continue;
+                            int entityId = Convert.ToInt32(reader.GetValue(0));
+                            if (!inventoryByEntity.ContainsKey(entityId)) continue;
+                            inventoryByEntity[entityId]["gametime"] = reader.IsDBNull(1) ? 0 : Convert.ToInt64(reader.GetValue(1));
+                        }
+                    }
+                }
+
+                int filled = 0;
+                foreach (var record in _allPlayers.Values)
+                {
+                    if (record == null || record.status == "Online") continue;
+                    int entityId;
+                    if (!int.TryParse(record.entityId, NumberStyles.Integer, CultureInfo.InvariantCulture, out entityId) || entityId <= 0)
+                        continue;
+
+                    bool changed = false;
+                    if (healthByEntity.ContainsKey(entityId))
+                    {
+                        record.health = healthByEntity[entityId];
+                        record.healthKnown = true;
+                        record.stats["health"] = record.health;
+                        changed = true;
+                    }
+                    else
+                    {
+                        record.healthKnown = false;
+                        if (record.stats.ContainsKey("health")) record.stats.Remove("health");
+                    }
+
+                    if (inventoryByEntity.ContainsKey(entityId))
+                    {
+                        record.inventory = inventoryByEntity[entityId];
+                        changed = true;
+                    }
+
+                    if (changed) filled++;
+                }
+                return filled;
+            }
+            catch (Exception ex)
+            {
+                ZgbLog.Write($"[ZGB] -WARN- Saved offline health/inventory skipped: {ex.Message}");
                 return 0;
             }
         }
