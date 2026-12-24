@@ -23,7 +23,7 @@
 # region Imports
 
 from PyQt6.QtCore import Qt, QTimer
-from PyQt6.QtWidgets import (QWidget, QFrame, QLabel, QVBoxLayout, QHBoxLayout, QGridLayout, QPushButton,
+from PyQt6.QtWidgets import (QWidget, QFrame, QLabel, QVBoxLayout, QHBoxLayout, QGridLayout, QPushButton, QScrollArea,
                              QTableWidget, QHeaderView, QAbstractItemView, QProgressBar, QTableWidgetItem,
                              QInputDialog, QDialog, QFormLayout, QLineEdit, QDoubleSpinBox, QDialogButtonBox,
                              QComboBox)
@@ -38,6 +38,10 @@ from features.dashboard.dashboard_page import make_card, spread_letters
 
 ## Qt calls that may return None, wrapped once.
 from features.shared.qt_types import horizontal_header, vertical_header
+
+## Names and pictures for the inventory grid, from the downloaded server files.
+from features.players import inventory_catalog
+from features.library.item_tiles import make_fit_pixmap
 
 # endregion
 
@@ -80,6 +84,17 @@ REFRESH_SEC = 15
 
 ## Columns of the inventory table.
 INVENTORY_COLUMNS = ["WHERE", "SLOT", "ITEM", "COUNT"]
+
+## Sections of the inventory grid, in display order: (heading, key in the Request_Player_GetInventory reply).
+## The reply only has toolbelt and bag (Eleon Inventory: playerId, toolbelt, bag), so VIRTUAL BACKPACK shows an empty note unless a reply ever has it.
+INVENTORY_SECTIONS = [("PLAYER BELT", "toolbelt"), ("BACKPACK", "bag"), ("VIRTUAL BACKPACK", "virtualBackpack")]
+
+## Other names a virtual backpack list might arrive under.
+VIRTUAL_BACKPACK_KEYS = ("virtualBackpack", "virtual_backpack", "virtualBag", "virtualbackpack")
+
+## Item cells per row in each inventory grid, and the thumbnail size in pixels.
+INVENTORY_GRID_COLUMNS = 5
+INVENTORY_THUMB_SIZE = 56
 
 ## Ban lengths offered by BAN (the game's ban command takes these forms).
 BAN_LENGTHS = ["1h", "1d", "7d", "30d", "1y"]
@@ -297,6 +312,43 @@ class PlayersPage(QWidget):
         horizontal_header(self.tbl_inventory).setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.tbl_inventory.setVisible(False)
         self.inventory_box_layout.addWidget(self.tbl_inventory, stretch=1)
+
+        ## The inventory as a scrolling grid split into PLAYER BELT, BACKPACK and VIRTUAL BACKPACK. The table above stays as the data behind SAVE & APPLY.
+        self.inventory_scroll = QScrollArea()
+        self.inventory_scroll.setObjectName("PlayerInventoryScroll")
+        self.inventory_scroll.setWidgetResizable(True)
+        self.inventory_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.inventory_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.inventory_scroll.setStyleSheet("#PlayerInventoryScroll, #PlayerInventoryScroll > QWidget > QWidget { background: transparent;"
+                                             " border: none; }")
+        inventory_grid_host = QWidget()
+        inventory_grid_host.setObjectName("PlayerInventoryGridHost")
+        self.inventory_sections_layout = QVBoxLayout(inventory_grid_host)
+        self.inventory_sections_layout.setContentsMargins(0, 0, 0, 0)
+        self.inventory_sections_layout.setSpacing(10)
+
+        ## One heading, one grid of item cells and one note per section, filled by fill_inventory.
+        self.inventory_sections = {}
+        for section_title, section_key in INVENTORY_SECTIONS:
+            lbl_section = QLabel(section_title)
+            lbl_section.setObjectName("PlayerInventorySection")
+            lbl_section.setStyleSheet("color: #33d6ff; font-size: 12px; font-weight: bold; letter-spacing: 2px;")
+            section_grid_host = QWidget()
+            section_grid = QGridLayout(section_grid_host)
+            section_grid.setContentsMargins(0, 0, 0, 0)
+            section_grid.setSpacing(8)
+            section_grid.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+            lbl_section_note = QLabel("")
+            lbl_section_note.setObjectName("DashEmptyLabel")
+            lbl_section_note.setWordWrap(True)
+            self.inventory_sections_layout.addWidget(lbl_section)
+            self.inventory_sections_layout.addWidget(section_grid_host)
+            self.inventory_sections_layout.addWidget(lbl_section_note)
+            self.inventory_sections[section_key] = (section_grid, lbl_section_note, [])
+        self.inventory_sections_layout.addStretch()
+        self.inventory_scroll.setWidget(inventory_grid_host)
+        self.inventory_scroll.setVisible(False)
+        self.inventory_box_layout.addWidget(self.inventory_scroll, stretch=1)
         self.inventory_box_layout.addStretch()
         inventory_layout.addWidget(self.inventory_box, stretch=1)
 
@@ -672,10 +724,89 @@ class PlayersPage(QWidget):
                 if column != 3:
                     item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                 self.tbl_inventory.setItem(row_number, column, item)
-        self.tbl_inventory.setVisible(True)
-        self.lbl_inventory_empty.setVisible(not stacks)
-        self.lbl_inventory_empty.setText("The inventory is empty." if not stacks else "")
+
+        ## The grid replaces the table on screen. The table keeps the rows and the COUNT cells that SAVE & APPLY and RESET use.
+        self.tbl_inventory.setVisible(False)
+        self._fill_inventory_grid(inventory)
+        self.inventory_scroll.setVisible(True)
+        self.lbl_inventory_empty.setVisible(False)
         self._refresh_buttons()
+
+    def _fill_inventory_grid(self, inventory):
+        """Rebuilds the PLAYER BELT, BACKPACK and VIRTUAL BACKPACK grids. Each cell: thumbnail, name, and an editable amount tied to its table row."""
+        catalog = inventory_catalog.load_catalog()
+        toolbelt = list(inventory.get("toolbelt") or [])
+        bag = list(inventory.get("bag") or [])
+        virtual_key = next((key for key in VIRTUAL_BACKPACK_KEYS if isinstance(inventory.get(key), list)), None)
+        section_stacks = {"toolbelt": [(n, stack) for n, stack in enumerate(toolbelt)],
+                          "bag": [(len(toolbelt) + n, stack) for n, stack in enumerate(bag)],
+                          "virtualBackpack": [(None, stack) for stack in (inventory.get(virtual_key) or [])] if virtual_key else []}
+        for section_title, section_key in INVENTORY_SECTIONS:
+            section_grid, lbl_section_note, cells = self.inventory_sections[section_key]
+            for old_cell in cells:
+                section_grid.removeWidget(old_cell)
+                old_cell.setParent(None)
+                old_cell.deleteLater()
+            cells.clear()
+            for position, (row_number, stack) in enumerate(section_stacks[section_key]):
+                cell = self._make_inventory_cell(stack if isinstance(stack, dict) else {}, row_number, catalog)
+                section_grid.addWidget(cell, position // INVENTORY_GRID_COLUMNS, position % INVENTORY_GRID_COLUMNS)
+                cells.append(cell)
+            if section_stacks[section_key]:
+                note = ""
+            elif section_key == "virtualBackpack" and virtual_key is None:
+                note = "Not available: the server only sends the player belt and the backpack."
+            else:
+                note = "Empty."
+            lbl_section_note.setText(note)
+            lbl_section_note.setVisible(bool(note))
+
+    def _make_inventory_cell(self, stack, row_number, catalog):
+        """One grid cell: the item thumbnail, its name, and the amount below. The amount edits the matching COUNT cell of the hidden table."""
+        item_id = stack.get("id", "--")
+        display_name, image_path = inventory_catalog.describe_item(item_id, catalog)
+        cell = QFrame()
+        cell.setObjectName("PlayerInventoryCell")
+        cell.setFixedWidth(104)
+        cell.setStyleSheet("QFrame#PlayerInventoryCell { background-color: rgba(8, 22, 36, 200); border: 1px solid rgba(40, 170, 215, 70);"
+                           " border-radius: 6px; }")
+        cell.setToolTip(f"{display_name}  (ID {item_id}, slot {stack.get('slotIdx', '--')})")
+        cell_layout = QVBoxLayout(cell)
+        cell_layout.setContentsMargins(4, 6, 4, 6)
+        cell_layout.setSpacing(3)
+
+        ## The game's picture, or the library's hex badge with initials when the downloaded files have none.
+        lbl_thumb = QLabel()
+        lbl_thumb.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        lbl_thumb.setStyleSheet("border: none; background: transparent;")
+        lbl_thumb.setPixmap(make_fit_pixmap(INVENTORY_THUMB_SIZE, INVENTORY_THUMB_SIZE, "", display_name, image_path))
+        cell_layout.addWidget(lbl_thumb)
+        lbl_name = QLabel(display_name)
+        lbl_name.setObjectName("PlayerInventoryName")
+        lbl_name.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        lbl_name.setWordWrap(True)
+        lbl_name.setStyleSheet("border: none; background: transparent; color: #dcebf5; font-size: 11px;")
+        cell_layout.addWidget(lbl_name)
+
+        ## The amount. Belt and backpack amounts can be changed like the old COUNT column; the virtual backpack is display only.
+        txt_amount = QLineEdit(str(stack.get("count", 0)))
+        txt_amount.setObjectName("PlayerInventoryAmount")
+        txt_amount.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        txt_amount.setFixedWidth(52)
+        txt_amount.setStyleSheet("QLineEdit#PlayerInventoryAmount { color: #33d6ff; font-weight: bold; background-color: rgba(5, 14, 24, 180);"
+                                 " border: 1px solid rgba(40, 170, 215, 60); border-radius: 4px; }")
+        if row_number is None:
+            txt_amount.setReadOnly(True)
+        else:
+            txt_amount.textEdited.connect(lambda text, row=row_number: self._on_grid_amount_edited(row, text))
+        cell_layout.addWidget(txt_amount, alignment=Qt.AlignmentFlag.AlignCenter)
+        return cell
+
+    def _on_grid_amount_edited(self, row_number, text):
+        """Copies an amount typed in the grid into the table COUNT cell, so SAVE & APPLY and RESET work as before."""
+        cell = self.tbl_inventory.item(row_number, 3)
+        if cell is not None:
+            cell.setText(text)
 
     def edited_inventory(self):
         """The inventory as read, with the COUNT column from the table. A bad number gives None."""
