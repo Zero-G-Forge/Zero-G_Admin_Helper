@@ -15,6 +15,7 @@
     <Compile Include="../../Network/ServerFiles.cs" />
     <Compile Include="../../Network/ServerFileWrites.cs" />
     <Compile Include="../../Network/ChatLog.cs" />
+    <Compile Include="../../Network/BackpackFiles.cs" />
   </ItemGroup>
 
   <ItemGroup>

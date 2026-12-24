@@ -26,6 +26,7 @@ Living technical contract for **Zero-G Admin Helper (ZAH)** and the **ZeroGBridg
 - (Nov 22, 2026: every such button is now either wired through `run_server_action` (role check and audit; major live changes also use the Safety Flow: preview, typed CONFIRM, and a 15 s countdown), or disabled with the real reason it cannot work. See **Live Pages and the Safety Flow**.)
 - Secrets (auth token, passwords, database URL, developer key, session tokens) are never printed, logged, or committed. Local secrets live under `data/`, which is git-ignored.
 - New bridge commands need explicit approval before they are written. The read-only `files:` commands (`files:info`, `files:list`, `files:get`) were approved and added in core 1.6.1. They can read, never write.
+- Core 1.6.16 adds read-only `backpacks:` commands (`backpacks:info`, `backpacks:list`, `backpacks:get`, `backpacks:player`) for EmpyrionBackpackExtender JSON under `Saves/Games/<SaveName>/Mods/EmpyrionBackpackExtender/`. `files:get` still refuses `.json`. An optional `save` folder name can read a copied Season 4 backpack folder next to the live save. Nothing is written.
 - Core 1.6.4 adds the read-only `files:catalog` command, and optional `scenario` or `save` folder names on `files:list` and `files:get`, so ZAH can list every scenario and save folder and download from a chosen pair. `files:put` still uses only the live yaml/game pair and ignores those extra names. `protocol` stays 1.
 - Core 1.6.5 widens `AllowedFolders` in `ServerFiles.cs`: a scenario also includes `Playfields`, `RandomPresets`, `Extras`, `Sectors` and `Prefabs`, and a save also includes `PDA`. `protocol` stays 1. The same lists apply to `files:put`.
 - Core 1.6.6 adds `.epb` to `AllowedExtensions` so Prefabs blueprints can be listed and downloaded. `MaxFileBytes` stays 16 MB (local scenario `.epb` files are well under 1 MB). `protocol` stays 1.
@@ -36,6 +37,7 @@ Living technical contract for **Zero-G Admin Helper (ZAH)** and the **ZeroGBridg
 - Core 1.6.11 clears leftover club membership on cached players who are not in this save's `LoginLogoff` roster (or uses `Entities.facid` when that entity still exists). `PlayerData` has no rank column and there is no Factions table, so offline Founder/Admin/Member ranks are read from the save's `Players` `*.ply` files when those files expose a role field. `protocol` stays 1.
 - Core 1.6.16 reads offline saved health from `Entities.health` and the latest `PlayerInventory` snapshot (`PlayerInventoryItems.item` / `count`) from the same read-only `global.db` copy, and puts those values on `plys`. Oxygen, food, and max health are not in that schema. `protocol` stays 1.
 - Core 1.6.17 keeps a regularly updated stored copy of extracted `global.db` tables in the bridge's own folder: `Logs/ZeroGBridge/save_tables.db`, next to `players.json`. The game `global.db` stays read-only. The store is refreshed when `global.db` changes. `plys` reads offline health and inventory from that store. ZAH can list or read a stored table with `savetables` / `savetables:<table>`. Later pages can add more extracted tables to the same store. `protocol` stays 1.
+- Core 1.6.18 is the combined release that keeps both `savetables` and the read-only `backpacks:` commands.
 - Core 1.6.2 adds the first two **write** commands, approved by Ray on Nov 22, 2026 ("make the changes on your own as long as the server itself doesn't need to be restarted"): `files:put` (replace one existing editable file, backup first) and `coreupload:put` (place a new core in `Updates/`). Both are core-only, so they install with a hot reload and never need a restart. See **Server write commands** below.
 - The server files download is **read-only** on both sides: the bridge only opens files with read access, and ZAH never deletes anything on this PC.
 
@@ -491,6 +493,10 @@ Handled in `ZeroGBridge/Network/CommandDispatcher.cs` and `ApiCommands.cs` after
 | `coreupload:status` | | 1.6.2: what core files wait in `Updates/` (size, sha256) | no |
 | `coreupload:put:<json>` | | 1.6.2: place a new `ZeroGBridge.Core.dll` / `.pdb` in `Updates/`, in chunks | yes (loads only on `hot:reload`) |
 | `chat:recent` | `chat:recent:{"since":N,"max":M}` | 1.6.3: read-only chat history kept in memory (see **Chat history** below) | no |
+| `backpacks:info` | | 1.6.16: read-only EmpyrionBackpackExtender folder listing for the live save | no |
+| `backpacks:list` | `backpacks:list:{"kind":"personal"}` | 1.6.16: read-only backpack file names and empty/item counts | no |
+| `backpacks:get` | `backpacks:get:{"kind":"faction","id":"103"}` | 1.6.16: one Personal, Faction, Origin or Global backpack file, including `Items: null` | no |
+| `backpacks:player` | `backpacks:player:{"steamId":"...","factionId":103}` | 1.6.16: the picked player's personal backpack plus faction, origin and global | no |
 
 The stub rows are left from early bridge stages. ZAH never uses them: it sends the real Eleon requests instead (`api:Request_InGameMessage_SinglePlayer`, `_Faction`, `_AllPlayers`, `api:Request_Entity_Destroy`), through `server_actions.api_command`. `api:Request_Structure_Touch` and `api:Request_Playfield_Entity_List` are planned / not used in ZAH code yet.
 
@@ -1106,8 +1112,8 @@ Page wiring:
 | Page | Control | Bridge command | Changes the server |
 | --- | --- | --- | --- |
 | Players | PLAYER LIST | `plys` (every 15 s while open), then `api:Request_Player_Info` for each online player (ping and permission). The `[INFO] PlayersPage` line reports only the online count. Offline ping shows `--`. Column headers sort A-Z / Z-A (PING numerically, `--` last). Players with `permission` 3 or higher (GameMaster / Admin) stay at the top. | no |
-| Players | PLAYER DETAIL bars | Clicking a row fills name, Steam ID, faction and playfield from `plys`, then `api:Request_Player_Info {"id":N}` for live values. Offline players: saved `Entities.health` from `global.db` is shown when `plys` has it. Maximum health, oxygen, and food are not stored in that database, and the panel says so. | no |
-| Players | INVENTORY | Online: `api:Request_Player_GetInventory {"id":N}`. Offline: the latest `PlayerInventory` snapshot from `global.db` (`PlayerInventoryItems.item` / `count`) is shown and labelled as saved data. The snapshot does not separate belt and backpack. | no |
+| Players | PLAYER DETAIL bars | Clicking a row fills name, Steam ID, faction and playfield from `plys`, then `api:Request_Player_Info {"id":N}` for live values. Offline players: saved `Entities.health` from `global.db` is shown when `plys` has it and `healthKnown` is true. Maximum health, oxygen, and food are not stored in that database, and the panel says so. | no |
+| Players | INVENTORY | Online: `api:Request_Player_GetInventory {"id":N}`. Offline: the latest `PlayerInventory` snapshot from `global.db` (`PlayerInventoryItems.item` / `count`) is shown and labelled as saved data. The snapshot does not separate belt and backpack. `backpacks:player` fills EmpyrionBackpackExtender personal, faction, origin and global files. | no |
 | Players | MESSAGE | `api:Request_InGameMessage_SinglePlayer {"id":N,"msg":"..."}` | yes |
 | Players | WARP | `api:Request_Entity_Teleport` (same playfield) or `api:Request_Entity_ChangePlayfield` | yes |
 | Players | KICK | `con:kick <entityId> '<reason>'` | yes |

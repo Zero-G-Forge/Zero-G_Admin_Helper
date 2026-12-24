@@ -197,6 +197,21 @@ con:ticks                       read-only form
   console), `blocked` (`replaceblocks`: never run on a server; `changemode`: does not work in multiplayer),
   `unknown_command`, `empty`, `bad_text`.
 
+### `backpacks:` - read-only EmpyrionBackpackExtender files (1.6.16)
+
+**Core-only update** (hot-swappable on the 1.5.0 loader). Lets ZAH read Personal, Faction, Origin and Global backpack JSON from
+`Saves/Games/<SaveName>/Mods/EmpyrionBackpackExtender/`. It never writes. `files:get` still refuses `.json`. Optional `"save"` reads another
+save folder next to the live save, so a copied Season 4 backpack folder can be inspected. Code: `Network/BackpackFiles.cs`.
+
+```text
+backpacks:info
+backpacks:list:{"kind":"faction"}
+backpacks:get:{"kind":"personal","id":"<steamId>"}
+backpacks:player:{"steamId":"<steamId>","factionId":103}
+```
+
+Every reply is one `"type":"BACKPACKS"` line. A missing file is `exists:false` and `empty:true`. `Items: null` and `Items: []` are empty.
+
 ### `files:` - read-only server files (1.6.1)
 
 **Core-only update** (hot-swappable on the 1.5.0 loader). Lets ZAH copy the active scenario's and the current
