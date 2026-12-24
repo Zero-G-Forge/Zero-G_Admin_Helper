@@ -117,6 +117,9 @@ namespace ZeroGBridge
                     return jsonResponse;
                 }
 
+                // 1.6.17: read-only stored copy of extracted global.db tables (Logs/ZeroGBridge/save_tables.db).
+                if (SaveTableStore.IsSaveTablesLine(lowerCmd)) return SaveTableStore.HandleCommand(cleanCmd);
+
                 // 1.6.10: read-only global.db faction schema and current facid/role values (no steam ids).
                 if (lowerCmd == "factiondiag")
                 {
