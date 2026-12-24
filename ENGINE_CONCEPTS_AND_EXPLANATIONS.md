@@ -610,6 +610,8 @@ Clicking a column header sorts that column A to Z, and clicking it again sorts Z
 
 The page is three columns. PLAYER LIST is on the left. In the middle, PLAYER DETAIL is only as tall as its name, info lines and health, oxygen and food bars, so INVENTORY underneath can be larger. On the right, LOADOUT TEMPLATES sits in the same row as PLAYER DETAIL, and ACTIONS sits in the same row as INVENTORY, so the two rows line up.
 
+Clicking a row, including in SHOW ALL PLAYERS, fills PLAYER DETAIL from that `plys` row (name, Steam ID, faction, playfield, online or offline) and then asks `Request_Player_Info` and `Request_Player_GetInventory` for that entity. `Request_Player_Info` is rejected for offline players (`Game_Request returned false`). A failed read is shown in the panel: the bars stay empty with a note that live health, oxygen and food are not available, and INVENTORY says the server did not return an inventory, instead of leaving the "Pick a player" placeholder. If the `plys` row already has stored health or a stored toolbelt / bag, those values are shown when the live read fails. Switching to another player replaces the previous player's bars and inventory.
+
 ### Watching several servers at once
 
 Each saved server is asked the same three read-only questions on its own short connection. Nothing is kept open, so a slow or dead server cannot block the main one. A message to all servers passes the Safety Flow once, then goes to each server in turn, and each one gets its own line in the audit log.

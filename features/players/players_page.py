@@ -7,6 +7,9 @@
 ## Every action button stays greyed out; each one changes something on the server and gets its own step with Ray's OK.
 ## Wired (Nov 22, 2026): the list comes from plys, the detail from api:Request_Player_Info, the inventory from api:Request_Player_GetInventory (all
 ## read-only, refreshed every 15 s while the page is open).
+## Clicking a PLAYER LIST row fills name, Steam ID, faction and playfield from that plys row, then reads live health and inventory. Request_Player_Info is
+## rejected for offline players. A failed read is shown in the panel instead of leaving blank bars or "Pick a player". If the plys row already has stored
+## health or inventory, those values are shown when the live read fails.
 ## Ping for ONLINE players is filled from Request_Player_Info (PlayerInfo.ping), in ms; OFFLINE players show "--".
 ## The list defaults to online players only. SHOW ALL PLAYERS lists everyone in the plys cache (all players registered on the server); SHOW ONLINE ONLY
 ## returns to the default. Offline ping is "--".
@@ -99,6 +102,19 @@ INVENTORY_THUMB_SIZE = 56
 ## Ban lengths offered by BAN (the game's ban command takes these forms).
 BAN_LENGTHS = ["1h", "1d", "7d", "30d", "1y"]
 
+## PLAYER DETAIL / INVENTORY notes when a live read cannot fill the panel.
+STATS_READING = "Reading live health, oxygen and food..."
+STATS_OFFLINE = "This player is offline. Live health, oxygen and food are not available."
+STATS_FAILED = "Live health, oxygen and food could not be read."
+STATS_NO_ID = "This player has no entity id, so live health, oxygen and food cannot be read."
+STATS_NO_BRIDGE = "Connect to the server to read live health, oxygen and food."
+INVENTORY_PICK = "Pick a player to see their inventory."
+INVENTORY_READING = "Reading inventory..."
+INVENTORY_OFFLINE = "This player is offline. The server did not return an inventory."
+INVENTORY_FAILED = "This player's inventory could not be read."
+INVENTORY_NO_ID = "This player has no entity id, so inventory cannot be read."
+INVENTORY_NO_BRIDGE = "Connect to the server to read this player's inventory."
+
 # endregion
 
 
@@ -151,6 +167,45 @@ def column_sort_key(player, column, descending):
 def is_online(player):
     """True when plys marks this row as Online."""
     return str((player or {}).get("status") or "") == "Online"
+
+
+def stats_from_player(player):
+    """Health / oxygen / food already on the plys row, or None when that row has none."""
+    player = player or {}
+    if any(key in player for key in ("health", "oxygen", "food")):
+        return player
+    stats = player.get("stats")
+    if isinstance(stats, dict) and any(key in stats for key in ("health", "oxygen", "food")):
+        return stats
+    return None
+
+
+def inventory_from_player(player):
+    """Stored toolbelt / bag on the plys row, or None when the cache has no inventory lists."""
+    inventory = (player or {}).get("inventory")
+    if not isinstance(inventory, dict):
+        return None
+    keys = ("toolbelt", "bag") + VIRTUAL_BACKPACK_KEYS
+    if any(isinstance(inventory.get(key), list) for key in keys):
+        return inventory
+    return None
+
+
+def reply_data(reply):
+    """The data dict from a successful API_RESULT, or None."""
+    if isinstance(reply, dict) and reply.get("status") == "ok" and isinstance(reply.get("data"), dict):
+        return reply.get("data")
+    return None
+
+
+def with_reply_reason(text, reply=None, message=""):
+    """Adds the bridge error or transport message when there is one."""
+    detail = str(message or "").strip()
+    if not detail and isinstance(reply, dict):
+        detail = str(reply.get("error") or reply.get("message") or "").strip()
+    if detail and detail.lower() not in text.lower():
+        return f"{text} ({detail})"
+    return text
 
 
 def visible_player_rows(rows, show_all):
@@ -286,6 +341,11 @@ class PlayersPage(QWidget):
             bar_row.addWidget(bar_stat, stretch=1)
             detail_layout.addLayout(bar_row)
             self.stat_bars[bar_text] = bar_stat
+        self.lbl_stats_note = QLabel("")
+        self.lbl_stats_note.setObjectName("DashEmptyLabel")
+        self.lbl_stats_note.setWordWrap(True)
+        self.lbl_stats_note.setVisible(False)
+        detail_layout.addWidget(self.lbl_stats_note)
         detail_layout.addStretch()
         page_grid.addWidget(detail_card, 0, 1)
 
@@ -299,7 +359,7 @@ class PlayersPage(QWidget):
         self.inventory_box.setObjectName("DashInnerBox")
         self.inventory_box_layout = QVBoxLayout(self.inventory_box)
         self.inventory_box_layout.setContentsMargins(12, 8, 12, 8)
-        self.lbl_inventory_empty = QLabel("Pick a player to see their inventory.")
+        self.lbl_inventory_empty = QLabel(INVENTORY_PICK)
         self.lbl_inventory_empty.setObjectName("DashEmptyLabel")
         self.inventory_box_layout.addWidget(self.lbl_inventory_empty)
 
@@ -661,8 +721,7 @@ class PlayersPage(QWidget):
         try:
             row = self.tbl_players.currentRow()
             if row < 0 or row >= len(self._shown_players):
-                self.selected_player = None
-                self._refresh_buttons()
+                self._clear_player_detail()
                 return
             self.selected_player = self._shown_players[row]
             player = self.selected_player
@@ -671,15 +730,27 @@ class PlayersPage(QWidget):
             self.lbl_steam_id.setText(f"STEAM ID:  {player.get('steamId', '--')}")
             self.lbl_faction.setText(f"FACTION:  {player.get('faction', '--')}")
             self.lbl_playfield.setText(f"PLAYFIELD:  {player.get('playfield', '--')}")
+            self._clear_stat_bars()
+            self._clear_inventory_view(INVENTORY_READING)
             self._refresh_buttons()
             entity_id = self._entity_id()
-            if entity_id is None or not server_actions.bridge_is_connected(self):
+            if entity_id is None:
+                self._apply_stored_or_missing_stats(STATS_NO_ID)
+                self._apply_stored_or_missing_inventory(INVENTORY_NO_ID)
                 return
+            if not server_actions.bridge_is_connected(self):
+                self._apply_stored_or_missing_stats(STATS_NO_BRIDGE)
+                self._apply_stored_or_missing_inventory(INVENTORY_NO_BRIDGE)
+                return
+            self._set_stats_note(STATS_READING)
+            picked_id = str(entity_id)
             server_actions.read_bridge_many([
                 (f'api:Request_Player_Info {{"id":{entity_id}}}', ("API_RESULT", "ERROR"),
-                 self._on_info_read, lambda message: None),
+                 lambda reply, eid=picked_id: self._on_info_read(reply, eid),
+                 lambda message, eid=picked_id: self._on_info_failed(message, eid)),
                 (f'api:Request_Player_GetInventory {{"id":{entity_id}}}', ("API_RESULT", "ERROR"),
-                 self._on_inventory_read, lambda message: None)])
+                 lambda reply, eid=picked_id: self._on_inventory_read(reply, eid),
+                 lambda message, eid=picked_id: self._on_inventory_failed(message, eid))])
         except Exception as e:
             print(f"[ERROR] PlayersPage: Could not show the player: {e}")
 
@@ -689,26 +760,137 @@ class PlayersPage(QWidget):
         except (TypeError, ValueError):
             return None
 
-    def _on_info_read(self, reply):
+    def _reply_is_for_selection(self, entity_id):
+        """True when this reply still belongs to the player currently picked."""
+        current = self._entity_id()
+        return current is not None and str(current) == str(entity_id)
+
+    def _clear_player_detail(self):
+        """Puts PLAYER DETAIL and INVENTORY back to the no-selection state."""
+        self.selected_player = None
+        self.lbl_player_name.setText("NO PLAYER SELECTED")
+        self.lbl_player_status.setText("--")
+        self.lbl_steam_id.setText("STEAM ID:  --")
+        self.lbl_faction.setText("FACTION:  --")
+        self.lbl_playfield.setText("PLAYFIELD:  --")
+        self._clear_stat_bars()
+        self._set_stats_note("")
+        self._clear_inventory_view(INVENTORY_PICK)
+        self._refresh_buttons()
+
+    def _clear_stat_bars(self):
+        """Empties the HEALTH / OXYGEN / FOOD bars so the previous player is not left on screen."""
+        for bar in self.stat_bars.values():
+            bar.setValue(0)
+            bar.setToolTip("")
+
+    def _set_stats_note(self, text):
+        """Shows or hides the note under the stat bars."""
+        self.lbl_stats_note.setText(text or "")
+        self.lbl_stats_note.setVisible(bool(text))
+
+    def _fill_stat_bars(self, info):
+        """Fills the HEALTH / OXYGEN / FOOD bars from a Player_Info reply or a stored stats dict. True when any bar was filled."""
+        filled = False
+        for bar_text, value_key, max_key in (("HEALTH", "health", "healthMax"), ("OXYGEN", "oxygen", "oxygenMax"), ("FOOD", "food", "foodMax")):
+            if value_key not in info and max_key not in info:
+                continue
+            value, most = float(info.get(value_key) or 0), float(info.get(max_key) or 0)
+            self.stat_bars[bar_text].setValue(int(100 * value / most) if most > 0 else 0)
+            self.stat_bars[bar_text].setToolTip(f"{value:g} / {most:g}")
+            filled = True
+        if filled:
+            self._set_stats_note("")
+        return filled
+
+    def _stats_missing_text(self, reply=None, message=""):
+        """The note shown when live health, oxygen and food cannot be read."""
+        base = STATS_OFFLINE if not is_online(self.selected_player) else STATS_FAILED
+        return with_reply_reason(base, reply, message)
+
+    def _inventory_missing_text(self, reply=None, message=""):
+        """The note shown when inventory cannot be read."""
+        base = INVENTORY_OFFLINE if not is_online(self.selected_player) else INVENTORY_FAILED
+        return with_reply_reason(base, reply, message)
+
+    def _apply_stored_or_missing_stats(self, missing_text, reply=None, message=""):
+        """Uses stored plys stats when they exist; otherwise shows why the bars are empty."""
+        stored = stats_from_player(self.selected_player)
+        if stored and self._fill_stat_bars(stored):
+            return
+        self._clear_stat_bars()
+        self._set_stats_note(with_reply_reason(missing_text, reply, message) if missing_text in (STATS_NO_ID, STATS_NO_BRIDGE) else
+                             self._stats_missing_text(reply, message))
+
+    def _apply_stored_or_missing_inventory(self, missing_text, reply=None, message=""):
+        """Uses stored plys inventory when it exists; otherwise shows why the grid is empty."""
+        stored = inventory_from_player(self.selected_player)
+        if stored:
+            self.inventory_original = stored
+            self.fill_inventory(stored)
+            return
+        self._clear_inventory_view(with_reply_reason(missing_text, reply, message) if missing_text in (INVENTORY_NO_ID, INVENTORY_NO_BRIDGE) else
+                                   self._inventory_missing_text(reply, message))
+        self._refresh_buttons()
+
+    def _clear_inventory_view(self, message):
+        """Hides the previous inventory and shows a note in the inventory box."""
+        self.inventory_original = None
+        self.tbl_inventory.setRowCount(0)
+        self.tbl_inventory.setVisible(False)
+        for section_key in self.inventory_sections:
+            section_grid, lbl_section_note, cells = self.inventory_sections[section_key]
+            for old_cell in cells:
+                section_grid.removeWidget(old_cell)
+                old_cell.setParent(None)
+                old_cell.deleteLater()
+            cells.clear()
+            lbl_section_note.setText("")
+            lbl_section_note.setVisible(False)
+        self.inventory_scroll.setVisible(False)
+        self.lbl_inventory_empty.setText(message)
+        self.lbl_inventory_empty.setVisible(True)
+
+    def _on_info_read(self, reply, entity_id=None):
         """Fills the HEALTH / OXYGEN / FOOD bars from Request_Player_Info."""
         try:
-            info = reply.get("data") if isinstance(reply, dict) and reply.get("status") == "ok" else None
-            if not isinstance(info, dict):
+            if entity_id is not None and not self._reply_is_for_selection(entity_id):
                 return
-            for bar_text, value_key, max_key in (("HEALTH", "health", "healthMax"), ("OXYGEN", "oxygen", "oxygenMax"), ("FOOD", "food", "foodMax")):
-                value, most = float(info.get(value_key) or 0), float(info.get(max_key) or 0)
-                self.stat_bars[bar_text].setValue(int(100 * value / most) if most > 0 else 0)
-                self.stat_bars[bar_text].setToolTip(f"{value:g} / {most:g}")
+            info = reply_data(reply)
+            if isinstance(info, dict) and self._fill_stat_bars(info):
+                return
+            self._apply_stored_or_missing_stats(self._stats_missing_text(reply), reply)
         except Exception as e:
             print(f"[ERROR] PlayersPage: Could not show player info: {e}")
 
-    def _on_inventory_read(self, reply):
+    def _on_info_failed(self, message, entity_id):
+        """Shows stored stats or a clear note when Request_Player_Info does not come back."""
         try:
-            inventory = reply.get("data") if isinstance(reply, dict) and reply.get("status") == "ok" else None
-            if not isinstance(inventory, dict):
+            if not self._reply_is_for_selection(entity_id):
                 return
-            self.inventory_original = inventory
-            self.fill_inventory(inventory)
+            self._apply_stored_or_missing_stats(self._stats_missing_text(message=message), message=message)
+        except Exception as e:
+            print(f"[ERROR] PlayersPage: Could not show player info: {e}")
+
+    def _on_inventory_read(self, reply, entity_id=None):
+        try:
+            if entity_id is not None and not self._reply_is_for_selection(entity_id):
+                return
+            inventory = reply_data(reply)
+            if isinstance(inventory, dict):
+                self.inventory_original = inventory
+                self.fill_inventory(inventory)
+                return
+            self._apply_stored_or_missing_inventory(self._inventory_missing_text(reply), reply)
+        except Exception as e:
+            print(f"[ERROR] PlayersPage: Could not show inventory: {e}")
+
+    def _on_inventory_failed(self, message, entity_id):
+        """Shows stored inventory or a clear note when Request_Player_GetInventory does not come back."""
+        try:
+            if not self._reply_is_for_selection(entity_id):
+                return
+            self._apply_stored_or_missing_inventory(self._inventory_missing_text(message=message), message=message)
         except Exception as e:
             print(f"[ERROR] PlayersPage: Could not show inventory: {e}")
 
