@@ -20,8 +20,9 @@ PLAYERS = {"type": "PLAYER_CACHE", "player_list": [
     {"name": "Zed", "entityId": "2002", "status": "Offline", "faction": "AAA", "playfield": "Akua", "ping": 0, "steamId": "s2",
      "inventory": {}},
     {"name": "Ned", "entityId": "3003", "status": "Offline", "faction": "CCC", "playfield": "Nesoi", "ping": 0, "steamId": "s3",
-     "health": 80, "healthMax": 100, "oxygen": 20, "oxygenMax": 40, "food": 50, "foodMax": 100,
-     "inventory": {"toolbelt": [{"id": 10, "count": 2, "slotIdx": 0}], "bag": [{"id": 20, "count": 1, "slotIdx": 1}]}},
+     "healthKnown": True, "health": 80, "stats": {"health": 80, "playtime": "4h"},
+     "inventory": {"playerId": 3003, "toolbelt": [], "bag": [{"id": 3, "count": 2}, {"id": 558, "count": 1}],
+                   "saved": True, "source": "global.db", "splitKnown": False, "itemIdForm": "config", "gametime": 1200}},
 ]}
 INFO_AMY = {"type": "API_RESULT", "status": "ok", "data": {"health": 50, "healthMax": 100, "oxygen": 10, "oxygenMax": 40, "food": 0, "foodMax": 100}}
 INVENTORY_AMY = {"type": "API_RESULT", "status": "ok", "data": {"playerId": 1001, "toolbelt": [{"id": 10, "count": 5, "slotIdx": 0}],
@@ -151,17 +152,24 @@ def test_switching_players_replaces_the_previous_detail_and_inventory(qapp, monk
 
 
 def test_offline_player_uses_stored_plys_stats_and_inventory(qapp, monkeypatch, tmp_path):
+    from features.players.players_page import INVENTORY_SAVED, STATS_SAVED_HEALTH
     page, bridge = selection_page(qapp, monkeypatch, tmp_path)
     _pick(page, qapp, "Ned")
     assert page.lbl_player_name.text() == "NED"
     assert page.lbl_player_status.text() == "OFFLINE"
-    assert page.stat_bars["HEALTH"].value() == 80
-    assert page.stat_bars["OXYGEN"].value() == 50
-    assert page.stat_bars["FOOD"].value() == 50
-    assert not page.lbl_stats_note.isVisible()
+    assert page.stat_bars["HEALTH"].toolTip().startswith("80")
+    assert page.stat_bars["OXYGEN"].value() == 0
+    assert page.stat_bars["FOOD"].value() == 0
+    assert page.lbl_stats_note.isVisible()
+    assert page.lbl_stats_note.text() == STATS_SAVED_HEALTH.format(health=80)
+    assert "Oxygen and food are not stored" in page.lbl_stats_note.text()
     assert page.tbl_inventory.rowCount() == 2
     assert page.inventory_scroll.isVisible()
     assert not page.lbl_inventory_empty.isVisible()
+    assert page.lbl_inventory_note.isVisible()
+    assert page.lbl_inventory_note.text() == INVENTORY_SAVED
+    assert page.inventory_sections["toolbelt"][1].text() == "Not recorded in the saved snapshot."
+    assert not page.btn_inventory_save.isEnabled()
 
 
 def test_offline_player_shows_inventory_when_the_live_read_succeeds(qapp, monkeypatch, tmp_path):
@@ -177,5 +185,19 @@ def test_offline_player_shows_inventory_when_the_live_read_succeeds(qapp, monkey
     assert page.inventory_scroll.isVisible()
     assert not page.lbl_inventory_empty.isVisible()
     assert page.lbl_stats_note.isVisible()
+    assert not page.lbl_inventory_note.isVisible()
+
+
+def test_saved_config_item_ids_are_not_read_as_api_ids():
+    from features.players.players_page import describe_saved_item, saved_item_id_form
+    catalog = {
+        3: {"kind": "block", "name": "StoneGrass", "display_name": "StoneGrass", "image_path": None, "hidden": False},
+        558: {"kind": "block", "name": "Core", "display_name": "Core", "image_path": "Core.png", "hidden": False},
+        8195: {"kind": "item", "name": "Pistol", "display_name": "M-5 Pistol", "image_path": "Pistol.png", "hidden": False},
+    }
+    assert saved_item_id_form({"itemIdForm": "config"}, [{"id": 3}]) == "config"
+    assert describe_saved_item(3, catalog, "config") == ("M-5 Pistol", "Pistol.png")
+    assert describe_saved_item(558, catalog, "config") == ("Core", "Core.png")
+    assert describe_saved_item(8195, catalog, "api")[0] == "M-5 Pistol"
 
 # endregion

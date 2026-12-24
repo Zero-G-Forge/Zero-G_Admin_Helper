@@ -8,8 +8,9 @@
 ## Wired (Nov 22, 2026): the list comes from plys, the detail from api:Request_Player_Info, the inventory from api:Request_Player_GetInventory (all
 ## read-only, refreshed every 15 s while the page is open).
 ## Clicking a PLAYER LIST row fills name, Steam ID, faction and playfield from that plys row, then reads live health and inventory. Request_Player_Info is
-## rejected for offline players. A failed read is shown in the panel instead of leaving blank bars or "Pick a player". If the plys row already has stored
-## health or inventory, those values are shown when the live read fails.
+## rejected for offline players. Offline rows can carry saved health and a saved inventory snapshot from global.db (Entities.health and the latest
+## PlayerInventory / PlayerInventoryItems rows). Oxygen, food, and max health are not stored there, so the panel says so. Saved inventory is labelled as a
+## snapshot. Live API reads stay in charge for online players.
 ## Ping for ONLINE players is filled from Request_Player_Info (PlayerInfo.ping), in ms; OFFLINE players show "--".
 ## The list defaults to online players only. SHOW ALL PLAYERS lists everyone in the plys cache (all players registered on the server); SHOW ONLINE ONLY
 ## returns to the default. Offline ping is "--".
@@ -114,6 +115,8 @@ INVENTORY_OFFLINE = "This player is offline. The server did not return an invent
 INVENTORY_FAILED = "This player's inventory could not be read."
 INVENTORY_NO_ID = "This player has no entity id, so inventory cannot be read."
 INVENTORY_NO_BRIDGE = "Connect to the server to read this player's inventory."
+STATS_SAVED_HEALTH = "Saved health {health:g} from global.db. Maximum health is not stored. Oxygen and food are not stored in global.db."
+INVENTORY_SAVED = "Saved inventory snapshot from global.db. The snapshot does not separate the player belt from the backpack."
 
 # endregion
 
@@ -172,12 +175,46 @@ def is_online(player):
 def stats_from_player(player):
     """Health / oxygen / food already on the plys row, or None when that row has none."""
     player = player or {}
-    if any(key in player for key in ("health", "oxygen", "food")):
+    if player.get("healthKnown") or any(key in player for key in ("health", "oxygen", "food")):
         return player
     stats = player.get("stats")
     if isinstance(stats, dict) and any(key in stats for key in ("health", "oxygen", "food")):
         return stats
     return None
+
+
+def saved_item_id_form(inventory, stacks=None):
+    """'api' when any saved id is 8192 or more, otherwise 'config'. Live API inventories stay on the catalog rule."""
+    if isinstance(inventory, dict) and inventory.get("itemIdForm") in ("api", "config"):
+        return inventory.get("itemIdForm")
+    ids = []
+    for stack in stacks or []:
+        if isinstance(stack, dict):
+            ids.append(stack.get("id"))
+    try:
+        return "api" if any(int(item_id) >= inventory_catalog.API_ITEM_ID_OFFSET for item_id in ids) else "config"
+    except (TypeError, ValueError):
+        return "config"
+
+
+def describe_saved_item(item_id, catalog, item_id_form):
+    """Name and picture for a saved global.db item id. Config ids are ItemsConfig / BlocksConfig ids, not API ids."""
+    if item_id_form == "api":
+        return inventory_catalog.describe_item(item_id, catalog)
+    try:
+        raw = int(item_id)
+    except (TypeError, ValueError):
+        return f"Item {item_id}", None
+    catalog = catalog or {}
+    item_entry = catalog.get(raw + inventory_catalog.API_ITEM_ID_OFFSET)
+    block_entry = catalog.get(raw)
+    if isinstance(item_entry, dict) and item_entry.get("kind") == "item" and not item_entry.get("hidden"):
+        return item_entry.get("display_name") or item_entry.get("name"), item_entry.get("image_path")
+    if isinstance(block_entry, dict):
+        return block_entry.get("display_name") or block_entry.get("name"), block_entry.get("image_path")
+    if isinstance(item_entry, dict):
+        return item_entry.get("display_name") or item_entry.get("name"), item_entry.get("image_path")
+    return f"Item {item_id}", None
 
 
 def inventory_from_player(player):
@@ -250,6 +287,7 @@ class PlayersPage(QWidget):
         self.players = []
         self.selected_player = None
         self.inventory_original = None
+        self._inventory_id_form = "api"
         self._sort_column = None
         self._sort_descending = False
         self._show_all_players = False
@@ -362,6 +400,11 @@ class PlayersPage(QWidget):
         self.lbl_inventory_empty = QLabel(INVENTORY_PICK)
         self.lbl_inventory_empty.setObjectName("DashEmptyLabel")
         self.inventory_box_layout.addWidget(self.lbl_inventory_empty)
+        self.lbl_inventory_note = QLabel("")
+        self.lbl_inventory_note.setObjectName("DashEmptyLabel")
+        self.lbl_inventory_note.setWordWrap(True)
+        self.lbl_inventory_note.setVisible(False)
+        self.inventory_box_layout.addWidget(self.lbl_inventory_note)
 
         ## The inventory as a table. Only COUNT can be edited; SAVE & APPLY sends the whole inventory back.
         self.tbl_inventory = QTableWidget(0, len(INVENTORY_COLUMNS))
@@ -742,7 +785,11 @@ class PlayersPage(QWidget):
                 self._apply_stored_or_missing_stats(STATS_NO_BRIDGE)
                 self._apply_stored_or_missing_inventory(INVENTORY_NO_BRIDGE)
                 return
-            self._set_stats_note(STATS_READING)
+            if not is_online(player):
+                self._apply_stored_or_missing_stats(STATS_OFFLINE)
+                self._apply_stored_or_missing_inventory(INVENTORY_OFFLINE)
+            else:
+                self._set_stats_note(STATS_READING)
             picked_id = str(entity_id)
             server_actions.read_bridge_many([
                 (f'api:Request_Player_Info {{"id":{entity_id}}}', ("API_RESULT", "ERROR"),
@@ -792,14 +839,21 @@ class PlayersPage(QWidget):
     def _fill_stat_bars(self, info):
         """Fills the HEALTH / OXYGEN / FOOD bars from a Player_Info reply or a stored stats dict. True when any bar was filled."""
         filled = False
+        missing_max = False
         for bar_text, value_key, max_key in (("HEALTH", "health", "healthMax"), ("OXYGEN", "oxygen", "oxygenMax"), ("FOOD", "food", "foodMax")):
             if value_key not in info and max_key not in info:
                 continue
             value, most = float(info.get(value_key) or 0), float(info.get(max_key) or 0)
             self.stat_bars[bar_text].setValue(int(100 * value / most) if most > 0 else 0)
-            self.stat_bars[bar_text].setToolTip(f"{value:g} / {most:g}")
+            if most > 0:
+                self.stat_bars[bar_text].setToolTip(f"{value:g} / {most:g}")
+            else:
+                self.stat_bars[bar_text].setToolTip(f"{value:g} (saved, maximum not stored)")
+                missing_max = True
             filled = True
-        if filled:
+        if filled and missing_max and "health" in info:
+            self._set_stats_note(STATS_SAVED_HEALTH.format(health=float(info.get("health") or 0)))
+        elif filled:
             self._set_stats_note("")
         return filled
 
@@ -836,6 +890,9 @@ class PlayersPage(QWidget):
     def _clear_inventory_view(self, message):
         """Hides the previous inventory and shows a note in the inventory box."""
         self.inventory_original = None
+        self._inventory_id_form = "api"
+        self.lbl_inventory_note.setText("")
+        self.lbl_inventory_note.setVisible(False)
         self.tbl_inventory.setRowCount(0)
         self.tbl_inventory.setVisible(False)
         for section_key in self.inventory_sections:
@@ -909,9 +966,13 @@ class PlayersPage(QWidget):
 
         ## The grid replaces the table on screen. The table keeps the rows and the COUNT cells that SAVE & APPLY and RESET use.
         self.tbl_inventory.setVisible(False)
+        self._inventory_id_form = saved_item_id_form(inventory, stacks=[stack for _, stack in stacks])
         self._fill_inventory_grid(inventory)
         self.inventory_scroll.setVisible(True)
         self.lbl_inventory_empty.setVisible(False)
+        saved = bool(inventory.get("saved"))
+        self.lbl_inventory_note.setText(INVENTORY_SAVED if saved else "")
+        self.lbl_inventory_note.setVisible(saved)
         self._refresh_buttons()
 
     def _fill_inventory_grid(self, inventory):
@@ -930,12 +991,15 @@ class PlayersPage(QWidget):
                 old_cell.setParent(None)
                 old_cell.deleteLater()
             cells.clear()
+            saved = bool(inventory.get("saved"))
             for position, (row_number, stack) in enumerate(section_stacks[section_key]):
-                cell = self._make_inventory_cell(stack if isinstance(stack, dict) else {}, row_number, catalog)
+                cell = self._make_inventory_cell(stack if isinstance(stack, dict) else {}, None if saved else row_number, catalog)
                 section_grid.addWidget(cell, position // INVENTORY_GRID_COLUMNS, position % INVENTORY_GRID_COLUMNS)
                 cells.append(cell)
             if section_stacks[section_key]:
                 note = ""
+            elif saved and section_key in ("toolbelt", "virtualBackpack"):
+                note = "Not recorded in the saved snapshot."
             elif section_key == "virtualBackpack" and virtual_key is None:
                 note = "Not available: the server only sends the player belt and the backpack."
             else:
@@ -946,7 +1010,10 @@ class PlayersPage(QWidget):
     def _make_inventory_cell(self, stack, row_number, catalog):
         """One grid cell: the item thumbnail, its name, and the amount below. The amount edits the matching COUNT cell of the hidden table."""
         item_id = stack.get("id", "--")
-        display_name, image_path = inventory_catalog.describe_item(item_id, catalog)
+        if self._inventory_id_form == "config":
+            display_name, image_path = describe_saved_item(item_id, catalog, "config")
+        else:
+            display_name, image_path = inventory_catalog.describe_item(item_id, catalog)
         cell = QFrame()
         cell.setObjectName("PlayerInventoryCell")
         cell.setFixedWidth(104)
@@ -1025,7 +1092,9 @@ class PlayersPage(QWidget):
                 self.action_buttons[title].setToolTip(reason or "Asks for CONFIRM and waits 15 s before sending.")
             self.action_buttons["GOD MODE"].setEnabled(False)
             has_inventory = has_player and isinstance(self.inventory_original, dict)
-            inventory_reason = "Pick a player first." if not has_inventory else server_actions.block_reason(self, "player_inventory")
+            saved_inventory = has_inventory and bool(self.inventory_original.get("saved"))
+            inventory_reason = "Pick a player first." if not has_inventory else (
+                "Saved inventory is display only." if saved_inventory else server_actions.block_reason(self, "player_inventory"))
             self.btn_inventory_save.setEnabled(inventory_reason == "")
             self.btn_inventory_save.setToolTip(inventory_reason or "Sends the changed counts (Safety Flow).")
             self.btn_inventory_reset.setEnabled(has_inventory)
